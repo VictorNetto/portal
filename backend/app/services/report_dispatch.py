@@ -31,8 +31,8 @@ from app.models.report import Report
 from app.models.user import User
 from app.models.vulnerability import Vulnerability
 from app.schemas.report import ReportOut
+from app.services import notifications, report_lock
 from app.services import report as report_svc
-from app.services import report_lock
 from app.services.vulnerability import _next_vuln_internal_id
 from app.storage import get_storage
 
@@ -190,6 +190,7 @@ def send(
             entity_type="report", entity_id=report.id,
             detail={"phase": 2, "ok": False, "error": str(exc)[:500]}, request=request,
         )
+        notifications.report_send_failed(session, report, str(exc), user)
         session.commit()
         raise _unrenderable(exc) from exc
 
@@ -213,6 +214,7 @@ def send(
             entity_type="report", entity_id=report.id,
             detail={"phase": 2, "ok": False, "error": report.send_error}, request=request,
         )
+        notifications.report_send_failed(session, report, report.send_error, user)
         session.commit()
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
@@ -240,6 +242,7 @@ def send(
         detail={"phase": 2, "ok": True, "transport": result.transport,
                 "attachments": len(payload.attachments)}, request=request,
     )
+    notifications.report_sent(session, report, vulns, user)
     session.commit()
     session.refresh(report)
     return report_svc.to_out(session, report, user)

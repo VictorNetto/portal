@@ -15,7 +15,7 @@ const DASHBOARD = ['dashboard', 'admin']
 
 export const BOOK = [
   { id: 'introducao', unnumbered: true },
-  { id: 'primeiros-passos', pages: ['inicio', 'sessao', 'perfil', 'papeis'] },
+  { id: 'primeiros-passos', pages: ['inicio', 'sessao', 'perfil', 'papeis', 'notificacoes'] },
   { id: 'vulnerabilidades', pages: ['vuln-criar', 'textos', 'vuln-ciclo', 'vuln-apos', 'vuln-conflitos'] },
   { id: 'relatorios', pages: ['rel-criar', 'rel-conteudo', 'rel-envio'] },
   { id: 'templates', roles: CREATORS, pages: ['tpl-salvar', 'tpl-compartilhar'] },
@@ -30,7 +30,7 @@ export const BOOK = [
   { id: 'gerenciamento', roles: ['admin'], pages: ['adm-usuarios', 'adm-chaves', 'adm-templates', 'adm-reservas'] },
   {
     id: 'defesa', roles: DEFENSE,
-    pages: ['def-sessao', 'def-secoes', 'def-aceitar', 'def-risco', 'def-lote', 'def-filtros', 'def-depois'],
+    pages: ['def-sessao', 'def-notificacoes', 'def-secoes', 'def-aceitar', 'def-risco', 'def-lote', 'def-filtros', 'def-depois'],
   },
 ]
 

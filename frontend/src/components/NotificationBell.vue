@@ -1,0 +1,174 @@
+<script setup>
+// The bell in the header: how many notifications are unread, and the list on click.
+// What is notified, and to whom, is decided by the server (services/notifications.py); the
+// sentence is built here from `kind` + `params`, in the reader's language.
+// The count is fetched every minute while the user is active (never on its own: polling must
+// not keep an idle session alive), when the tab regains focus and on every navigation.
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { listNotifications, markNotificationsRead, unreadNotifications } from '../api'
+import { useAuthStore } from '../stores/auth'
+import { fmtDateTime, parseUtc } from '../dates'
+import { locale, t } from '../i18n'
+import { lastActivity } from '../session'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+const open = ref(false)
+const unread = ref(0)
+const items = ref([])
+const loading = ref(false)
+const isDefense = computed(() => auth.user?.role === 'defense')
+
+const POLL_MS = 60_000
+const ACTIVE_MS = 10 * 60_000
+
+async function refreshCount() {
+  if (!auth.user || auth.user.must_change_password) return
+  try { unread.value = (await unreadNotifications()).unread } catch { /* signed out, offline: try later */ }
+}
+async function load() {
+  loading.value = true
+  try {
+    const out = await listNotifications(30)
+    items.value = out.items
+    unread.value = out.unread
+  } catch { /* keep what is shown */ } finally { loading.value = false }
+}
+async function toggle() {
+  open.value = !open.value
+  if (open.value) await load()
+}
+
+// The record a notification is about, as the reader's role reaches it.
+function target(n) {
+  if (isDefense.value) return n.entity_type === 'vulnerability' ? `/defense/vulnerabilities/${n.entity_id}` : '/defense/new'
+  return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
+}
+async function follow(n) {
+  open.value = false
+  if (!n.read_at) {
+    n.read_at = new Date().toISOString()
+    try { unread.value = (await markNotificationsRead({ ids: [n.id] })).unread } catch { /* shown as read anyway */ }
+  }
+  router.push(target(n))
+}
+async function readAll() {
+  try { unread.value = (await markNotificationsRead({ all: true })).unread } catch { return }
+  const now = new Date().toISOString()
+  items.value.forEach((n) => { n.read_at = n.read_at || now })
+}
+
+function text(n) {
+  const p = n.params || {}
+  const ref = p.internal_id || p.identifier || p.name || '—'
+  return t(`notif.kinds.${n.kind.replace('.', '_')}`, {
+    ...p,
+    ref,
+    actor: p.actor || t('notif.someone'),
+    from: p.from ? t(`status.${p.from}`) : '',
+    to: p.to ? t(`status.${p.to}`) : '',
+  })
+}
+// The record's name under the sentence, when the sentence shows its number.
+const subtitle = (n) => (n.params?.internal_id ? (n.params.identifier || n.params.name || '') : '')
+
+function ago(iso) {
+  const d = parseUtc(iso)
+  if (!d) return ''
+  const s = Math.round((Date.now() - d.getTime()) / 1000)
+  if (s > 7 * 86400) return fmtDateTime(iso)
+  const rtf = new Intl.RelativeTimeFormat(locale.value === 'en' ? 'en' : 'pt-BR', { numeric: 'auto' })
+  if (s < 60) return rtf.format(0, 'second')
+  if (s < 3600) return rtf.format(-Math.floor(s / 60), 'minute')
+  if (s < 86400) return rtf.format(-Math.floor(s / 3600), 'hour')
+  return rtf.format(-Math.floor(s / 86400), 'day')
+}
+
+let timer = null
+const tick = () => { if (Date.now() - lastActivity() < ACTIVE_MS && !document.hidden) refreshCount() }
+const onFocus = () => refreshCount()
+const onDocClick = (e) => { if (open.value && !e.target.closest('.bellWrap')) open.value = false }
+onMounted(() => {
+  refreshCount()
+  timer = setInterval(tick, POLL_MS)
+  window.addEventListener('focus', onFocus)
+  document.addEventListener('click', onDocClick)
+})
+onUnmounted(() => {
+  clearInterval(timer)
+  window.removeEventListener('focus', onFocus)
+  document.removeEventListener('click', onDocClick)
+})
+watch(() => route.fullPath, refreshCount)
+</script>
+
+<template>
+  <div class="bellWrap">
+    <button class="bell" :class="{ open }" :title="t('notif.title')" :aria-label="t('notif.title')" @click="toggle">
+      <svg viewBox="0 0 24 24" class="ico" aria-hidden="true">
+        <path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
+      </svg>
+      <span v-if="unread" class="badge">{{ unread > 99 ? '99+' : unread }}</span>
+    </button>
+    <div v-if="open" class="panel" role="dialog" :aria-label="t('notif.title')">
+      <div class="head">
+        <span class="title">{{ t('notif.title') }}</span>
+        <button v-if="unread" class="link" @click="readAll">{{ t('notif.markAll') }}</button>
+      </div>
+      <p v-if="!items.length" class="empty">{{ loading ? t('notif.loading') : t('notif.empty') }}</p>
+      <ul v-else class="list">
+        <li v-for="n in items" :key="n.id">
+          <button class="item" :class="{ unread: !n.read_at }" @click="follow(n)">
+            <span class="dot" aria-hidden="true"></span>
+            <span class="body">
+              <span class="text">{{ text(n) }}</span>
+              <span v-if="subtitle(n)" class="sub">{{ subtitle(n) }}</span>
+              <span class="when">{{ ago(n.created_at) }}</span>
+            </span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </div>
+</template>
+
+<style scoped>
+.bellWrap { position: relative; margin-right: 10px; }
+.bell {
+  position: relative; height: 32px; width: 36px; display: grid; place-items: center;
+  border: 1px solid var(--line-2); border-radius: var(--radius); background: var(--panel); color: var(--text-2);
+}
+.bell:hover, .bell.open { background: var(--hover); }
+.ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.badge {
+  position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: #d14343; color: #fff; font-size: 10px; line-height: 17px; font-weight: 600; text-align: center;
+}
+.panel {
+  position: absolute; right: 0; top: 38px; width: 380px; max-height: 70vh; overflow-y: auto; z-index: 60;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop);
+}
+.head {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+.title { font-size: 13px; font-weight: 500; color: var(--text); }
+.link { border: 0; background: none; color: var(--accent); font-size: 12px; padding: 0; }
+.link:hover { text-decoration: underline; }
+.empty { margin: 0; padding: 18px 12px; font-size: 13px; color: var(--dim); }
+.list { list-style: none; margin: 0; padding: 4px; }
+.item {
+  display: flex; gap: 10px; width: 100%; padding: 9px 8px; border: 0; background: none; text-align: left;
+  border-radius: var(--radius-sm); color: var(--text-2);
+}
+.item:hover { background: var(--hover); }
+.dot { flex: none; width: 7px; height: 7px; margin-top: 6px; border-radius: 50%; background: transparent; }
+.item.unread .dot { background: var(--accent); }
+.item.unread .text { color: var(--text); }
+.body { display: grid; gap: 2px; min-width: 0; }
+.text { font-size: 13px; line-height: 1.45; }
+.sub { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.when { font-size: 11px; color: var(--dim); }
+</style>

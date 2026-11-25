@@ -19,6 +19,7 @@ from app.models.attachment import Attachment
 from app.models.enums import AuditAction, VulnStatus
 from app.models.user import User
 from app.models.vulnerability import Vulnerability
+from app.services import notifications
 from app.services import vulnerability as vuln_svc
 
 RELEASED = (VulnStatus.sent, VulnStatus.fixing, VulnStatus.retesting, VulnStatus.fixed,
@@ -74,6 +75,7 @@ def accept(session: Session, vuln_id: uuid.UUID, user: User, request: Request) -
         session, action=AuditAction.accept, user_id=user.id,
         entity_type="vulnerability", entity_id=vuln.id, request=request,
     )
+    notifications.vuln_accepted(session, vuln, user)
     session.commit()
     session.refresh(vuln)
     return vuln
@@ -95,6 +97,7 @@ def accept_risk(session: Session, vuln_id: uuid.UUID, reason: str, user: User, r
         entity_type="vulnerability", entity_id=vuln.id,
         detail={"from": "sent", "to": "risk_accepted", "reason": vuln.risk_reason}, request=request,
     )
+    notifications.vuln_changed(session, vuln, "sent", "risk_accepted", user, reason=vuln.risk_reason)
     session.commit()
     session.refresh(vuln)
     return vuln
@@ -116,6 +119,7 @@ def undo_risk(session: Session, vuln_id: uuid.UUID, user: User, request: Request
         entity_type="vulnerability", entity_id=vuln.id,
         detail={"from": "risk_accepted", "to": "sent", "previous_reason": reason}, request=request,
     )
+    notifications.vuln_changed(session, vuln, "risk_accepted", "sent", user)
     session.commit()
     session.refresh(vuln)
     return vuln

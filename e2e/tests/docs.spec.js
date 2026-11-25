@@ -29,7 +29,7 @@ test.describe('documentation', () => {
     await page.click('.pager .next')                                          // a chapter opens with its own page
     await expect(page).toHaveURL(/\/docs\/primeiros-passos$/)
     await expect(page.locator('.page .eyebrow')).toHaveText('Capítulo 1')
-    await expect(page.locator('.inChapter a')).toHaveCount(4)
+    await expect(page.locator('.inChapter a')).toHaveCount(5)
 
     await page.keyboard.press('ArrowRight')
     await expect(page).toHaveURL(/\/docs\/inicio$/)

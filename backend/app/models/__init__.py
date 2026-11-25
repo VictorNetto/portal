@@ -13,6 +13,7 @@ from app.models.enums import (
     UserRole,
     VulnStatus,
 )
+from app.models.notification import Notification
 from app.models.report import Report, ReportSection, report_operators
 from app.models.report_template import ReportTemplate
 from app.models.user import ApiKey, AuthSession, User
@@ -26,6 +27,7 @@ __all__ = [
     "AuthSession",
     "Dashboard",
     "DashboardLink",
+    "Notification",
     "Report",
     "ReportSection",
     "ReportStatus",

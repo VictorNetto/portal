@@ -55,3 +55,18 @@ Everyone in the portal has a **role**, set by an administrator, and the role dec
 The restricted roles depend on two fields of each record. **Operators** are the people who work on the finding or the operation. **Shared with** is a list of people who may follow the record without working on it. For a Restricted reader to see a vulnerability, for example, add them to *Shared with*. A report's vulnerabilities follow the report's access: whoever sees the report sees all of them.
 
 Defense and Dashboards accounts are different from the others. They don't enter the Red Team's areas, and each has its own part of this guide, which only they and administrators see.
+
+<!-- page: notificacoes -->
+# Notifications
+
+Once a vulnerability leaves the Red Team's hands, a lot happens to it while you aren't looking: the defense team accepts it, records the RVS ID, requests a retest or decides to accept the risk. So that you don't have to open each record to find out what changed, the portal tells you. The bell in the top right corner, next to the button with your user, shows how many notifications you haven't read yet.
+
+Click the bell to see the list, newest first. The ones you haven't read stand out, with a dot beside them. Clicking a notification marks it as read and opens the vulnerability or report it is about; **Mark all as read** clears the count at once. The portal checks for news every minute while you are using it, and also when you come back to the tab or move to another page.
+
+## What you are told about
+
+You get notifications about the records you are involved in: the ones you created, the ones you are an operator of and the ones shared with you. For a vulnerability inside a report, the report's people count too. And you are never told about what you did yourself.
+
+For vulnerabilities, the portal tells you when the defense team accepts one, records the RVS ID, accepts the risk or undoes that decision; when someone requests a retest or the defense team marks it as fixed without a retest; when a retest passes or fails; when an administrator adjusts the status, with the reason; and when a colleague sends a standalone vulnerability you take part in. For reports, it tells you when a report is sent, when sending fails and when the report is completed, that is, when the last of its vulnerabilities is fixed or has its risk accepted.
+
+Notifications read more than 90 days ago are deleted.

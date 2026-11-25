@@ -8,6 +8,7 @@ import { userName } from '../people'
 import { confirmDialog } from '../dialog'
 import { hasUnsaved, mmss, sessionLeft, setDiscarding } from '../session'
 import { SECTIONS } from '../defenseSections'
+import NotificationBell from './NotificationBell.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -83,6 +84,8 @@ function go(item) {
 }
 
 // Profile menu: language, profile page, sign out. Closes on any outside click.
+// Dashboard accounts have nothing to be told; a forced password change locks the shell.
+const showBell = computed(() => !forced.value && auth.user?.role !== 'dashboard')
 const profileOpen = ref(false)
 function onDocClick(e) {
   if (profileOpen.value && !e.target.closest('.profileWrap')) profileOpen.value = false
@@ -145,7 +148,9 @@ async function signOut() {
 
   <header class="header">
     <span class="brand">{{ t('brand') }}</span>
-    <div class="headRight profileWrap">
+    <div class="headRight">
+      <NotificationBell v-if="showBell" />
+      <div class="profileWrap">
       <button class="profileBtn" :class="{ open: profileOpen }" @click="profileOpen = !profileOpen">
         {{ userName(auth.user) }}
       </button>
@@ -166,6 +171,7 @@ async function signOut() {
           <span class="mono">{{ mmss(sessionLeft.idle) }} / {{ mmss(sessionLeft.max) }}</span>
         </div>
       </div>
+    </div>
     </div>
   </header>
 
@@ -240,7 +246,8 @@ async function signOut() {
   background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .brand { font-size: 15px; font-weight: 400; color: var(--text); letter-spacing: .01em; }
-.headRight { margin-left: auto; position: relative; font-size: 13px; }
+.headRight { margin-left: auto; display: flex; align-items: center; font-size: 13px; }
+.profileWrap { position: relative; }
 .profileBtn {
   height: 32px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: var(--radius);
   background: var(--panel); color: var(--text-2); font-family: var(--mono); font-size: 12px; font-weight: 400;

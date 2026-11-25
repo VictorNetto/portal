@@ -236,3 +236,8 @@ export const createDashboardLink = (id, label) => api(`/dashboards/${id}/links`,
 export const revokeDashboardLink = (id, linkId) =>
   api(`/dashboards/${id}/links/${linkId}/revoke`, { method: 'POST' })
 export const tvBoard = (token) => api(`/tv/${encodeURIComponent(token)}`, { auth: false })
+
+// --- Notifications (every role) ---
+export const listNotifications = (limit = 30) => api(`/notifications?limit=${limit}`)
+export const unreadNotifications = () => api('/notifications/unread-count')
+export const markNotificationsRead = (body) => api('/notifications/read', { method: 'POST', body })

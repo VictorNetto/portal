@@ -471,8 +471,9 @@ The API refuses to start in production with the development `JWT_SECRET`.
 - Azure Communication Services or ServiceNow delivery; status changes driven by ServiceNow.
 - Permission constraints still to decide (who may delete, send or reassign what): today, any
   writer of the record (`docs/BACKLOG.md`).
-- Integration API: de-duplication (`external_id`), updates and lifecycle actions, evidence upload,
-  webhooks.
+- Integration API: de-duplication (`external_id`), lifecycle actions, evidence upload, webhooks.
+- Notifications (§20): delivery by email, per-user preferences (mute a kind), a notice when an
+  admin releases someone's report lock.
 - Imports of reports, and imports through a file upload.
 - Dashboards: SLA deadlines, frozen report blocks, period comparisons, backlog over time (D18).
 - Templates: duplicate, create from scratch (D11).
@@ -673,6 +674,9 @@ entry, which may have no user and never a key (D16).
   `rotate_seconds`, `created_by`, `updated_by`.
 - `dashboard_links`: TV links — `dashboard_id`, `label`, `token_hash` (UNIQUE, SHA-256),
   `created_by`, `revoked_at`, `last_used_at`.
+- `notifications` (§20): one row per recipient — `user_id` (FK users, ON DELETE CASCADE),
+  `kind`, `entity_type` (`vulnerability` / `report`), `entity_id`, `params` (jsonb: number,
+  name, statuses, RVS ID, reason, count, actor's shown name), `created_at`, `read_at`.
 
 ### 15.13 Indexes
 
@@ -690,6 +694,7 @@ entry, which may have no user and never a key (D16).
 | `auth_sessions` | `(user_id)` | a user's sessions |
 | `report_templates` | `(owner_id)`, `(share_status)` | lists; the approval queue |
 | `dashboard_links` | `(dashboard_id)` | a dashboard's links |
+| `notifications` | `(user_id, created_at)` | a user's list and unread count |
 
 ### 15.14 Entity Relationships
 
@@ -774,3 +779,44 @@ from one; the report gets a **copy** and remembers its source (`template_id`).
 
 Editing carries a `version` (409 when stale); every sharing step is audited. Readers and auditors
 have no access to templates.
+
+## 20. Notifications
+
+In-app notices of the status changes someone should hear about (`services/notifications.py`).
+They are created inside the transaction that makes the change, so a notice exists exactly when
+the change does. The person who acted is never notified of their own action, and imports
+(`vulns:import`) notify nobody: they bring history, not news.
+
+**Who.** The red team hears about its records: a vuln's creator, operators and viewers, plus,
+for a vuln inside a report, the report's creator, operators and viewers (a report's vulns follow
+its access). The defense team is every active defense account; it is never shown red team names.
+Dashboard accounts receive nothing.
+
+| Kind | When | Red team | Defense |
+|---|---|---|---|
+| `vuln.sent` | a standalone vuln is sent | yes | as `defense.new_vulns` (1) |
+| `vuln.accepted` | the defense team accepted it | yes | |
+| `vuln.rvs_recorded` | sent → fixing (RVS ID recorded, by the team or an API key) | yes | |
+| `vuln.risk_accepted` | sent → risk_accepted, with the reason | yes | |
+| `vuln.risk_undone` | risk_accepted → sent | yes | |
+| `vuln.retest_requested` | fixing → retesting | yes | |
+| `vuln.fixed_without_retest` | fixing → fixed by the defense team | yes | |
+| `vuln.retest_passed` | retesting → fixed | yes | yes |
+| `vuln.retest_failed` | retesting → fixing | yes | yes |
+| `vuln.corrected` | admin correction (D6), with from, to and reason | yes | if the vuln is still sent or later |
+| `report.sent` | a report was delivered (one notice, not one per vuln) | yes | as `defense.new_vulns` (N) |
+| `report.send_failed` | its delivery failed | yes | |
+| `report.completed` | its last open vuln was fixed or had its risk accepted | yes | |
+
+**Text.** The row keeps `kind` and `params`; the UI writes the sentence in the reader's
+language, with links to the record (`/vulnerabilities/:id`, `/reports/:id`; for the defense team
+`/defense/vulnerabilities/:id`, or *Novas* for a report).
+
+**API** (any signed-in role, `get_any_user`): `GET /notifications?limit=` (newest first, with the
+unread count), `GET /notifications/unread-count`, `POST /notifications/read` with `{ids}` or
+`{all: true}`. Read notices older than 90 days are dropped when the list is read.
+
+**UI.** A bell in the header with the unread count, polled every minute while the user is active
+(never on its own, so it cannot keep an idle session alive), on focus and on navigation; the list
+opens on click, a click on a notice marks it read and opens its record, *Marcar todas como lidas*
+clears the count.

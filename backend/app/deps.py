@@ -115,6 +115,17 @@ def get_dashboard_user(
     return user
 
 
+def get_any_user(
+    user: User = Depends(get_current_user_allow_password_change),
+) -> User:
+    """Any role past its first-login change: for what every account has, like its notifications."""
+    if user.must_change_password:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED
+        )
+    return user
+
+
 def require_roles(*roles: UserRole) -> Callable[..., User]:
     """Dependency factory: require the current user to hold one of `roles`."""
 

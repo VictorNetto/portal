@@ -105,3 +105,10 @@ O caminho normal é **Solicitar reteste**, para que o Red Team verifique se a co
 Quando o reteste não é necessário, **Marcar como corrigida** leva a vulnerabilidade direto para *Corrigidas*, sem a verificação do Red Team. Essa escolha fica registrada.
 
 A linha do tempo de cada vulnerabilidade mostra quando cada etapa aconteceu.
+
+<!-- page: def-notificacoes -->
+# Notificações
+
+O sino, no canto superior direito, ao lado do botão com o seu usuário, mostra quantas notificações você ainda não leu. Clique nele para ver a lista; clicar numa notificação a marca como lida e abre a vulnerabilidade, e **Marcar todas como lidas** zera a contagem.
+
+O time de defesa é avisado quando chegam vulnerabilidades novas, seja um relatório inteiro, com o número de vulnerabilidades que ele trouxe, seja uma vulnerabilidade avulsa. Também é avisado do resultado de cada reteste, aprovado ou reprovado, e de quando um administrador ajusta o status de uma vulnerabilidade que continua com o time, por exemplo para que um RVS errado seja registrado de novo. Como o time trabalha junto, todos os membros recebem os mesmos avisos, menos quem fez a ação. As notificações lidas há mais de 90 dias são apagadas.

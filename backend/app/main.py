@@ -14,6 +14,7 @@ from app.routers import (
     dashboards,
     defense,
     integration,
+    notifications,
     report_templates,
     reports,
     users,
@@ -67,6 +68,7 @@ app.include_router(reports.router)
 app.include_router(report_templates.router)
 app.include_router(dashboards.router)
 app.include_router(dashboards.tv_router)
+app.include_router(notifications.router)
 
 
 @app.get("/health")

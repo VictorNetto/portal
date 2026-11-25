@@ -55,3 +55,18 @@ Cada pessoa no portal tem um **papel**, definido por um administrador, e é o pa
 Os papéis restritos dependem de dois campos de cada registro. **Operadores** são as pessoas que trabalham no achado ou na operação. **Compartilhado com** é uma lista de quem pode acompanhar o registro sem trabalhar nele. Para que um Leitor restrito veja uma vulnerabilidade, por exemplo, basta adicioná-lo em *Compartilhado com*. As vulnerabilidades de um relatório seguem o acesso do relatório: quem vê o relatório vê todas elas.
 
 As contas de Defesa e de Dashboards são diferentes das outras. Elas não entram nas áreas do Red Team, e cada uma tem a sua própria parte deste guia, que só ela e os administradores veem.
+
+<!-- page: notificacoes -->
+# Notificações
+
+Depois que uma vulnerabilidade sai das mãos do Red Team, muita coisa acontece com ela sem que você esteja olhando: o time de defesa a aceita, registra o RVS, pede um reteste ou decide assumir o risco. Para que você não precise abrir cada registro para descobrir o que mudou, o portal avisa. O sino, no canto superior direito, ao lado do botão com o seu usuário, mostra quantas notificações você ainda não leu.
+
+Clique no sino para ver a lista, da mais recente para a mais antiga. As que você ainda não leu aparecem destacadas, com um ponto ao lado. Clicar numa notificação a marca como lida e abre a vulnerabilidade ou o relatório de que ela trata; **Marcar todas como lidas** zera a contagem de uma vez. O portal confere se há novidades a cada minuto enquanto você está usando o portal, e também quando você volta à aba ou muda de página.
+
+## Do que você é avisado
+
+Você recebe notificações sobre os registros em que está envolvido: os que criou, aqueles de que é operador e os que foram compartilhados com você. No caso de uma vulnerabilidade dentro de um relatório, valem também as pessoas do relatório. E você nunca é avisado do que você mesmo fez.
+
+Nas vulnerabilidades, o portal avisa quando o time de defesa aceita uma vulnerabilidade, registra o RVS, assume o risco ou desfaz essa decisão; quando alguém pede um reteste ou a defesa marca a vulnerabilidade como corrigida sem reteste; quando um reteste é aprovado ou reprovado; quando um administrador ajusta o status, com o motivo; e quando um colega envia uma vulnerabilidade avulsa de que você participa. Nos relatórios, ele avisa quando um relatório é enviado, quando o envio falha e quando o relatório é concluído, isto é, quando a última das suas vulnerabilidades é corrigida ou tem o risco assumido.
+
+As notificações lidas há mais de 90 dias são apagadas.

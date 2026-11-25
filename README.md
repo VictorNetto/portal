@@ -17,6 +17,7 @@ A self-hosted web platform for a professional red team to **manage, document, an
 | **Integration API** | `/api/v1` with scoped API keys: read vulnerabilities/reports, exports, RVS IDs, create and edit vulnerabilities (grouped in batches, `batch:` in the Hub), import past ones with their status, dates and numbers (`vulns:import`) — see [docs/API.md](docs/API.md) |
 | **Dashboards** | Charts written as one-line queries (counts and durations only), variables, live previews, read-only TV links — see [docs/specs/DASHBOARDS.md](docs/specs/DASHBOARDS.md), D18 |
 | **Administration** | Users and roles (admin · write_all · read_all · write_restricted · read_restricted · auditor · defense · dashboard; see D10, D17, D18), forced password change on first login, API keys, audit log viewer |
+| **Notifications** | A bell in the header for the status changes that matter to you: the defense team's decisions, retests, corrections, reports sent, failed or completed (SPEC §20) |
 | **Hub** | Vulnerabilities / Reports tabs, filter language, details drawer with timeline, row and batch actions |
 | **i18n** | PT-BR and EN (language selector in the profile menu) |
 

@@ -264,8 +264,8 @@ test('the documentation shows the defense team only its own guide', async ({ pag
   await expect(page).toHaveURL(/\/docs\/defesa$/)                         // its guide is the whole book
   await expect(page.locator('.toc .chapterLink')).toHaveText(['1.O time de defesa no portal'])
   await expect(page.locator('.toc .sections .tocLink')).toHaveText([
-    '1.1.A sessão', '1.2.As seções e as vulnerabilidades', '1.3.Aceitar e registrar o RVS', '1.4.Assumir o risco',
-    '1.5.Várias vulnerabilidades de uma vez', '1.6.Filtros', '1.7.Depois do RVS',
+    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar e registrar o RVS', '1.5.Assumir o risco',
+    '1.6.Várias vulnerabilidades de uma vez', '1.7.Filtros', '1.8.Depois do RVS',
   ])
   await page.click('.toc .tocLink:has-text("Filtros")')
   await expect(page).toHaveURL(/\/docs\/def-filtros$/)

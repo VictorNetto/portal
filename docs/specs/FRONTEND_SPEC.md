@@ -79,7 +79,7 @@ The top header is persistent on all authenticated routes.
 - shield/system icon;
 - system brand;
 - language selector;
-- notification icon;
+- notification bell, with the unread count (SPEC §20); hidden for dashboard accounts;
 - current user menu.
 
 **Brand text:**

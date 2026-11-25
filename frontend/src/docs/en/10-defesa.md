@@ -105,3 +105,10 @@ The normal path is **Request retest**, so the Red Team checks whether the fix wo
 When a retest isn't needed, **Mark as fixed** takes the vulnerability straight to *Fixed*, without the Red Team's check. That choice is recorded.
 
 Each vulnerability's timeline shows when each stage happened.
+
+<!-- page: def-notificacoes -->
+# Notifications
+
+The bell in the top right corner, next to the button with your user, shows how many notifications you haven't read yet. Click it to see the list; clicking a notification marks it as read and opens the vulnerability, and **Mark all as read** clears the count.
+
+The defense team is told when new vulnerabilities arrive, whether a whole report, with the number of vulnerabilities it brought, or a standalone vulnerability. It is also told the outcome of each retest, passed or failed, and when an administrator adjusts the status of a vulnerability that is still with the team, for example so that a wrong RVS ID can be recorded again. Since the team works together, every member gets the same notices, except whoever took the action. Notifications read more than 90 days ago are deleted.
