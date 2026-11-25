@@ -69,4 +69,4 @@ Você recebe notificações sobre os registros em que está envolvido: os que cr
 
 Nas vulnerabilidades, o portal avisa quando o time de defesa aceita uma vulnerabilidade, registra o RVS, assume o risco ou desfaz essa decisão; quando alguém pede um reteste ou a defesa marca a vulnerabilidade como corrigida sem reteste; quando um reteste é aprovado ou reprovado; quando um administrador ajusta o status, com o motivo; e quando um colega envia uma vulnerabilidade avulsa de que você participa. Nos relatórios, ele avisa quando um relatório é enviado, quando o envio falha e quando o relatório é concluído, isto é, quando a última das suas vulnerabilidades é corrigida ou tem o risco assumido.
 
-As notificações lidas há mais de 90 dias são apagadas.
+As notificações lidas há mais de 90 dias são apagadas. Uma notificação sobre um registro que foi excluído, ou que você deixou de poder abrir, também desaparece, para que nenhuma leve a uma página vazia.

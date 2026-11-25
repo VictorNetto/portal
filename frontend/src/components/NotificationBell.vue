@@ -63,7 +63,9 @@ async function readAll() {
 function text(n) {
   const p = n.params || {}
   const ref = p.internal_id || p.identifier || p.name || '—'
-  return t(`notif.kinds.${n.kind.replace('.', '_')}`, {
+  // One new vulnerability is named; a report's batch is counted.
+  const key = n.kind === 'defense.new_vulns' && n.entity_type === 'vulnerability' ? 'defense_new_vuln' : n.kind.replace('.', '_')
+  return t(`notif.kinds.${key}`, {
     ...p,
     ref,
     actor: p.actor || t('notif.someone'),

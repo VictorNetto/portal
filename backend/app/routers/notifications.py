@@ -9,15 +9,35 @@ from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import and_, delete, exists, func, not_, or_, select, update
 from sqlalchemy.orm import Session
 
+from app import access
 from app.db import get_session
 from app.deps import get_any_user
+from app.models.enums import UserRole
 from app.models.notification import Notification
+from app.models.report import Report
 from app.models.user import User
+from app.models.vulnerability import Vulnerability
+from app.services import defense as defense_svc
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
+
+
+def _alive(user: User):
+    """The record a notice is about still exists, isn't deleted and the reader may still open
+    it: a notice must never lead to a page that says "not found"."""
+    if user.role == UserRole.defense:  # the team's pages show released vulns; a report is a count
+        vuln_ok = [*defense_svc._released()]
+        report_ok = []
+    else:
+        vuln_ok = [c for c in [access.vuln_visible_clause(user)] if c is not None]
+        report_ok = [c for c in [access.report_visible_clause(user)] if c is not None]
+    vuln = exists().where(Vulnerability.id == Notification.entity_id, Vulnerability.deleted_at.is_(None), *vuln_ok)
+    report = exists().where(Report.id == Notification.entity_id, Report.deleted_at.is_(None), *report_ok)
+    return or_(and_(Notification.entity_type == "vulnerability", vuln),
+               and_(Notification.entity_type == "report", report))
 
 KEEP_READ = timedelta(days=90)  # read notifications older than this are dropped
 
@@ -50,7 +70,7 @@ class MarkRead(BaseModel):
 
 def _unread(session: Session, user: User) -> int:
     return session.scalar(select(func.count()).where(
-        Notification.user_id == user.id, Notification.read_at.is_(None))) or 0
+        Notification.user_id == user.id, Notification.read_at.is_(None), _alive(user))) or 0
 
 
 @router.get("", response_model=NotificationList)
@@ -61,7 +81,7 @@ def list_notifications(
 ):
     now = datetime.now(UTC).replace(tzinfo=None)
     session.execute(delete(Notification).where(
-        Notification.user_id == user.id, Notification.read_at < now - KEEP_READ))
+        Notification.user_id == user.id, or_(Notification.read_at < now - KEEP_READ, not_(_alive(user)))))
     session.commit()
     items = session.scalars(
         select(Notification).where(Notification.user_id == user.id)

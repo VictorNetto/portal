@@ -26,11 +26,13 @@ from app.models.attachment import Attachment
 from app.models.audit import AuditLog
 from app.models.dashboard import Dashboard
 from app.models.enums import AuditAction, ReportStatus, UserRole, VulnStatus
+from app.models.notification import Notification
 from app.models.report import Report, ReportSection
 from app.models.report_template import ReportTemplate, ShareStatus
 from app.models.user import User
 from app.models.vulnerability import VulnBatch, Vulnerability
 from app.seed import seed_first_admin
+from app.services import notifications as notif
 from app.services.report_lock import utcnow
 from app.storage import get_storage
 
@@ -52,7 +54,7 @@ TEAM = [
 ]
 OPERATORS = ["jonathan", "michelle", "benjamin", "samantha", "theodore"]
 ORDER = list(VulnStatus)
-WIPED = ("dashboard_links, dashboards, audit_logs, attachments, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
+WIPED = ("notifications, dashboard_links, dashboards, audit_logs, attachments, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
          "vulnerability_operators, vulnerability_viewers, vulnerabilities, reports, report_templates")
 
 
@@ -262,6 +264,58 @@ class Builder:
             v.source, v.batch_id = "nuclei", batch.internal_id
             self.s.add(v)
 
+    def notices(self) -> None:
+        """The bell's sample: what the last month of the history above would have notified (the
+        rules of services/notifications.py), read if older than a week."""
+        self.s.flush()
+        since, read_before = self.now - timedelta(days=30), self.now - timedelta(days=7)
+        defense = self.users["defesa"]
+
+        def add(users, kind, entity_type, entity_id, params, at, actor=None):
+            for u in users:
+                if not u.is_active or (actor is not None and u.id == actor.id):
+                    continue
+                self.s.add(Notification(
+                    user_id=u.id, kind=kind, entity_type=entity_type, entity_id=entity_id, params=params,
+                    created_at=at, read_at=at + timedelta(hours=20) if at < read_before else None))
+
+        for v in self.s.scalars(select(Vulnerability).where(Vulnerability.deleted_at.is_(None))):
+            people, red = notif._vuln_people(self.s, v), v.operators[0]
+            steps = []
+            if v.sent_at and not v.report_id:
+                steps.append(("vuln.sent", v.sent_at, red, {}))
+            if v.accepted_at:
+                steps.append(("vuln.accepted", v.accepted_at, defense, {}))
+            if v.fixing_at:
+                steps.append(("vuln.rvs_recorded", v.fixing_at, defense, {"rvs_id": v.rvs_id}))
+            if v.retesting_at:
+                steps.append(("vuln.retest_requested", v.retesting_at, defense, {}))
+            if v.fixed_at:
+                steps.append(("vuln.retest_passed", v.fixed_at, red, {}) if v.retesting_at
+                             else ("vuln.fixed_without_retest", v.fixed_at, defense, {}))
+            if v.risk_accepted_at:
+                steps.append(("vuln.risk_accepted", v.risk_accepted_at, defense, {"reason": v.risk_reason}))
+            for kind, at, actor, extra in steps:
+                if at < since:
+                    continue
+                add(people, kind, "vulnerability", v.id, notif._vuln_params(v, actor, **extra), at, actor)
+                if kind == "vuln.sent":
+                    add([defense], "defense.new_vulns", "vulnerability", v.id, notif._defense_params(v, count=1), at)
+                if kind == "vuln.retest_passed":
+                    add([defense], kind, "vulnerability", v.id, notif._defense_params(v), at)
+
+        for rep in self.s.scalars(select(Report).where(Report.deleted_at.is_(None))):
+            people = {u for u in notif._red_team_of(self.s, rep) if u.role not in notif._NOT_RED_TEAM}
+            actor = self.s.get(User, rep.created_by)
+            if rep.sent_at and rep.sent_at >= since:
+                count = len([v for v in self.s.scalars(select(Vulnerability).where(Vulnerability.report_id == rep.id))])
+                add(people, "report.sent", "report", rep.id, notif._report_params(rep, actor, count=count),
+                    rep.sent_at, actor)
+                add([defense], "defense.new_vulns", "report", rep.id, {"count": count}, rep.sent_at)
+            if rep.send_error:
+                add(people, "report.send_failed", "report", rep.id,
+                    notif._report_params(rep, actor, error=rep.send_error), rep.updated_at, actor)
+
     def templates(self) -> None:
         owner = self.users["jonathan"]
         for name, share in c.TEMPLATES:
@@ -291,6 +345,7 @@ def main() -> int:
             builder.report(spec)
         builder.standalone()
         builder.scanner_batch()
+        builder.notices()
         for name, desc, variables, screens in c.DASHBOARDS:
             session.add(Dashboard(
                 name=name, description=desc, created_by=builder.users["painel"].id,
@@ -301,8 +356,9 @@ def main() -> int:
         session.commit()
         rows = session.execute(text(
             "SELECT (SELECT count(*) FROM users), (SELECT count(*) FROM reports), "
-            "(SELECT count(*) FROM vulnerabilities), (SELECT count(*) FROM attachments)")).one()
-    print("users={} reports={} vulnerabilities={} attachments={}".format(*rows))
+            "(SELECT count(*) FROM vulnerabilities), (SELECT count(*) FROM attachments), "
+            "(SELECT count(*) FROM notifications)")).one()
+    print("users={} reports={} vulnerabilities={} attachments={} notifications={}".format(*rows))
     return 0
 
 

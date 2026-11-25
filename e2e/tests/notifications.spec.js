@@ -42,3 +42,22 @@ test('the author is not told about what they did themselves', async ({ page }) =
   await expect(page.locator('.bell')).toBeVisible()
   await expect(page.locator('.bell .badge')).toHaveCount(0)
 })
+
+test("the defense team's notice opens the vulnerability in its own pages", async ({ page }) => {
+  const admin = await adminToken()
+  const author = await createUser(admin, 'write_all')
+  const team = await createUser(admin, 'defense')
+  const tok = await login(author.username, author.password)
+  const v = await savedVuln(tok)
+  await api(`/vulnerabilities/${v.id}/send`, { token: tok, method: 'POST' })
+
+  await page.goto('/login')
+  await page.fill('input[autocomplete=username]', team.username)
+  await page.fill('input[type=password]', team.password)
+  await page.click('button')
+  await page.click('.bell')
+  const item = page.locator('.bellWrap .item', { hasText: `Nova vulnerabilidade recebida: ${v.internal_id}` })
+  await item.click()
+  await expect(page).toHaveURL(new RegExp(`/defense/vulnerabilities/${v.id}$`))
+  await expect(page.locator('h1')).toContainText(v.identifier)
+})

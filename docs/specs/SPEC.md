@@ -820,3 +820,29 @@ unread count), `GET /notifications/unread-count`, `POST /notifications/read` wit
 (never on its own, so it cannot keep an idle session alive), on focus and on navigation; the list
 opens on click, a click on a notice marks it read and opens its record, *Marcar todas como lidas*
 clears the count.
+
+**Records that are gone.** A notice must never lead to a page that says "not found": a notice
+whose vuln or report no longer exists, was deleted, or that its reader may no longer open (a
+restricted user taken off the record; for the defense team, a vuln corrected back to before
+sent) is neither listed nor counted, and is dropped when the list is read. The dev reset (`scripts/dev_reset.sh`) wipes the table and writes
+the notices the last 30 days of the sample history would have produced (older than a week, read).
+
+### 20.1 Choices to revisit
+
+Agreed on 2026-11-25 as the starting point; each can change without touching the rest.
+
+| Choice | As built | Alternatives considered |
+|---|---|---|
+| What is notified | The 13 kinds in the table above: the defense team's decisions, retests, corrections, sends and their failures, reports completed | Also draft → ready, edits to content, new attachments, comments |
+| What is left out | Moves inside the red team's own work (draft → ready, edits); report lock released by an admin; imports | A notice to the lock holder when an admin releases it (their unsaved work is lost) |
+| Red team recipients | Creator, operators and viewers of the vuln, plus those of its report | Operators only; viewers opt-in |
+| Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox instead of personal notices |
+| Own actions | Never notified | — |
+| Defense privacy | No red team names in their notices | — |
+| One notice per report | `report.sent` / `defense.new_vulns` (N), not one per vuln | One per vuln |
+| Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
+| Preferences | None: everyone gets every kind that applies | Mute a kind; mute a record |
+| Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
+| Retention | Read notices are deleted after 90 days; unread ones are kept | A cap per user; delete unread after a year |
+| Access | Re-checked when listing: a notice the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |
+| Defense wording | One new vuln is named ("Nova vulnerabilidade recebida: VULN-0059"); a report is counted ("3 novas…") | — |

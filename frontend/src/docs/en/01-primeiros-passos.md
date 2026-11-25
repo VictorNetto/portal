@@ -69,4 +69,4 @@ You get notifications about the records you are involved in: the ones you create
 
 For vulnerabilities, the portal tells you when the defense team accepts one, records the RVS ID, accepts the risk or undoes that decision; when someone requests a retest or the defense team marks it as fixed without a retest; when a retest passes or fails; when an administrator adjusts the status, with the reason; and when a colleague sends a standalone vulnerability you take part in. For reports, it tells you when a report is sent, when sending fails and when the report is completed, that is, when the last of its vulnerabilities is fixed or has its risk accepted.
 
-Notifications read more than 90 days ago are deleted.
+Notifications read more than 90 days ago are deleted. A notification about a record that was deleted, or that you can no longer open, also disappears, so none leads to an empty page.

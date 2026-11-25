@@ -1,6 +1,6 @@
 """In-app notifications of important status changes (services/notifications.py)."""
 
-from conftest import defense_client, new_report, record_rvs, report_vuln, saved_vuln, tag
+from conftest import defense_client, make_user, new_report, record_rvs, report_vuln, saved_vuln, tag
 
 
 def inbox(c) -> dict:
@@ -98,3 +98,30 @@ def test_reading_marks_and_counts_and_only_ones_own(writer, writer2):
 def test_every_role_has_a_notifications_list(reader):
     assert defense_client().get("/notifications").status_code == 200
     assert reader.get("/notifications/unread-count").status_code == 200
+
+
+def test_a_notice_about_a_deleted_record_is_dropped(writer, writer2):
+    from sqlalchemy import text
+
+    from app.db import SessionLocal
+
+    v = saved_vuln(writer, operator_ids=[writer2.user["id"]])
+    writer.post(f"/vulnerabilities/{v['id']}/send")
+    before = writer2.get("/notifications/unread-count").json()["unread"]
+    assert kinds(writer2, v["id"]) == ["vuln.sent"]
+    with SessionLocal() as s:                      # gone, as the dev reset or a cleanup leaves it
+        s.execute(text("UPDATE vulnerabilities SET deleted_at = now() WHERE id = :i"), {"i": v["id"]})
+        s.commit()
+    assert writer2.get("/notifications/unread-count").json()["unread"] == before - 1
+    assert kinds(writer2, v["id"]) == []           # never a link to a page that says "not found"
+
+
+def test_a_notice_the_reader_can_no_longer_open_is_dropped(admin, writer):
+    follower = make_user(admin, "read_restricted")
+    v = saved_vuln(writer, viewer_ids=[follower.user["id"]])
+    writer.post(f"/vulnerabilities/{v['id']}/send")
+    assert kinds(follower, v["id"]) == ["vuln.sent"]
+    current = writer.get(f"/vulnerabilities/{v['id']}").json()
+    r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": current["version"], "viewer_ids": []})
+    assert r.status_code == 200, r.text
+    assert kinds(follower, v["id"]) == []          # no longer shared with them: the link would be a 404
