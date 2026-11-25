@@ -109,6 +109,8 @@ Each vulnerability's timeline shows when each stage happened.
 <!-- page: def-notificacoes -->
 # Notifications
 
-The bell in the top right corner, next to the button with your user, shows how many notifications you haven't read yet. Click it to see the list; clicking a notification marks it as read and opens the vulnerability, and **Mark all as read** clears the count.
+The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the defense team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the vulnerability.
 
-The defense team is told when new vulnerabilities arrive, whether a whole report, with the number of vulnerabilities it brought, or a standalone vulnerability. It is also told the outcome of each retest, passed or failed, and when an administrator adjusts the status of a vulnerability that is still with the team, for example so that a wrong RVS ID can be recorded again. Since the team works together, every member gets the same notices, except whoever took the action. Notifications read more than 90 days ago are deleted.
+The team is told when **new vulnerabilities** arrive to accept or accept the risk of: one to-do per report, with the number of vulnerabilities, or one per standalone vulnerability. It is also told when a **retest fails**, and the vulnerability must be fixed again; when an **accepted risk is undone**, and it must decide again; and when an administrator **moves a vulnerability back** to *New*, *Awaiting RVS* or *In progress*, for example so that a wrong RVS ID can be recorded again.
+
+Since the team works together, every member gets the same to-dos, except whoever took the action, and a to-do resolves itself, for everyone, when someone on the team does what it asked for. A report's to-do is resolved when all its vulnerabilities have been accepted or had their risk accepted. To-dos done more than 30 days ago leave the list.

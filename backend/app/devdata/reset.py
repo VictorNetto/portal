@@ -265,56 +265,48 @@ class Builder:
             self.s.add(v)
 
     def notices(self) -> None:
-        """The bell's sample: what the last month of the history above would have notified (the
-        rules of services/notifications.py), read if older than a week."""
+        """The bell's sample, by the rules of services/notifications.py: the to-dos the sample
+        state leaves open, and those of the last month already done (resolved when the action
+        was taken). Open ones older than a week are read."""
         self.s.flush()
         since, read_before = self.now - timedelta(days=30), self.now - timedelta(days=7)
-        defense = self.users["defesa"]
+        defense = [self.users["defesa"]]
 
-        def add(users, kind, entity_type, entity_id, params, at, actor=None):
+        def add(users, kind, entity_type, entity_id, params, at, done=None):
+            if done is not None and done < since:
+                return  # done long ago: already dropped from the list
             for u in users:
-                if not u.is_active or (actor is not None and u.id == actor.id):
-                    continue
-                self.s.add(Notification(
-                    user_id=u.id, kind=kind, entity_type=entity_type, entity_id=entity_id, params=params,
-                    created_at=at, read_at=at + timedelta(hours=20) if at < read_before else None))
+                if u.is_active:
+                    self.s.add(Notification(
+                        user_id=u.id, kind=kind, entity_type=entity_type, entity_id=entity_id, params=params,
+                        created_at=at, resolved_at=done,
+                        read_at=done or (at + timedelta(hours=20) if at < read_before else None)))
 
         for v in self.s.scalars(select(Vulnerability).where(Vulnerability.deleted_at.is_(None))):
-            people, red = notif._vuln_people(self.s, v), v.operators[0]
-            steps = []
-            if v.sent_at and not v.report_id:
-                steps.append(("vuln.sent", v.sent_at, red, {}))
-            if v.accepted_at:
-                steps.append(("vuln.accepted", v.accepted_at, defense, {}))
-            if v.fixing_at:
-                steps.append(("vuln.rvs_recorded", v.fixing_at, defense, {"rvs_id": v.rvs_id}))
-            if v.retesting_at:
-                steps.append(("vuln.retest_requested", v.retesting_at, defense, {}))
-            if v.fixed_at:
-                steps.append(("vuln.retest_passed", v.fixed_at, red, {}) if v.retesting_at
-                             else ("vuln.fixed_without_retest", v.fixed_at, defense, {}))
-            if v.risk_accepted_at:
-                steps.append(("vuln.risk_accepted", v.risk_accepted_at, defense, {"reason": v.risk_reason}))
-            for kind, at, actor, extra in steps:
-                if at < since:
-                    continue
-                add(people, kind, "vulnerability", v.id, notif._vuln_params(v, actor, **extra), at, actor)
-                if kind == "vuln.sent":
-                    add([defense], "defense.new_vulns", "vulnerability", v.id, notif._defense_params(v, count=1), at)
-                if kind == "vuln.retest_passed":
-                    add([defense], kind, "vulnerability", v.id, notif._defense_params(v), at)
+            red = notif._red_team(self.s, v)
+            if v.retesting_at:   # retest asked of the red team: open while retesting, done once fixed
+                add(red, "vuln.retest_requested", "vulnerability", v.id, notif._vuln_params(v),
+                    v.retesting_at, v.fixed_at)
+            if v.sent_at and not v.report_id:   # the team decides on a standalone vuln
+                decided = v.accepted_at or v.risk_accepted_at
+                add(defense, "defense.new_vulns", "vulnerability", v.id, notif._defense_params(v, count=1),
+                    v.sent_at, decided)
 
         for rep in self.s.scalars(select(Report).where(Report.deleted_at.is_(None))):
-            people = {u for u in notif._red_team_of(self.s, rep) if u.role not in notif._NOT_RED_TEAM}
-            actor = self.s.get(User, rep.created_by)
-            if rep.sent_at and rep.sent_at >= since:
-                count = len([v for v in self.s.scalars(select(Vulnerability).where(Vulnerability.report_id == rep.id))])
-                add(people, "report.sent", "report", rep.id, notif._report_params(rep, actor, count=count),
-                    rep.sent_at, actor)
-                add([defense], "defense.new_vulns", "report", rep.id, {"count": count}, rep.sent_at)
+            vulns = list(self.s.scalars(select(Vulnerability).where(Vulnerability.report_id == rep.id)))
+            if rep.sent_at:   # one to-do for the report, done when every vuln is decided
+                decisions = [v.accepted_at or v.risk_accepted_at for v in vulns]
+                done = max(decisions) if decisions and all(decisions) else None
+                add(defense, "defense.new_vulns", "report", rep.id, {"count": len(vulns)}, rep.sent_at, done)
             if rep.send_error:
-                add(people, "report.send_failed", "report", rep.id,
-                    notif._report_params(rep, actor, error=rep.send_error), rep.updated_at, actor)
+                add(notif._report_team(self.s, rep), "report.send_failed", "report", rep.id,
+                    notif._report_params(rep, error=rep.send_error), rep.updated_at)
+
+        for batch in self.s.scalars(select(VulnBatch)):   # the scanner's drafts wait for a review
+            drafts = list(self.s.scalars(select(Vulnerability).where(Vulnerability.batch_id == batch.internal_id)))
+            people = set().union(*(notif._red_team(self.s, v) for v in drafts)) if drafts else set()
+            add(people, "batch.review", "batch", batch.id, {"batch": batch.internal_id, "count": len(drafts)},
+                batch.created_at)
 
     def templates(self) -> None:
         owner = self.users["jonathan"]

@@ -1,5 +1,6 @@
 <script setup>
-// The bell in the header: how many notifications are unread, and the list on click.
+// The bell in the header: the user's to-dos. The count is what is unread and still to do; the
+// list shows the pending ones, then those recently done (resolved by whoever took the action).
 // What is notified, and to whom, is decided by the server (services/notifications.py); the
 // sentence is built here from `kind` + `params`, in the reader's language.
 // The count is fetched every minute while the user is active (never on its own: polling must
@@ -44,8 +45,11 @@ async function toggle() {
 // The record a notification is about, as the reader's role reaches it.
 function target(n) {
   if (isDefense.value) return n.entity_type === 'vulnerability' ? `/defense/vulnerabilities/${n.entity_id}` : '/defense/new'
+  if (n.entity_type === 'batch') return { path: '/hub', query: { entity: 'vulns', q: `batch:${n.params?.batch}` } }
   return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
 }
+const todo = computed(() => items.value.filter((n) => !n.resolved_at))
+const done = computed(() => items.value.filter((n) => n.resolved_at))
 async function follow(n) {
   open.value = false
   if (!n.read_at) {
@@ -119,19 +123,24 @@ watch(() => route.fullPath, refreshCount)
         <span class="title">{{ t('notif.title') }}</span>
         <button v-if="unread" class="link" @click="readAll">{{ t('notif.markAll') }}</button>
       </div>
-      <p v-if="!items.length" class="empty">{{ loading ? t('notif.loading') : t('notif.empty') }}</p>
-      <ul v-else class="list">
-        <li v-for="n in items" :key="n.id">
-          <button class="item" :class="{ unread: !n.read_at }" @click="follow(n)">
-            <span class="dot" aria-hidden="true"></span>
-            <span class="body">
-              <span class="text">{{ text(n) }}</span>
-              <span v-if="subtitle(n)" class="sub">{{ subtitle(n) }}</span>
-              <span class="when">{{ ago(n.created_at) }}</span>
-            </span>
-          </button>
-        </li>
-      </ul>
+      <p v-if="!todo.length" class="empty">{{ loading ? t('notif.loading') : t('notif.empty') }}</p>
+      <template v-for="group in [{ key: 'pending', list: todo }, { key: 'recent', list: done }]" :key="group.key">
+        <div v-if="group.list.length" class="group">{{ t('notif.' + group.key) }}</div>
+        <ul v-if="group.list.length" class="list">
+          <li v-for="n in group.list" :key="n.id">
+            <button class="item" :class="{ unread: !n.read_at, resolved: n.resolved_at }" @click="follow(n)">
+              <span class="dot" aria-hidden="true"></span>
+              <span class="body">
+                <span class="text">{{ text(n) }}</span>
+                <span v-if="subtitle(n)" class="sub">{{ subtitle(n) }}</span>
+                <span class="when">
+                  {{ ago(n.created_at) }}<template v-if="n.resolved_at"> · <span class="doneTag">{{ t('notif.done') }}</span></template>
+                </span>
+              </span>
+            </button>
+          </li>
+        </ul>
+      </template>
     </div>
   </div>
 </template>
@@ -173,4 +182,7 @@ watch(() => route.fullPath, refreshCount)
 .text { font-size: 13px; line-height: 1.45; }
 .sub { font-size: 12px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .when { font-size: 11px; color: var(--dim); }
+.group { padding: 10px 12px 2px; font-size: 11px; letter-spacing: .02em; color: var(--dim); }
+.item.resolved .text { color: var(--dim); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.doneTag { color: var(--accent); }
 </style>

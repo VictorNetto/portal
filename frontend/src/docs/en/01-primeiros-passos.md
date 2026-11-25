@@ -59,14 +59,18 @@ Defense and Dashboards accounts are different from the others. They don't enter 
 <!-- page: notificacoes -->
 # Notifications
 
-Once a vulnerability leaves the Red Team's hands, a lot happens to it while you aren't looking: the defense team accepts it, records the RVS ID, requests a retest or decides to accept the risk. So that you don't have to open each record to find out what changed, the portal tells you. The bell in the top right corner, next to the button with your user, shows how many notifications you haven't read yet.
+The portal doesn't tell you everything that happens: each record's timeline already tells that story. It tells you when **you have something to do**. The bell in the top right corner, next to the button with your user, is your to-do list, and the number on it says how many you haven't seen yet.
 
-Click the bell to see the list, newest first. The ones you haven't read stand out, with a dot beside them. Clicking a notification marks it as read and opens the vulnerability or report it is about; **Mark all as read** clears the count at once. The portal checks for news every minute while you are using it, and also when you come back to the tab or move to another page.
+Click the bell to see the list. At the top are the ones **to do**; below, the ones **recently done**, struck through and marked *Done*. Clicking a notification marks it as read and opens what needs your attention: the vulnerability, the report or, for a batch, Operations filtered by it. **Mark all as read** clears the number but resolves nothing: the to-do stays on the list until it is done.
 
-## What you are told about
+## A to-do resolves itself
 
-You get notifications about the records you are involved in: the ones you created, the ones you are an operator of and the ones shared with you. For a vulnerability inside a report, the report's people count too. And you are never told about what you did yourself.
+You don't have to dismiss a notification. When someone does what it asked for, it moves to *done*, for everyone who received it. If two operators get a vulnerability's retest request and one of them does it, the to-do leaves both lists. And nobody gets a to-do for what they just did: whoever requests a retest isn't told to retest.
 
-For vulnerabilities, the portal tells you when the defense team accepts one, records the RVS ID, accepts the risk or undoes that decision; when someone requests a retest or the defense team marks it as fixed without a retest; when a retest passes or fails; when an administrator adjusts the status, with the reason; and when a colleague sends a standalone vulnerability you take part in. For reports, it tells you when a report is sent, when sending fails and when the report is completed, that is, when the last of its vulnerabilities is fixed or has its risk accepted.
+## What reaches you
 
-Notifications read more than 90 days ago are deleted. A notification about a record that was deleted, or that you can no longer open, also disappears, so none leads to an empty page.
+The Red Team's to-dos go to the vulnerability's operators, or, if it has none, to its report's operators, or to whoever created it. People who only follow a record, through *Shared with*, don't get to-dos.
+
+The most common request is to **retest**: the defense team says the fix is ready, and the to-do lasts until someone passes or fails the retest. When a tool records findings through the API, they need a **review**: a vulnerability created as a draft asks you to review and complete it, one created as ready asks you to send it, and a whole run, grouped in a batch, becomes a single to-do with the number of vulnerabilities, resolved when none of them is a draft or ready any more. When an administrator **moves a vulnerability back** to draft, ready or retesting, you get the reason and what to do again. And when **sending a report fails**, everyone on the report, the sender included, gets the to-do to try again, resolved when the send succeeds.
+
+To-dos done more than 30 days ago leave the list. A notification about a record that was deleted, or that you can no longer open, also disappears, so none leads to an empty page.

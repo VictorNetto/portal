@@ -1,7 +1,9 @@
-"""The signed-in user's notifications (services/notifications.py decides who gets what).
+"""The signed-in user's notifications: their to-dos (services/notifications.py decides who
+gets what, and resolves them when the action is taken).
 
 Every role has them, the defense team included, so the gate is get_any_user. The UI polls
-`/notifications/unread-count` and opens the list on demand.
+`/notifications/unread-count` and opens the list on demand: pending to-dos first, then the
+recently done ones.
 """
 
 import uuid
@@ -19,7 +21,7 @@ from app.models.enums import UserRole
 from app.models.notification import Notification
 from app.models.report import Report
 from app.models.user import User
-from app.models.vulnerability import Vulnerability
+from app.models.vulnerability import VulnBatch, Vulnerability
 from app.services import defense as defense_svc
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
@@ -36,10 +38,12 @@ def _alive(user: User):
         report_ok = [c for c in [access.report_visible_clause(user)] if c is not None]
     vuln = exists().where(Vulnerability.id == Notification.entity_id, Vulnerability.deleted_at.is_(None), *vuln_ok)
     report = exists().where(Report.id == Notification.entity_id, Report.deleted_at.is_(None), *report_ok)
+    batch = exists().where(VulnBatch.id == Notification.entity_id)
     return or_(and_(Notification.entity_type == "vulnerability", vuln),
-               and_(Notification.entity_type == "report", report))
+               and_(Notification.entity_type == "report", report),
+               and_(Notification.entity_type == "batch", batch))
 
-KEEP_READ = timedelta(days=90)  # read notifications older than this are dropped
+KEEP_DONE = timedelta(days=30)  # done (resolved) to-dos older than this are dropped; pending ones stay
 
 
 class NotificationOut(BaseModel):
@@ -50,6 +54,7 @@ class NotificationOut(BaseModel):
     params: dict
     created_at: datetime
     read_at: datetime | None
+    resolved_at: datetime | None
 
     model_config = {"from_attributes": True}
 
@@ -70,7 +75,8 @@ class MarkRead(BaseModel):
 
 def _unread(session: Session, user: User) -> int:
     return session.scalar(select(func.count()).where(
-        Notification.user_id == user.id, Notification.read_at.is_(None), _alive(user))) or 0
+        Notification.user_id == user.id, Notification.read_at.is_(None),
+        Notification.resolved_at.is_(None), _alive(user))) or 0
 
 
 @router.get("", response_model=NotificationList)
@@ -81,11 +87,12 @@ def list_notifications(
 ):
     now = datetime.now(UTC).replace(tzinfo=None)
     session.execute(delete(Notification).where(
-        Notification.user_id == user.id, or_(Notification.read_at < now - KEEP_READ, not_(_alive(user)))))
+        Notification.user_id == user.id, or_(Notification.resolved_at < now - KEEP_DONE, not_(_alive(user)))))
     session.commit()
     items = session.scalars(
         select(Notification).where(Notification.user_id == user.id)
-        .order_by(Notification.created_at.desc(), Notification.id).limit(limit))
+        .order_by(Notification.resolved_at.is_not(None), Notification.created_at.desc(), Notification.id)
+        .limit(limit))
     return NotificationList(items=list(items), unread=_unread(session, user))
 
 

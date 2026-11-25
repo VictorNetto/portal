@@ -1,60 +1,48 @@
-"""In-app notifications: who hears about which status change.
+"""In-app notifications: what someone has to do next.
 
-Called by the services that change a status, inside their transaction, so a notification exists
-exactly when the change does. The person who acted is never told about their own action.
+A notice is a to-do. It is created when a status change leaves an action to someone, and it is
+resolved by itself when that action is taken, by whoever takes it: any later status change of
+the record resolves its open notices, and the ones about a whole report or batch are resolved
+when nothing in it is left to do. Called by the services that change a status, inside their
+transaction. Nobody gets a to-do for something they have just done themselves, except a failed
+report send, which leaves the report blocked until someone retries.
 
-The red team hears about its records: the vuln's creator, operators and viewers (*Compartilhado
-com*), and, for a vuln inside a report, the report's too. The defense team (every active defense
-account) hears about what reaches it or concerns its decisions. Imports (vulns:import) notify
-nobody: they bring history, not news.
+Who acts. On the red team, a vuln's operators (else its report's operators, else its creator),
+among the roles that can write; viewers only follow. On the defense team, every active defense
+account: the team shares one queue. Imports (vulns:import) notify nobody.
 
-| kind                       | when                                   | red team | defense |
-|----------------------------|----------------------------------------|----------|---------|
-| vuln.sent                  | a standalone vuln is sent              | yes      | as defense.new_vulns |
-| vuln.accepted              | the defense team accepted it           | yes      |         |
-| vuln.rvs_recorded          | sent -> fixing (RVS ID recorded)        | yes      |         |
-| vuln.risk_accepted         | sent -> risk_accepted                  | yes      |         |
-| vuln.risk_undone           | risk_accepted -> sent                  | yes      |         |
-| vuln.retest_requested      | fixing -> retesting                    | yes      |         |
-| vuln.fixed_without_retest  | fixing -> fixed (defense, no retest)   | yes      |         |
-| vuln.retest_passed         | retesting -> fixed                     | yes      | yes     |
-| vuln.retest_failed         | retesting -> fixing                    | yes      | yes     |
-| vuln.corrected             | admin correction (D6)                  | yes      | if still sent or later |
-| report.sent                | a report was delivered                 | yes      | as defense.new_vulns |
-| report.send_failed         | its delivery failed                    | yes      |         |
-| report.completed           | its last open vuln was closed          | yes      |         |
+| kind                    | the action                                        | who       | resolved when |
+|-------------------------|---------------------------------------------------|-----------|---------------|
+| vuln.to_complete        | a tool created a draft: review and complete it    | red team  | the vuln moves on |
+| vuln.to_send            | it is ready (from a tool or a correction): send it | red team  | the vuln moves on |
+| batch.review            | a tool run left N drafts/ready vulns (one notice) | red team  | none of the batch is left draft/ready |
+| vuln.retest_requested   | the fix is ready: retest it                       | red team  | the retest passes or fails |
+| vuln.corrected          | an admin moved it back: act on it again           | whoever acts in the new status | the vuln moves on |
+| report.send_failed      | delivery failed: retry                            | red team  | the report is sent |
+| defense.new_vulns       | new vulns arrived: accept them or accept the risk | defense   | all of them decided |
+| vuln.risk_undone        | the accepted risk was undone: decide again        | defense   | the vuln moves on |
+| vuln.retest_failed      | the retest failed: get it fixed again             | defense   | the vuln moves on |
 """
 
-from sqlalchemy import select
+from datetime import UTC, datetime
+
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.models.enums import UserRole, VulnStatus
 from app.models.notification import Notification
 from app.models.report import Report
 from app.models.user import ApiKey, User
-from app.models.vulnerability import Vulnerability
+from app.models.vulnerability import VulnBatch, Vulnerability
 
-_NOT_RED_TEAM = (UserRole.defense, UserRole.dashboard)
-_CLOSED = (VulnStatus.fixed, VulnStatus.risk_accepted)
-# Sent or later: what the defense team sees.
-_DEFENSE_SEES = (VulnStatus.sent, VulnStatus.fixing, VulnStatus.retesting, VulnStatus.fixed,
-                 VulnStatus.risk_accepted)
-
-_TRANSITION_KIND = {
-    ("ready", "sent"): "vuln.sent",
-    ("sent", "fixing"): "vuln.rvs_recorded",
-    ("sent", "risk_accepted"): "vuln.risk_accepted",
-    ("risk_accepted", "sent"): "vuln.risk_undone",
-    ("fixing", "retesting"): "vuln.retest_requested",
-    ("fixing", "fixed"): "vuln.fixed_without_retest",
-    ("retesting", "fixed"): "vuln.retest_passed",
-    ("retesting", "fixing"): "vuln.retest_failed",
-}
-_DEFENSE_HEARS = {"vuln.retest_passed", "vuln.retest_failed"}
+_WRITERS = (UserRole.admin, UserRole.write_all, UserRole.write_restricted)
+# Where a corrected vuln lands decides who has to act on it.
+_RED_TEAM_ACTS = ("draft", "ready", "retesting")
+_DEFENSE_ACTS = ("sent", "fixing")
 
 
-def _actor_id(actor) -> object:
-    return actor.id if isinstance(actor, User) else None
+def _now():
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 def _actor_name(actor) -> str | None:
@@ -65,36 +53,51 @@ def _actor_name(actor) -> str | None:
     return None
 
 
-def _red_team_of(session: Session, rec: Vulnerability | Report) -> set[User]:
-    people = {*rec.operators, *rec.viewers}
-    creator = session.get(User, rec.created_by)
+def _red_team(session: Session, vuln: Vulnerability) -> set[User]:
+    """Who must act on a vuln: its operators, else its report's, else its creator."""
+    people = set(vuln.operators)
+    if not people and vuln.report_id:
+        report = session.get(Report, vuln.report_id)
+        people = set(report.operators) if report else set()
+    if not people:
+        creator = session.get(User, vuln.created_by)
+        people = {creator} if creator else set()
+    return {u for u in people if u.role in _WRITERS}
+
+
+def _report_team(session: Session, report: Report) -> set[User]:
+    people = set(report.operators)
+    creator = session.get(User, report.created_by)
     if creator:
         people.add(creator)
-    return people
-
-
-def _vuln_people(session: Session, vuln: Vulnerability) -> set[User]:
-    people = _red_team_of(session, vuln)
-    if vuln.report_id:  # a report's vulnerabilities follow the report's access
-        report = session.get(Report, vuln.report_id)
-        if report:
-            people |= _red_team_of(session, report)
-    return {u for u in people if u.role not in _NOT_RED_TEAM}
+    return {u for u in people if u.role in _WRITERS}
 
 
 def _defense_team(session: Session) -> set[User]:
     return set(session.scalars(select(User).where(User.role == UserRole.defense, User.is_active.is_(True))))
 
 
-def _notify(session: Session, users, kind: str, entity_type: str, entity_id, params: dict, actor) -> None:
-    skip = _actor_id(actor)
+def _add(session: Session, users, kind: str, entity_type: str, entity_id, params: dict, *, skip=None) -> None:
     for u in {u for u in users if u.is_active and u.id != skip}:
         session.add(Notification(user_id=u.id, kind=kind, entity_type=entity_type,
                                  entity_id=entity_id, params=params))
 
 
-def _vuln_params(vuln: Vulnerability, actor, **extra) -> dict:
-    return {"internal_id": vuln.internal_id, "identifier": vuln.identifier, "actor": _actor_name(actor),
+def resolve(session: Session, entity_type: str, entity_id, kinds: tuple[str, ...] | None = None) -> None:
+    """The action asked of these notices was taken: they are done (and read)."""
+    stmt = update(Notification).where(
+        Notification.entity_type == entity_type, Notification.entity_id == entity_id,
+        Notification.resolved_at.is_(None))
+    if kinds:
+        stmt = stmt.where(Notification.kind.in_(kinds))
+    now = _now()
+    session.execute(stmt.values(resolved_at=now, read_at=func.coalesce(Notification.read_at, now)),
+                    execution_options={"synchronize_session": False})
+
+
+def _vuln_params(vuln: Vulnerability, actor=None, **extra) -> dict:
+    return {"internal_id": vuln.internal_id, "identifier": vuln.identifier,
+            **({"actor": _actor_name(actor)} if _actor_name(actor) else {}),
             **{k: v for k, v in extra.items() if v is not None}}
 
 
@@ -103,70 +106,103 @@ def _defense_params(vuln: Vulnerability, **extra) -> dict:
     return {"internal_id": vuln.internal_id, "identifier": vuln.identifier, **extra}
 
 
+def _report_params(report: Report, actor=None, **extra) -> dict:
+    return {"internal_id": report.internal_id, "name": report.name,
+            **({"actor": _actor_name(actor)} if _actor_name(actor) else {}), **extra}
+
+
+def _settle_groups(session: Session, vuln: Vulnerability) -> None:
+    """Resolve the report- and batch-wide notices once nothing in them is left to do."""
+    session.flush()
+    if vuln.report_id:
+        undecided = session.scalar(select(Vulnerability.id).where(
+            Vulnerability.report_id == vuln.report_id, Vulnerability.deleted_at.is_(None),
+            Vulnerability.status == VulnStatus.sent, Vulnerability.accepted_at.is_(None)).limit(1))
+        if undecided is None:
+            resolve(session, "report", vuln.report_id, ("defense.new_vulns",))
+    if vuln.batch_id:
+        batch = session.scalar(select(VulnBatch).where(VulnBatch.internal_id == vuln.batch_id))
+        pending = session.scalar(select(Vulnerability.id).where(
+            Vulnerability.batch_id == vuln.batch_id, Vulnerability.deleted_at.is_(None),
+            Vulnerability.status.in_((VulnStatus.draft, VulnStatus.ready))).limit(1))
+        if batch and pending is None:
+            resolve(session, "batch", batch.id)
+
+
 def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor, **extra) -> None:
-    """A lifecycle step (see the table above); anything not in it notifies nobody."""
-    kind = _TRANSITION_KIND.get((frm, to))
-    if kind is None:
-        return
-    _notify(session, _vuln_people(session, vuln), kind, "vulnerability", vuln.id,
-            _vuln_params(vuln, actor, **extra), actor)
-    if kind == "vuln.sent" and not vuln.report_id:
-        _notify(session, _defense_team(session), "defense.new_vulns", "vulnerability", vuln.id,
-                _defense_params(vuln, count=1), actor)
-    if kind in _DEFENSE_HEARS:
-        _notify(session, _defense_team(session), kind, "vulnerability", vuln.id, _defense_params(vuln), actor)
-    if to in (s.value for s in _CLOSED):
-        _report_completed(session, vuln, actor)
+    """A lifecycle step: what it asked for is done, and it may ask something of someone else."""
+    resolve(session, "vulnerability", vuln.id)
+    _settle_groups(session, vuln)
+    skip = actor.id if isinstance(actor, User) else None
+    if to == "retesting":
+        _add(session, _red_team(session, vuln), "vuln.retest_requested", "vulnerability", vuln.id,
+             _vuln_params(vuln, actor), skip=skip)
+    elif (frm, to) == ("retesting", "fixing"):
+        _add(session, _defense_team(session), "vuln.retest_failed", "vulnerability", vuln.id,
+             _defense_params(vuln), skip=skip)
+    elif (frm, to) == ("risk_accepted", "sent"):
+        _add(session, _defense_team(session), "vuln.risk_undone", "vulnerability", vuln.id,
+             _defense_params(vuln), skip=skip)
+    elif (frm, to) == ("ready", "sent") and not vuln.report_id:
+        _add(session, _defense_team(session), "defense.new_vulns", "vulnerability", vuln.id,
+             _defense_params(vuln, count=1), skip=skip)
 
 
 def vuln_accepted(session: Session, vuln: Vulnerability, actor) -> None:
-    _notify(session, _vuln_people(session, vuln), "vuln.accepted", "vulnerability", vuln.id,
-            _vuln_params(vuln, actor), actor)
+    """The defense team took it: the decision asked for is made (the RVS ID is the same person's)."""
+    resolve(session, "vulnerability", vuln.id)
+    _settle_groups(session, vuln)
 
 
 def vuln_corrected(session: Session, vuln: Vulnerability, frm: str, to: str, reason: str, actor) -> None:
+    resolve(session, "vulnerability", vuln.id)
+    _settle_groups(session, vuln)
     params = {"from": frm, "to": to, "reason": reason}
-    _notify(session, _vuln_people(session, vuln), "vuln.corrected", "vulnerability", vuln.id,
-            _vuln_params(vuln, actor, **params), actor)
-    if VulnStatus(to) in _DEFENSE_SEES:
-        _notify(session, _defense_team(session), "vuln.corrected", "vulnerability", vuln.id,
-                _defense_params(vuln, **params), actor)
+    skip = actor.id if isinstance(actor, User) else None
+    if to in _RED_TEAM_ACTS:
+        _add(session, _red_team(session, vuln), "vuln.corrected", "vulnerability", vuln.id,
+             _vuln_params(vuln, actor, **params), skip=skip)
+    elif to in _DEFENSE_ACTS:
+        _add(session, _defense_team(session), "vuln.corrected", "vulnerability", vuln.id,
+             _defense_params(vuln, **params), skip=skip)
 
 
-def _report_params(report: Report, actor, **extra) -> dict:
-    return {"internal_id": report.internal_id, "name": report.name, "actor": _actor_name(actor), **extra}
+def vuln_created_by_tool(session: Session, vuln: Vulnerability, key: ApiKey) -> None:
+    """A tool created a vuln through the API: someone has to review it. One notice per batch."""
+    people = _red_team(session, vuln)
+    if vuln.batch_id:
+        batch = session.scalar(select(VulnBatch).where(VulnBatch.internal_id == vuln.batch_id))
+        if batch is None:
+            return
+        session.flush()
+        for u in people:
+            open_ = session.scalar(select(Notification).where(
+                Notification.user_id == u.id, Notification.kind == "batch.review",
+                Notification.entity_id == batch.id, Notification.resolved_at.is_(None)))
+            if open_:  # the run goes on: the same notice counts one more
+                open_.params = {**open_.params, "count": open_.params.get("count", 0) + 1}
+                open_.read_at = None
+            else:
+                _add(session, [u], "batch.review", "batch", batch.id,
+                     {"batch": batch.internal_id, "count": 1, "actor": _actor_name(key)})
+        return
+    kind = "vuln.to_send" if vuln.status == VulnStatus.ready else "vuln.to_complete"
+    _add(session, people, kind, "vulnerability", vuln.id, _vuln_params(vuln, key))
 
 
 def report_sent(session: Session, report: Report, vulns: list[Vulnerability], actor) -> None:
-    people = {u for u in _red_team_of(session, report) if u.role not in _NOT_RED_TEAM}
-    _notify(session, people, "report.sent", "report", report.id,
-            _report_params(report, actor, count=len(vulns)), actor)
+    resolve(session, "report", report.id)
+    for v in vulns:  # a vuln sent with the report has nothing left to complete or send
+        resolve(session, "vulnerability", v.id)
+        if v.batch_id:
+            _settle_groups(session, v)
     if vulns:
-        _notify(session, _defense_team(session), "defense.new_vulns", "report", report.id,
-                {"count": len(vulns)}, actor)
+        _add(session, _defense_team(session), "defense.new_vulns", "report", report.id,
+             {"count": len(vulns)}, skip=actor.id if isinstance(actor, User) else None)
 
 
 def report_send_failed(session: Session, report: Report, error: str, actor) -> None:
-    people = {u for u in _red_team_of(session, report) if u.role not in _NOT_RED_TEAM}
-    _notify(session, people, "report.send_failed", "report", report.id,
-            _report_params(report, actor, error=error[:200]), actor)
-
-
-def _report_completed(session: Session, vuln: Vulnerability, actor) -> None:
-    """The vuln just closed: if it was its report's last open one, the report is completed."""
-    if not vuln.report_id:
-        return
-    report = session.get(Report, vuln.report_id)
-    if report is None or report.deleted_at is not None:
-        return
-    session.flush()
-    open_left = session.scalar(
-        select(Vulnerability.id).where(
-            Vulnerability.report_id == report.id, Vulnerability.deleted_at.is_(None),
-            Vulnerability.status.not_in(_CLOSED),
-        ).limit(1)
-    )
-    if open_left is None:
-        people = {u for u in _red_team_of(session, report) if u.role not in _NOT_RED_TEAM}
-        _notify(session, people, "report.completed", "report", report.id,
-                _report_params(report, None), None)
+    """The report stays blocked until someone retries: everyone on it is told, the sender too."""
+    resolve(session, "report", report.id, ("report.send_failed",))
+    _add(session, _report_team(session, report), "report.send_failed", "report", report.id,
+         _report_params(report, actor, error=error[:200]))

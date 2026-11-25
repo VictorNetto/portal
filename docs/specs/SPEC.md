@@ -472,8 +472,8 @@ The API refuses to start in production with the development `JWT_SECRET`.
 - Permission constraints still to decide (who may delete, send or reassign what): today, any
   writer of the record (`docs/BACKLOG.md`).
 - Integration API: de-duplication (`external_id`), lifecycle actions, evidence upload, webhooks.
-- Notifications (§20): delivery by email, per-user preferences (mute a kind), a notice when an
-  admin releases someone's report lock.
+- Notifications (§20): delivery by email, per-user preferences (mute a kind), reminders for
+  stale to-dos, a notice when an admin releases someone's report lock.
 - Imports of reports, and imports through a file upload.
 - Dashboards: SLA deadlines, frozen report blocks, period comparisons, backlog over time (D18).
 - Templates: duplicate, create from scratch (D11).
@@ -674,9 +674,10 @@ entry, which may have no user and never a key (D16).
   `rotate_seconds`, `created_by`, `updated_by`.
 - `dashboard_links`: TV links — `dashboard_id`, `label`, `token_hash` (UNIQUE, SHA-256),
   `created_by`, `revoked_at`, `last_used_at`.
-- `notifications` (§20): one row per recipient — `user_id` (FK users, ON DELETE CASCADE),
-  `kind`, `entity_type` (`vulnerability` / `report`), `entity_id`, `params` (jsonb: number,
-  name, statuses, RVS ID, reason, count, actor's shown name), `created_at`, `read_at`.
+- `notifications` (§20): one to-do per recipient — `user_id` (FK users, ON DELETE CASCADE),
+  `kind`, `entity_type` (`vulnerability` / `report` / `batch`), `entity_id`, `params` (jsonb:
+  number, name, statuses, reason, count, batch, actor's shown name), `created_at`, `read_at`,
+  `resolved_at` (the action was taken).
 
 ### 15.13 Indexes
 
@@ -782,67 +783,72 @@ have no access to templates.
 
 ## 20. Notifications
 
-In-app notices of the status changes someone should hear about (`services/notifications.py`).
-They are created inside the transaction that makes the change, so a notice exists exactly when
-the change does. The person who acted is never notified of their own action, and imports
-(`vulns:import`) notify nobody: they bring history, not news.
+Notifications are **to-dos**: a notice is created when a status change leaves an action to
+someone, and it is resolved by itself when that action is taken, by whoever takes it
+(`services/notifications.py`, called inside the transaction that makes the change). News that
+asks nothing of the reader (an acceptance, an RVS ID recorded, a retest passed, a report sent or
+completed) is not notified: it is on the record's timeline.
 
-**Who.** The red team hears about its records: a vuln's creator, operators and viewers, plus,
-for a vuln inside a report, the report's creator, operators and viewers (a report's vulns follow
-its access). The defense team is every active defense account; it is never shown red team names.
-Dashboard accounts receive nothing.
+**Who acts.** On the red team, a vuln's operators, else its report's operators, else its creator,
+among the roles that can write (viewers only follow). On the defense team, every active defense
+account: the team shares one queue, and its notices carry no red team names. Nobody gets a to-do
+for what they have just done, except a failed report send, which leaves the report blocked until
+someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts receive nothing.
 
-| Kind | When | Red team | Defense |
+| Kind | The action | Who | Resolved when |
 |---|---|---|---|
-| `vuln.sent` | a standalone vuln is sent | yes | as `defense.new_vulns` (1) |
-| `vuln.accepted` | the defense team accepted it | yes | |
-| `vuln.rvs_recorded` | sent → fixing (RVS ID recorded, by the team or an API key) | yes | |
-| `vuln.risk_accepted` | sent → risk_accepted, with the reason | yes | |
-| `vuln.risk_undone` | risk_accepted → sent | yes | |
-| `vuln.retest_requested` | fixing → retesting | yes | |
-| `vuln.fixed_without_retest` | fixing → fixed by the defense team | yes | |
-| `vuln.retest_passed` | retesting → fixed | yes | yes |
-| `vuln.retest_failed` | retesting → fixing | yes | yes |
-| `vuln.corrected` | admin correction (D6), with from, to and reason | yes | if the vuln is still sent or later |
-| `report.sent` | a report was delivered (one notice, not one per vuln) | yes | as `defense.new_vulns` (N) |
-| `report.send_failed` | its delivery failed | yes | |
-| `report.completed` | its last open vuln was fixed or had its risk accepted | yes | |
+| `vuln.to_complete` | a tool (API key) created a draft: review and complete it | red team | the vuln moves on |
+| `vuln.to_send` | a tool created it ready: review and send it | red team | the vuln moves on |
+| `batch.review` | a tool run left drafts / ready vulns (one notice per batch, counting) | red team | none of the batch is draft or ready |
+| `vuln.retest_requested` | the fix is ready: retest it | red team | the retest passes or fails |
+| `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft, ready or retesting; defense if in sent or fixing | the vuln moves on |
+| `report.send_failed` | delivery failed: retry | the report's operators and creator, the sender too | the report is sent |
+| `defense.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | defense | all of them are decided |
+| `vuln.risk_undone` | an accepted risk was undone: decide again | defense | the vuln moves on |
+| `vuln.retest_failed` | the retest failed: get it fixed again | defense | the vuln moves on |
 
-**Text.** The row keeps `kind` and `params`; the UI writes the sentence in the reader's
-language, with links to the record (`/vulnerabilities/:id`, `/reports/:id`; for the defense team
-`/defense/vulnerabilities/:id`, or *Novas* for a report).
+"The vuln moves on" means any later status change or acceptance of it. A vuln sent within its
+report also settles its own and its batch's to-dos.
 
-**API** (any signed-in role, `get_any_user`): `GET /notifications?limit=` (newest first, with the
-unread count), `GET /notifications/unread-count`, `POST /notifications/read` with `{ids}` or
-`{all: true}`. Read notices older than 90 days are dropped when the list is read.
-
-**UI.** A bell in the header with the unread count, polled every minute while the user is active
-(never on its own, so it cannot keep an idle session alive), on focus and on navigation; the list
-opens on click, a click on a notice marks it read and opens its record, *Marcar todas como lidas*
-clears the count.
+**Text.** The row keeps `kind` and `params` (number, name, statuses, reason, count, batch, the
+actor's shown name for the red team); the UI writes the sentence in the reader's language, as an
+instruction (*Reteste VULN-0042: a correção está pronta*). Links: `/vulnerabilities/:id`,
+`/reports/:id`, the Hub filtered by `batch:` for a batch; for the defense team
+`/defense/vulnerabilities/:id`, or *Novas* for a report.
 
 **Records that are gone.** A notice must never lead to a page that says "not found": a notice
-whose vuln or report no longer exists, was deleted, or that its reader may no longer open (a
-restricted user taken off the record; for the defense team, a vuln corrected back to before
-sent) is neither listed nor counted, and is dropped when the list is read. The dev reset (`scripts/dev_reset.sh`) wipes the table and writes
-the notices the last 30 days of the sample history would have produced (older than a week, read).
+whose vuln, report or batch no longer exists, was deleted, or that its reader may no longer open
+(a restricted user taken off the record; for the defense team, a vuln corrected back to before
+sent) is neither listed nor counted, and is dropped when the list is read. The dev reset
+(`scripts/dev_reset.sh`) wipes the table and writes the to-dos the sample state leaves open, plus
+the last month's done ones.
+
+**API** (any signed-in role, `get_any_user`): `GET /notifications?limit=` (pending first, then
+newest first; `resolved_at` on each; the unread count), `GET /notifications/unread-count` (unread
+and still to do), `POST /notifications/read` with `{ids}` or `{all: true}`. Done notices are
+dropped 30 days after they were resolved; pending ones stay until done.
+
+**UI.** A bell in the header with the count, polled every minute while the user is active (never
+on its own, so it cannot keep an idle session alive), on focus and on navigation. The list shows
+*Pendentes*, then *Feitas recentemente* (struck through, marked *Feito*); a click marks a notice
+read and opens its record; *Marcar todas como lidas* clears the count without marking anything done.
 
 ### 20.1 Choices to revisit
 
-Agreed on 2026-11-25 as the starting point; each can change without touching the rest.
+Agreed on 2026-11-25 (to-dos replaced the first, news-style version the same day); each can
+change without touching the rest.
 
 | Choice | As built | Alternatives considered |
 |---|---|---|
-| What is notified | The 13 kinds in the table above: the defense team's decisions, retests, corrections, sends and their failures, reports completed | Also draft → ready, edits to content, new attachments, comments |
-| What is left out | Moves inside the red team's own work (draft → ready, edits); report lock released by an admin; imports | A notice to the lock holder when an admin releases it (their unsaved work is lost) |
-| Red team recipients | Creator, operators and viewers of the vuln, plus those of its report | Operators only; viewers opt-in |
-| Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox instead of personal notices |
-| Own actions | Never notified | — |
-| Defense privacy | No red team names in their notices | — |
-| One notice per report | `report.sent` / `defense.new_vulns` (N), not one per vuln | One per vuln |
+| What is notified | Only what asks the reader to act (the 9 kinds above) | News too: acceptances, RVS IDs, retests passed, reports sent or completed (the first version) |
+| Resolution | Automatic: the record moving on resolves its to-dos, for everyone | Each person dismisses their own; resolve only for whoever acted |
+| Red team recipients | Operators, else the report's operators, else the creator; writers only | Operators and viewers; the whole team |
+| Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox |
+| Own actions | No to-do for what you just did; a failed send is the exception | — |
+| Grouping | One to-do per report (defense) and per tool batch (red team), with a count | One per vuln |
+| Left out | Draft → ready by a person (they send it themselves); vulns waiting for an RVS ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
-| Preferences | None: everyone gets every kind that applies | Mute a kind; mute a record |
+| Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
-| Retention | Read notices are deleted after 90 days; unread ones are kept | A cap per user; delete unread after a year |
-| Access | Re-checked when listing: a notice the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |
-| Defense wording | One new vuln is named ("Nova vulnerabilidade recebida: VULN-0059"); a report is counted ("3 novas…") | — |
+| Retention | Done to-dos are dropped 30 days after being resolved; pending ones stay | A cap per user |
+| Access | Re-checked when listing: a to-do the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |

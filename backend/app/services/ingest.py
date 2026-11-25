@@ -12,6 +12,7 @@ from app.models.enums import AuditAction, UserRole, VulnStatus
 from app.models.user import ApiKey, User
 from app.models.vulnerability import VulnBatch, Vulnerability
 from app.schemas.ingest import IngestVuln, IngestVulnUpdate
+from app.services import notifications
 from app.services import vulnerability as vuln_svc
 from app.services.vulnerability import _next_vuln_internal_id, _require_unused_rvs
 
@@ -110,6 +111,7 @@ def create(
             entity_type="vulnerability", entity_id=vuln.id,
             detail={"from": "draft", "to": "ready"}, request=request,
         )
+    notifications.vuln_created_by_tool(session, vuln, key)
     session.commit()
     session.refresh(vuln)
     return vuln

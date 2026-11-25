@@ -59,14 +59,18 @@ As contas de Defesa e de Dashboards são diferentes das outras. Elas não entram
 <!-- page: notificacoes -->
 # Notificações
 
-Depois que uma vulnerabilidade sai das mãos do Red Team, muita coisa acontece com ela sem que você esteja olhando: o time de defesa a aceita, registra o RVS, pede um reteste ou decide assumir o risco. Para que você não precise abrir cada registro para descobrir o que mudou, o portal avisa. O sino, no canto superior direito, ao lado do botão com o seu usuário, mostra quantas notificações você ainda não leu.
+O portal não avisa tudo o que acontece: a linha do tempo de cada registro já conta essa história. Ele avisa quando **você tem algo a fazer**. O sino, no canto superior direito, ao lado do botão com o seu usuário, é a sua lista de pendências, e o número sobre ele diz quantas você ainda não viu.
 
-Clique no sino para ver a lista, da mais recente para a mais antiga. As que você ainda não leu aparecem destacadas, com um ponto ao lado. Clicar numa notificação a marca como lida e abre a vulnerabilidade ou o relatório de que ela trata; **Marcar todas como lidas** zera a contagem de uma vez. O portal confere se há novidades a cada minuto enquanto você está usando o portal, e também quando você volta à aba ou muda de página.
+Clique no sino para ver a lista. Em cima ficam as **pendentes**; embaixo, as **feitas recentemente**, riscadas e marcadas como *Feito*. Clicar numa notificação a marca como lida e abre o que precisa da sua atenção: a vulnerabilidade, o relatório ou, no caso de um lote, as Operações filtradas por ele. **Marcar todas como lidas** zera o número, mas não resolve nada: a pendência continua na lista até ser feita.
 
-## Do que você é avisado
+## Uma pendência se resolve sozinha
 
-Você recebe notificações sobre os registros em que está envolvido: os que criou, aqueles de que é operador e os que foram compartilhados com você. No caso de uma vulnerabilidade dentro de um relatório, valem também as pessoas do relatório. E você nunca é avisado do que você mesmo fez.
+Você não precisa dispensar uma notificação. Quando alguém faz o que ela pedia, ela passa para *feitas*, para todos que a receberam. Se dois operadores recebem o pedido de reteste de uma vulnerabilidade e um deles o faz, a pendência sai da lista dos dois. E ninguém recebe uma pendência pelo que acabou de fazer: quem pede um reteste não é avisado de que precisa retestar.
 
-Nas vulnerabilidades, o portal avisa quando o time de defesa aceita uma vulnerabilidade, registra o RVS, assume o risco ou desfaz essa decisão; quando alguém pede um reteste ou a defesa marca a vulnerabilidade como corrigida sem reteste; quando um reteste é aprovado ou reprovado; quando um administrador ajusta o status, com o motivo; e quando um colega envia uma vulnerabilidade avulsa de que você participa. Nos relatórios, ele avisa quando um relatório é enviado, quando o envio falha e quando o relatório é concluído, isto é, quando a última das suas vulnerabilidades é corrigida ou tem o risco assumido.
+## O que chega para você
 
-As notificações lidas há mais de 90 dias são apagadas. Uma notificação sobre um registro que foi excluído, ou que você deixou de poder abrir, também desaparece, para que nenhuma leve a uma página vazia.
+As pendências do Red Team vão para os operadores da vulnerabilidade, ou, se ela não tiver operadores, para os do relatório, ou para quem a criou. Quem só acompanha um registro, pelo *Compartilhado com*, não recebe pendências.
+
+O pedido mais comum é **retestar**: o time de defesa avisa que a correção está pronta, e a pendência dura até alguém aprovar ou reprovar o reteste. Quando uma ferramenta registra achados pela API, eles precisam de **revisão**: uma vulnerabilidade criada como rascunho pede que você a revise e conclua, uma criada como pronta pede que você a envie, e uma execução inteira, agrupada num lote, vira uma única pendência com o número de vulnerabilidades, que se resolve quando nenhuma delas está mais em rascunho ou pronta. Quando um administrador **devolve** uma vulnerabilidade para rascunho, pronta ou reteste, você recebe o motivo e o que fazer de novo. E quando o **envio de um relatório falha**, todos do relatório, inclusive quem o enviou, recebem a pendência de tentar de novo, que se resolve quando o envio dá certo.
+
+As pendências feitas há mais de 30 dias saem da lista. Uma notificação sobre um registro que foi excluído, ou que você deixou de poder abrir, também desaparece, para que nenhuma leve a uma página vazia.
