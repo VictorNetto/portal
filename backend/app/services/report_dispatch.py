@@ -142,8 +142,9 @@ def send(
         raise HTTPException(status.HTTP_409_CONFLICT, "The report is already sent")
 
     if not report.sending:
-        # --- preconditions: the caller holds the lock; every vuln has an identifier (D3)
-        report_lock.require_editable(report, user)
+        # --- preconditions: nobody else is editing it (the caller's own lock is fine); every
+        # vuln has an identifier (D3)
+        report_lock.require_sendable(report, user)
         vulns = report_svc._vulns_of(session, report)
         missing = [v for v in vulns if _blank(v.identifier)]
         if missing:

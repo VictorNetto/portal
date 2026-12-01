@@ -54,3 +54,20 @@ def require_editable(report: Report, user: User) -> None:
             "You do not hold the report lock. Acquire it to edit this report.",
         )
     touch(report)
+
+
+def require_sendable(report: Report, user: User) -> None:
+    """Gate for sending a draft report: the caller holds the lock, or nobody is editing it (a
+    saved draft is sent without being opened for editing). Someone else's live lock wins: their
+    unsaved work would be lost."""
+    if report.sending:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, "The report is being sent and is locked"
+        )
+    if report.status == ReportStatus.sent:
+        raise HTTPException(status.HTTP_409_CONFLICT, "A sent report is immutable")
+    if is_active(report) and not held_by(report, user):
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "Someone else is editing this report. Wait until they finish to send it.",
+        )

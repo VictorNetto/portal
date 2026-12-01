@@ -44,6 +44,8 @@ The option exists on Report Data, the Executive Summary, the Introduction and ea
 
 A report has only two statuses: **Draft**, while it is being written, and **Sent**. Sending is when everything closes at once. **Send** gives the report its internal ID (`OP-xxxx`), assigns internal IDs to the vulnerabilities that don't have one yet, generates the documents and delivers them. The vulnerabilities become *Sent* and from then on follow the normal lifecycle, each at its own pace.
 
+You don't need to reserve the report to send it. A saved report that nobody is editing shows **Send** next to **Edit**, and anyone who may change it can send it right there. If you are editing, sending first saves what you haven't saved yet. What you can't do is send a report someone else is editing, because what they haven't saved would be lost: wait until they finish, or ask them to stop editing.
+
 ## When sending fails
 
 Sending happens in two steps: first the portal freezes the report, then it generates and delivers the documents. If delivery fails, for example because the email server didn't answer, the report isn't left half-sent. It stays a *Draft*, locked for editing, with the notice **Sending failed**, and the **Retry** button repeats the delivery with the same content.

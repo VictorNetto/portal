@@ -150,7 +150,7 @@ test.describe('report templates', () => {
     await expect(adm.locator('.detail .shareActs .btn')).toHaveText(['Recusar', 'Aprovar'])
     await adm.click('.detail .shareActs .btn:has-text("Aprovar")')
     await expect(adm.locator('.detail .facts .pill')).toHaveText('Compartilhado')
-    await expect(adm.locator('.detail .facts')).toContainText('admin')                 // who decided
+    await expect(adm.locator('.detail .facts')).toContainText(/Decisão(admin|ADM)/)  // who decided (ADM in the sample data)
 
     // everyone has it now; its owner can no longer edit or delete it
     await owner.reload()

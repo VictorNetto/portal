@@ -24,9 +24,19 @@ def build_report(c, *, blank_identifier=False):
     return rid, low, high, extra
 
 
-def test_dispatch_needs_the_lock(writer, writer2):
+def test_a_report_being_edited_is_sent_only_by_its_editor(writer, writer2):
+    rid, *_ = build_report(writer)                                  # writer holds the lock
+    r = writer2.post(f"/reports/{rid}/send")
+    assert r.status_code == 409 and "editing" in r.json()["detail"]
+    assert writer.post(f"/reports/{rid}/send").status_code == 200     # the editor may
+
+
+def test_a_saved_report_is_sent_without_being_edited(writer, writer2):
     rid, *_ = build_report(writer)
-    assert writer2.post(f"/reports/{rid}/send").status_code == 409
+    assert writer.delete(f"/reports/{rid}/lock").status_code == 204  # saved, editing stopped
+    r = writer2.post(f"/reports/{rid}/send")                          # anyone who may write it
+    assert r.status_code == 200, r.text
+    assert r.json()["status"] == "sent" and r.json()["lock"] is None
 
 
 def test_every_vuln_needs_an_identifier(writer):

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { adminToken, cleanup, createUser, login, newReport, pdfFile, pngFile, reportVuln, tag } from '../support/api.js'
+import { adminToken, api, cleanup, createUser, login, newReport, pdfFile, pngFile, reportVuln, tag } from '../support/api.js'
 import { autoDialogs, collectPageErrors, loginUI, navTo } from '../support/ui.js'
 
 let admin
@@ -169,6 +169,24 @@ test.describe('reports', () => {
     await expect(page.locator('.timeline')).toBeVisible()
     await expect(page.locator('.titleBlock p')).toContainText(/ID interno VULN-\d+/)
     void rv
+  })
+
+  test('a saved report is sent without opening it for editing, unless someone else is editing it', async ({ page }) => {
+    autoDialogs(page)
+    const aliceTok = await login(alice.username, alice.password)
+    const r = await newReport(aliceTok, { name: `e2e-saved-${tag()}` })            // alice is editing it
+    reports.push(r.id)
+    await reportVuln(aliceTok, r.id, { identifier: `e2e-sv-${tag()}` })
+    await loginUI(page, bob.username, bob.password)
+    await page.goto(`/reports/${r.id}`)
+    await expect(page.locator('.banner.other')).toContainText(alice.username)
+    await expect(page.locator('.pageActions button:has-text("Enviar")')).toHaveCount(0)
+
+    await api(`/reports/${r.id}/lock`, { token: aliceTok, method: 'DELETE' })      // she saved and stopped
+    await page.reload()
+    await expect(page.locator('.banner')).toHaveCount(0)
+    await page.click('.pageActions button:has-text("Enviar")')                     // bob never took the lock
+    await expect(page.locator('.subline .pill')).toHaveText('Enviado')
   })
 
   test('an unfinished report warns before the user leaves', async ({ page }) => {

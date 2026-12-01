@@ -316,7 +316,10 @@ read (§10.2).
 
 ## 9. Sending a Report
 
-*Enviar* on a draft report (`POST /reports/{id}/send`), by a writer holding the lock. In two phases
+*Enviar* on a draft report (`POST /reports/{id}/send`), by a writer who holds the lock or while
+nobody holds it: a saved report is sent from its page without being opened for editing. Someone
+else's live lock refuses it (`409`), since their unsaved work would be lost; the sender's own
+unsaved changes are saved first. In two phases
 so a failure never reads as sent (D2, D14, D16):
 
 **Before freezing:** every vuln must have identifier, description and finding detail (D3); the

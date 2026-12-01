@@ -302,7 +302,9 @@ onBeforeUnmount(() => { window.removeEventListener('pagehide', onPageHide); stop
 
 // --- Dispatch & export --------------------------------------------------------
 const sendingNow = ref(false)
-const canSend = computed(() => (editing.value && status.value === 'draft') || (frozen.value && isWriter.value))
+// A saved draft is sent from its page, whether or not it is being edited, unless someone else
+// is editing it (the server refuses that too); a failed send is retried the same way.
+const canSend = computed(() => isWriter.value && !isNew.value && status.value === 'draft' && (frozen.value || !lockOther.value))
 
 async function doSend() {
   const retry = frozen.value
@@ -523,7 +525,7 @@ async function saveTemplate() {
             <button v-if="editing || notesOnly" class="btn" :class="{ primary: !canDispatch }" :disabled="saving" @click="save">
               {{ saving ? t('vuln.saving') : t('vuln.save') }}
             </button>
-            <button v-if="canSend" class="btn primary" :disabled="sendingNow || saving" @click="doSend">
+            <button v-if="canSend" class="btn" :class="{ primary: editing || frozen }" :disabled="sendingNow || saving" @click="doSend">
               {{ sendingNow ? t('rpt.sendingBtn') : (frozen ? t('rpt.retry') : t('actions.send')) }}
             </button>
           </div>
