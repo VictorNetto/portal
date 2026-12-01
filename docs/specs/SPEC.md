@@ -798,10 +798,9 @@ completed) is not notified: it is on the record's timeline.
 
 **Who acts.** On the red team, a vuln's operators, else its report's operators, else its creator,
 among the roles that can write (viewers only follow). Sending is for administrators only, so
-"send it" and "retry the send" go to every active admin. On the defense team, every active defense
+"send it" goes to every active admin, and so does a failed email. On the defense team, every active defense
 account: the team shares one queue, and its notices carry no red team names. Nobody gets a to-do
-for what they have just done, except a failed report send, which leaves the report blocked until
-someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts receive nothing.
+for what they have just done. Imports (`vulns:import`) notify nobody. Dashboard accounts receive nothing.
 
 | Kind | The action | Who | Resolved when |
 |---|---|---|---|
@@ -810,7 +809,7 @@ someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts rece
 | `batch.review` | a tool run left drafts / ready vulns (one notice per batch, counting) | red team | none of the batch is draft or ready |
 | `vuln.retest_requested` | the fix is ready: retest it | red team | the retest passes or fails |
 | `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft or retesting; admins if in ready; defense if in sent or fixing | the vuln moves on |
-| `report.send_failed` | delivery failed: retry | admins, the sender too | the report is sent |
+| `email.failed` | an email could not be delivered (any email the dispatcher sends: today a report's or a vuln's package; later the scheduled ones). Not about a record (`entity_type` `email`, a fixed id): one open notice per admin, counting the failures, with the latest subject (as its title) and error (as its tooltip); opens nothing | admins, the sender too | an email is delivered again |
 | `defense.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | defense | all of them are decided |
 | `vuln.risk_undone` | an accepted risk was undone: decide again | defense | the vuln moves on |
 | `vuln.retest_failed` | the retest failed: get it fixed again | defense | the vuln moves on |
@@ -837,7 +836,7 @@ reader sees it with everything else waiting for the same action; a done one open
 |---|---|
 | `vuln.retest_requested`, `vuln.to_complete`, `vuln.to_send`, `vuln.corrected` (red team) | Hub, `status:<retesting / draft / ready / where it landed>`, plus `operator:<reader>` except for ready (sending is the admins', whoever operates it), the vuln itself open in the details panel (`?open=<id>`) |
 | `batch.review` | Hub, `batch:<id> status:draft,ready` |
-| `report.send_failed` | the report (retrying is done there) |
+| `email.failed` | nothing: it informs (a frozen report shows *Falha no envio* and *Tentar novamente* on its page) |
 | `defense.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
 | `vuln.risk_undone` | *Novas* |
 | `vuln.retest_failed`, `vuln.corrected` to fixing (defense) | *Em correção*, `status:fixing` |
@@ -874,14 +873,15 @@ change without touching the rest.
 | Resolution | Automatic: the record moving on resolves its to-dos, for everyone | Each person dismisses their own; resolve only for whoever acted |
 | Red team recipients | Operators, else the report's operators, else the creator; writers only | Operators and viewers; the whole team |
 | Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox |
-| Own actions | No to-do for what you just did; a failed send is the exception | — |
+| Own actions | No to-do for what you just did; a failed email reaches the sender too | — |
 | Grouping | One to-do per report (defense) and per tool batch (red team), with a count | One per vuln |
 | Left out | Vulns waiting for an RVS ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
-| Who is asked to send | Every active admin (only admins send), for a vuln completed or created ready, a correction to ready and a failed report send | The admin who will review it; a sending queue page |
+| Who is asked to send | Every active admin (only admins send), for a vuln completed or created ready, a correction to ready | The admin who will review it; a sending queue page |
 | Text and grouping | The fact, the title, the time; same-kind notices about vulns as one counted line | A sentence with the instruction and who acted (the first version); one line per notice |
+| Failed sends | No per-report or per-vuln notice (removed 2026-12-01: the sender sees the error, the report page its frozen state); one general `email.failed` for admins, about email itself | `report.send_failed` per report (the earlier version) |
 | Where a notice leads | A pending one: the list of that kind of work, filtered (the red team's by status and the reader as operator, the vuln open in the panel); a done one: the record | Always the record (the first version) |
 | Retention | Done to-dos are dropped 30 days after being resolved; pending ones stay | A cap per user |
 | Access | Re-checked when listing: a to-do the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |

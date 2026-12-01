@@ -193,7 +193,6 @@ def send(
             entity_type="report", entity_id=report.id,
             detail={"phase": 2, "ok": False, "error": str(exc)[:500]}, request=request,
         )
-        notifications.report_send_failed(session, report, str(exc), user)
         session.commit()
         raise _unrenderable(exc) from exc
 
@@ -217,7 +216,7 @@ def send(
             entity_type="report", entity_id=report.id,
             detail={"phase": 2, "ok": False, "error": report.send_error}, request=request,
         )
-        notifications.report_send_failed(session, report, report.send_error, user)
+        notifications.email_result(session, False, f"{report.internal_id} — {report.name}", report.send_error)
         session.commit()
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
@@ -246,6 +245,7 @@ def send(
                 "attachments": len(payload.attachments)}, request=request,
     )
     notifications.report_sent(session, report, vulns, user)
+    notifications.email_result(session, True, payload.subject)
     session.commit()
     session.refresh(report)
     return report_svc.to_out(session, report, user)

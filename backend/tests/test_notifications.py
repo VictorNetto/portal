@@ -175,7 +175,9 @@ def test_a_correction_goes_to_whoever_has_to_act_next(admin, writer, writer2):
     assert pending(admin, v["id"]) == []                         # not for what they just did
 
 
-def test_a_failed_send_asks_the_report_people_to_retry_until_it_goes():
+def test_a_failed_email_is_one_counting_notice_for_the_admins_until_email_works_again(admin):
+    """Not about a report or a vuln: any email the dispatcher fails to deliver. The report's
+    own failed-send notice is gone; the report page shows that it is frozen."""
     from fastapi import HTTPException
     from sqlalchemy import select
     from test_dispatch import FlakyTransport
@@ -193,22 +195,31 @@ def test_a_failed_send_asks_the_report_people_to_retry_until_it_goes():
     original, dispatcher.transport = dispatcher.transport, flaky
     try:
         with SessionLocal() as s:
-            admin = s.scalar(select(User).where(User.username == "admin"))
-            rid = report_svc.create(s, ReportCreate(name=f"pytest-fail-{tag()}"), admin, None).id
-            report_svc.create_vuln(s, rid, VulnCreate(identifier=f"pytest-{tag()}", description="d"), admin, None)
-            with pytest.raises(HTTPException):
-                report_dispatch.send(s, rid, admin, None)
-
-            def mine():
-                return list(s.scalars(select(Notification).where(
-                    Notification.entity_id == rid, Notification.user_id == admin.id)))
-            assert [(n.kind, n.resolved_at) for n in mine()] == [("report.send_failed", None)]   # the sender too
-            flaky.fail = False
-            report_dispatch.send(s, rid, admin, None)
-            s.expire_all()
-            assert all(n.resolved_at for n in mine())
+            me = s.scalar(select(User).where(User.username == "admin"))
+            rid = report_svc.create(s, ReportCreate(name=f"pytest-fail-{tag()}"), me, None).id
+            report_svc.create_vuln(s, rid, VulnCreate(identifier=f"pytest-{tag()}", description="d"), me, None)
+            for _ in range(2):
+                with pytest.raises(HTTPException):
+                    report_dispatch.send(s, rid, me, None)
+            assert s.scalar(select(Notification).where(Notification.entity_id == rid)) is None
     finally:
         dispatcher.transport = original
+
+    def email_notices():
+        return [n for n in inbox(admin)["items"] if n["kind"] == "email.failed"]
+    open_ = [n for n in email_notices() if n["resolved_at"] is None]
+    assert len(open_) == 1 and open_[0]["entity_type"] == "email"           # one line,
+    assert open_[0]["params"]["count"] >= 2 and "SMTP" in open_[0]["params"]["reason"]   # counting
+
+    flaky.fail = False
+    original, dispatcher.transport = dispatcher.transport, flaky
+    try:
+        with SessionLocal() as s:
+            me = s.scalar(select(User).where(User.username == "admin"))
+            report_dispatch.send(s, rid, me, None)                            # email works again
+    finally:
+        dispatcher.transport = original
+    assert all(n["resolved_at"] for n in email_notices())
 
 
 def test_a_notice_about_a_deleted_or_unreachable_record_is_dropped(admin, writer):

@@ -404,7 +404,7 @@ const messages = {
         batch_review: 'Lote {batch}: {count} para revisar',
         vuln_retest_requested: 'Reteste solicitado',
         vuln_corrected: 'Devolvida para {to}',
-        report_send_failed: 'Falha no envio do relatório',
+        email_failed: 'Falha no envio de e-mail',
         defense_new_vulns: 'Relatório: {count} novas vulnerabilidades',
         defense_new_vuln: 'Nova vulnerabilidade',
         vuln_risk_undone: 'Risco assumido desfeito',
@@ -412,6 +412,7 @@ const messages = {
       },
       // Several notices of the same kind, shown as one line.
       groups: {
+        email_failed: '{n} falhas no envio de e-mail',
         vuln_to_complete: '{n} rascunhos para concluir',
         vuln_to_send: '{n} vulnerabilidades prontas para envio',
         vuln_retest_requested: '{n} retestes solicitados',
@@ -1135,13 +1136,14 @@ const messages = {
         batch_review: 'Batch {batch}: {count} to review',
         vuln_retest_requested: 'Retest requested',
         vuln_corrected: 'Moved back to {to}',
-        report_send_failed: 'Report sending failed',
+        email_failed: 'Email delivery failed',
         defense_new_vulns: 'Report: {count} new vulnerabilities',
         defense_new_vuln: 'New vulnerability',
         vuln_risk_undone: 'Accepted risk undone',
         vuln_retest_failed: 'Retest failed',
       },
       groups: {
+        email_failed: '{n} email deliveries failed',
         vuln_to_complete: '{n} drafts to complete',
         vuln_to_send: '{n} vulnerabilities ready to send',
         vuln_retest_requested: '{n} retests requested',

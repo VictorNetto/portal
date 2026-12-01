@@ -41,7 +41,8 @@ def _alive(user: User):
     batch = exists().where(VulnBatch.id == Notification.entity_id)
     return or_(and_(Notification.entity_type == "vulnerability", vuln),
                and_(Notification.entity_type == "report", report),
-               and_(Notification.entity_type == "batch", batch))
+               and_(Notification.entity_type == "batch", batch),
+               Notification.entity_type == "email")             # about no record: always there
 
 KEEP_DONE = timedelta(days=30)  # done (resolved) to-dos older than this are dropped; pending ones stay
 

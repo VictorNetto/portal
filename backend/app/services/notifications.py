@@ -9,7 +9,8 @@ report send, which leaves the report blocked until someone retries.
 
 Who acts. On the red team, a vuln's operators (else its report's operators, else its creator),
 among the roles that can write; viewers only follow. Sending is for administrators only, so
-"send it" and "retry the send" go to every active admin. On the defense team, every active defense
+"send it" goes to every active admin, and so does a failed email: email is not about one
+record, so its notice hangs on a fixed id (entity_type "email"). On the defense team, every active defense
 account: the team shares one queue. Imports (vulns:import) notify nobody.
 
 | kind                    | the action                                        | who       | resolved when |
@@ -19,12 +20,13 @@ account: the team shares one queue. Imports (vulns:import) notify nobody.
 | batch.review            | a tool run left N drafts/ready vulns (one notice) | red team  | none of the batch is left draft/ready |
 | vuln.retest_requested   | the fix is ready: retest it                       | red team  | the retest passes or fails |
 | vuln.corrected          | an admin moved it back: act on it again           | whoever acts in the new status (admins for ready) | the vuln moves on |
-| report.send_failed      | delivery failed: retry                            | admins    | the report is sent |
+| email.failed            | an email could not be delivered (one open notice, counting) | admins | an email goes out again |
 | defense.new_vulns       | new vulns arrived: accept them or accept the risk | defense   | all of them decided |
 | vuln.risk_undone        | the accepted risk was undone: decide again        | defense   | the vuln moves on |
 | vuln.retest_failed      | the retest failed: get it fixed again             | defense   | the vuln moves on |
 """
 
+import uuid
 from datetime import UTC, datetime
 
 from sqlalchemy import func, select, update
@@ -110,11 +112,6 @@ def _vuln_params(vuln: Vulnerability, actor=None, **extra) -> dict:
 def _defense_params(vuln: Vulnerability, **extra) -> dict:
     """What the defense team is told: no red team names (it never sees operators)."""
     return {"internal_id": vuln.internal_id, "identifier": vuln.identifier, **extra}
-
-
-def _report_params(report: Report, actor=None, **extra) -> dict:
-    return {"internal_id": report.internal_id, "name": report.name,
-            **({"actor": _actor_name(actor)} if _actor_name(actor) else {}), **extra}
 
 
 def _settle_groups(session: Session, vuln: Vulnerability) -> None:
@@ -215,9 +212,24 @@ def report_sent(session: Session, report: Report, vulns: list[Vulnerability], ac
              {"count": len(vulns), "internal_id": report.internal_id, "name": report.name}, skip=actor.id if isinstance(actor, User) else None)
 
 
-def report_send_failed(session: Session, report: Report, error: str, actor) -> None:
-    """The report stays blocked until someone retries: the administrators are told (only they
-    send), the sender too."""
-    resolve(session, "report", report.id, ("report.send_failed",))
-    _add(session, _senders(session), "report.send_failed", "report", report.id,
-         _report_params(report, actor, error=error[:200]))
+# Email is not about one record: its notices hang on this fixed id (entity_type "email").
+EMAIL = uuid.UUID(int=0)
+
+
+def email_result(session: Session, ok: bool, subject: str, error: str | None = None) -> None:
+    """After every email the dispatcher tries. A failure is one open notice per administrator
+    (the next failures count on it, with the latest subject and error); a success resolves it,
+    since email works again. The caller commits."""
+    if ok:
+        resolve(session, "email", EMAIL, ("email.failed",))
+        return
+    for u in _senders(session):
+        open_ = session.scalar(select(Notification).where(
+            Notification.user_id == u.id, Notification.kind == "email.failed",
+            Notification.resolved_at.is_(None)))
+        params = {"name": subject[:200], "reason": (error or "")[:300]}
+        if open_:
+            open_.params = {**params, "count": open_.params.get("count", 1) + 1}
+            open_.read_at = None
+        else:
+            _add(session, [u], "email.failed", "email", EMAIL, {**params, "count": 1})

@@ -52,6 +52,7 @@ const RED_WORK = {                                   // the status the work wait
   'vuln.retest_requested': 'retesting', 'vuln.to_complete': 'draft', 'vuln.to_send': 'ready',
 }
 function record(n) {
+  if (n.entity_type === 'email') return null             // about no record: the line informs, nothing to open
   if (isDefense.value) return n.entity_type === 'vulnerability' ? `/defense/vulnerabilities/${n.entity_id}` : '/defense/new'
   if (n.entity_type === 'batch') return hub(`batch:${n.params?.batch}`)
   return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
@@ -106,6 +107,7 @@ const done = computed(() => grouped(items.value.filter((n) => n.resolved_at)))
 
 function text(row) {
   const n = row.first
+  if (n.kind === 'email.failed' && n.params?.count > 1) return t('notif.groups.email_failed', { n: n.params.count })
   if (row.items.length > 1) return t(`notif.groups.${kindKey(n)}`, { ...vars(n.params || {}), n: row.items.length })
   return t(`notif.kinds.${kindKey(n)}`, vars(n.params || {}))
 }
@@ -125,7 +127,8 @@ async function follow(row) {
     try { unread.value = (await markNotificationsRead({ ids })).unread } catch { /* shown as read anyway */ }
   }
   const n = row.first
-  router.push(row.items.length > 1 && !n.resolved_at ? (work(n, { single: false }) || record(n)) : target(n))
+  const to = row.items.length > 1 && !n.resolved_at ? (work(n, { single: false }) || record(n)) : target(n)
+  if (to) router.push(to)
 }
 async function readAll() {
   try { unread.value = (await markNotificationsRead({ all: true })).unread } catch { return }

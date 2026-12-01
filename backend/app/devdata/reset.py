@@ -317,8 +317,8 @@ class Builder:
                 add(defense, "defense.new_vulns", "report", rep.id,
                     {"count": len(vulns), "internal_id": rep.internal_id, "name": rep.name}, rep.sent_at, done)
             if rep.send_error:
-                add(notif._senders(self.s), "report.send_failed", "report", rep.id,
-                    notif._report_params(rep, error=rep.send_error), rep.updated_at)
+                add(notif._senders(self.s), "email.failed", "email", notif.EMAIL,
+                    {"name": f"{rep.internal_id} — {rep.name}", "reason": rep.send_error, "count": 1}, rep.updated_at)
 
         for batch in self.s.scalars(select(VulnBatch)):   # the scanner's drafts wait for a review
             drafts = list(self.s.scalars(select(Vulnerability).where(Vulnerability.batch_id == batch.internal_id)))
