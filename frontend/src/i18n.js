@@ -16,7 +16,6 @@ const messages = {
       apiKeys: 'Chaves de API',
       dashboards: 'Dashboards',
       admin: 'Administração',
-      exitAdmin: 'Sair da administração',
     },
     hub: {
       exportPdfZip: 'Exportar PDF (ZIP)',
@@ -759,7 +758,6 @@ const messages = {
       apiKeys: 'API Keys',
       dashboards: 'Dashboards',
       admin: 'Administration',
-      exitAdmin: 'Exit administration',
     },
     hub: {
       exportPdfZip: 'Export PDF (ZIP)',

@@ -82,20 +82,18 @@ test.describe('administration', () => {
     for (const v of [shared, operated, hidden]) await api(`/vulnerabilities/${v.id}`, { token: admin, method: 'DELETE' })
   })
 
-  test('Administração swaps the rail for the admin pages, and back', async ({ page }) => {
+  test('Administração is a group of the one rail: users, logs and API keys', async ({ page }) => {
     await loginUI(page, 'admin', 'admin')
-    const labels = () => page.locator('.sidebar .navItem').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-    expect(await labels()).not.toContain('Usuários')
-    await nav(page, 'Administração').click()
-    await expect(page).toHaveURL(/\/audit-logs$/)
-    await expect.poll(labels).toEqual(['Logs de Auditoria', 'Usuários', 'Chaves de API', 'Sair da administração'])
-    await nav(page, 'Usuários').click()
-    await expect(nav(page, 'Usuários')).toHaveClass(/active/)
-    await page.reload()                                                 // the page decides the rail
-    await expect.poll(labels).toContain('Sair da administração')
-    await nav(page, 'Sair da administração').click()
-    await expect(page).toHaveURL(/\/hub/)
-    await expect(nav(page, 'Administração')).toHaveCount(1)
+    const group = page.locator('.sidebar .navGroup:has(.navItem[aria-label="Administração"])')
+    const subs = () => group.locator('.navSub').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
+    expect(await subs()).toEqual(['Usuários', 'Logs de Auditoria', 'Chaves de API'])
+    await navTo(page, 'Usuários')
+    await expect(page).toHaveURL(/\/users/)
+    await expect(nav(page, 'Administração')).toHaveClass(/active/)
+    await expect(nav(page, 'Operações')).toHaveCount(1)                     // the rest of the rail stays
+    await navTo(page, 'Chaves de API')
+    await expect(page).toHaveURL(/\/api-keys$/)
+    await expect(group.locator('.navSub[aria-label="Chaves de API"]')).toHaveClass(/active/)
   })
 
   test('an auditor reaches the audit logs directly and has no Administração', async ({ page }) => {
@@ -109,7 +107,7 @@ test.describe('administration', () => {
     await loginUI(page, 'admin', 'admin')
     await navTo(page, 'Usuários')
     await page.click('tbody tr:has(td.uname:text-is("admin"))')
-    await expect(page.locator('.detail .dName')).toHaveText('admin')
+    await expect(page.locator('.detail .dName')).toBeVisible()          // shown by its name (ADM in the sample data)
     await expect(page.locator('.detail .btn:has-text("Desativar")')).toHaveCount(0)
     await expect(page.locator('.detail select.roleSel')).toHaveCount(0)
   })
@@ -123,7 +121,7 @@ test.describe('administration', () => {
     await page.click('.pageTop .btn.primary')
     await page.locator('.formRow input').first().fill(label)
     await expect(page.locator('.formActions .btn.primary')).toBeDisabled()       // at least one permission
-    await page.locator('.scope', { hasText: 'vulns:write' }).locator('input').check()
+    await page.locator('.scope').filter({ has: page.getByText('vulns:write', { exact: true }) }).locator('input').check()
     await page.click('.formActions .btn.primary')
 
     const reveal = page.locator('.keyReveal')

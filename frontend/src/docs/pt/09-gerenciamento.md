@@ -3,6 +3,8 @@
 
 Este capítulo é para quem administra o portal. Ele trata do que mantém o portal funcionando para os outros: as contas das pessoas e o que cada uma alcança, as chaves dos sistemas integrados, os templates da equipe e as reservas de relatório que ficam presas. Os logs de auditoria, que os administradores também consultam, têm o seu próprio capítulo.
 
+As páginas de administração ficam no mesmo menu de todos, no último ícone, **Administração**, que fica no pé do menu: ali estão **Usuários**, **Logs de Auditoria** e **Chaves de API**, do mesmo jeito que *Criar Relatório* e *Templates* ficam em **Relatórios**.
+
 Como administrador, você vê e altera tudo no portal, e vê também a documentação de todos os papéis, inclusive as partes do time de defesa e dos dashboards, para saber o que cada público encontra.
 
 <!-- page: adm-usuarios -->

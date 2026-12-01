@@ -32,24 +32,19 @@ const allNavItems = [
   },
   { icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', label: 'nav.dashboards', to: '/dashboards', roles: ['admin'] },
   { icon: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', label: 'nav.audit', to: '/audit-logs', roles: ['auditor'] },
-  { icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', label: 'nav.admin', to: '/audit-logs', adminOnly: true, bottom: true },
+  // Administration: a group like Relatórios, pinned to the foot of the rail.
+  {
+    icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', label: 'nav.admin', adminOnly: true, bottom: true,
+    children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
+  },
 ]
 // D17: the defense team's rail, one item per section.
 const defenseItems = SECTIONS.map((s) => ({ icon: s.icon, label: 'defense.tabs.' + s.key, to: s.path, section: s.key }))
-// The admin area: while an admin is on one of these pages the rail shows only them.
-const adminItems = [
-  { icon: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', label: 'nav.audit', to: '/audit-logs' },
-  { icon: 'M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 18.5V20M10 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM20 20v-1.5a3.5 3.5 0 0 0-2.5-3.35M15 4.2a3.5 3.5 0 0 1 0 6.6', label: 'nav.users', to: '/users' },
-  { icon: 'M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L15.5 7.5m0 0 3 3L22 7l-3-3m-3.5 3.5L19 4', label: 'nav.apiKeys', to: '/api-keys' },
-  { icon: 'M19 12H5M11 6l-6 6 6 6', label: 'nav.exitAdmin', to: '/hub', bottom: true },
-]
-const inAdmin = computed(() =>
-  auth.user?.role === 'admin' && adminItems.some((i) => i.to !== '/hub' && i.to === route.path))
 const isDefense = computed(() => auth.user?.role === 'defense')
 // D18: a dashboard account has only the dashboards.
 const dashboardItems = [{ icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', label: 'nav.dashboards', to: '/dashboards' }]
 const navItems = computed(() =>
-  isDefense.value ? defenseItems : auth.user?.role === 'dashboard' ? dashboardItems : inAdmin.value ? adminItems : allNavItems.filter((i) => {
+  isDefense.value ? defenseItems : auth.user?.role === 'dashboard' ? dashboardItems : allNavItems.filter((i) => {
     const role = auth.user?.role
     if (i.adminOnly && role !== 'admin') return false
     if (i.roles && !i.roles.includes(role)) return false
@@ -225,6 +220,8 @@ async function signOut() {
   content: ''; position: absolute; inset: 0 0 0 6px; background: var(--nav-bg); border-radius: 3px; z-index: -1;
 }
 .sidebar:not(.expanded) .subList { min-width: 190px; padding-top: 4px; padding-bottom: 4px; }
+/* A group at the foot of the rail opens upwards, so its flyout stays on screen. */
+.sidebar:not(.expanded) .navBottom.navGroup .subList { top: auto; bottom: 0; }
 .subTitle { padding: 6px 14px 4px; font-size: 11px; color: var(--nav-fg); }
 .sidebar.expanded .subList { display: block; padding-bottom: 4px; }
 /* Expanded, the entry itself is the selection; the group header is only a label. */
