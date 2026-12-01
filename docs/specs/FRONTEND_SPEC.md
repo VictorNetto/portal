@@ -79,7 +79,9 @@ The top header is persistent on all authenticated routes.
 - shield/system icon;
 - system brand;
 - language selector;
-- notification bell, with the unread count (SPEC §20); hidden for dashboard accounts. A pending
+- notification bell, with the unread count (SPEC §20); hidden for dashboard accounts. Each line:
+  the fact, the record's title(s), the time; same-kind notices about vulns grouped into one
+  counted line (SPEC §20, Grouping). A pending
   notice opens its work list, filtered (`/hub?entity=vulnerabilities&q=…&open=<id>`, or a
   defense section with `?q=`). `?q=` and `?open=` are instructions, not state: the Hub and the
   defense sections take them (also while already open) into the filter box and the details

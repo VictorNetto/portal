@@ -56,7 +56,7 @@ function record(n) {
   if (n.entity_type === 'batch') return hub(`batch:${n.params?.batch}`)
   return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
 }
-function work(n) {
+function work(n, { single = true } = {}) {
   const p = n.params || {}
   if (isDefense.value) {
     if (n.kind === 'defense.new_vulns') {
@@ -72,41 +72,66 @@ function work(n) {
   const status = RED_WORK[n.kind] || (n.kind === 'vuln.corrected' ? p.to : null)
   // Sending is the administrators' (anyone's ready vuln), the rest is the operators' own work.
   const whose = status === 'ready' ? '' : ` operator:${me.value}`
-  if (status && n.entity_type === 'vulnerability') return hub(`status:${status}${whose}`, n.entity_id)
+  if (status && n.entity_type === 'vulnerability') return hub(`status:${status}${whose}`, single ? n.entity_id : null)
   return null
 }
 const target = (n) => (!n.resolved_at && work(n)) || record(n)
-const todo = computed(() => items.value.filter((n) => !n.resolved_at))
-const done = computed(() => items.value.filter((n) => n.resolved_at))
-async function follow(n) {
-  open.value = false
-  if (!n.read_at) {
-    n.read_at = new Date().toISOString()
-    try { unread.value = (await markNotificationsRead({ ids: [n.id] })).unread } catch { /* shown as read anyway */ }
+
+// The text is the fact only; the record's title goes below it, then the time.
+const kindKey = (n) => (n.kind === 'defense.new_vulns' && n.entity_type === 'vulnerability' ? 'defense_new_vuln' : n.kind.replace('.', '_'))
+const vars = (p) => ({ ...p, to: p.to ? t(`status.${p.to}`) : '' })
+const titleOf = (n) => n.params?.identifier || n.params?.name || n.params?.internal_id || ''
+
+// Notices of the same kind about single vulnerabilities are one line ("3 retestes
+// solicitados"); a correction groups by where it landed. A pending group opens the list of that
+// work, a done one its newest record. Batches and reports keep a line each: each has its own
+// target.
+const GROUPED = new Set(['vuln.to_complete', 'vuln.to_send', 'vuln.retest_requested', 'vuln.corrected',
+  'defense.new_vulns', 'vuln.risk_undone', 'vuln.retest_failed'])
+const groupKey = (n) => (n.entity_type === 'vulnerability' && GROUPED.has(n.kind) ? `${n.kind}:${n.params?.to || ''}` : null)
+function grouped(list) {
+  const out = []
+  const byKey = new Map()
+  for (const n of list) {                              // newest first: a group shows its newest time
+    const k = groupKey(n)
+    if (k && byKey.has(k)) { byKey.get(k).items.push(n); continue }
+    const row = { key: n.id, first: n, items: [n] }
+    if (k) byKey.set(k, row)
+    out.push(row)
   }
-  router.push(target(n))
+  return out
+}
+const todo = computed(() => grouped(items.value.filter((n) => !n.resolved_at)))
+const done = computed(() => grouped(items.value.filter((n) => n.resolved_at)))
+
+function text(row) {
+  const n = row.first
+  if (row.items.length > 1) return t(`notif.groups.${kindKey(n)}`, { ...vars(n.params || {}), n: row.items.length })
+  return t(`notif.kinds.${kindKey(n)}`, vars(n.params || {}))
+}
+// Below the fact: the title, one per line (a group shows the first two, then how many more).
+function subtitles(row) {
+  const names = row.items.map(titleOf).filter(Boolean)
+  return names.length <= 2 ? names : [...names.slice(0, 2), t('notif.more', { n: names.length - 2 })]
+}
+const isUnread = (row) => row.items.some((n) => !n.read_at)
+
+async function follow(row) {
+  open.value = false
+  const ids = row.items.filter((n) => !n.read_at).map((n) => n.id)
+  if (ids.length) {
+    const now = new Date().toISOString()
+    row.items.forEach((n) => { n.read_at = n.read_at || now })
+    try { unread.value = (await markNotificationsRead({ ids })).unread } catch { /* shown as read anyway */ }
+  }
+  const n = row.first
+  router.push(row.items.length > 1 && !n.resolved_at ? (work(n, { single: false }) || record(n)) : target(n))
 }
 async function readAll() {
   try { unread.value = (await markNotificationsRead({ all: true })).unread } catch { return }
   const now = new Date().toISOString()
   items.value.forEach((n) => { n.read_at = n.read_at || now })
 }
-
-function text(n) {
-  const p = n.params || {}
-  const ref = p.internal_id || p.identifier || p.name || '—'
-  // One new vulnerability is named; a report's batch is counted.
-  const key = n.kind === 'defense.new_vulns' && n.entity_type === 'vulnerability' ? 'defense_new_vuln' : n.kind.replace('.', '_')
-  return t(`notif.kinds.${key}`, {
-    ...p,
-    ref,
-    actor: p.actor || t('notif.someone'),
-    from: p.from ? t(`status.${p.from}`) : '',
-    to: p.to ? t(`status.${p.to}`) : '',
-  })
-}
-// The record's name under the sentence, when the sentence shows its number.
-const subtitle = (n) => (n.params?.internal_id ? (n.params.identifier || n.params.name || '') : '')
 
 function ago(iso) {
   const d = parseUtc(iso)
@@ -155,14 +180,15 @@ watch(() => route.fullPath, refreshCount)
       <template v-for="group in [{ key: 'pending', list: todo }, { key: 'recent', list: done }]" :key="group.key">
         <div v-if="group.list.length" class="group">{{ t('notif.' + group.key) }}</div>
         <ul v-if="group.list.length" class="list">
-          <li v-for="n in group.list" :key="n.id">
-            <button class="item" :class="{ unread: !n.read_at, resolved: n.resolved_at }" @click="follow(n)">
+          <li v-for="row in group.list" :key="row.key">
+            <button class="item" :class="{ unread: isUnread(row), resolved: row.first.resolved_at }"
+                    :title="row.first.params?.reason || undefined" @click="follow(row)">
               <span class="dot" aria-hidden="true"></span>
               <span class="body">
-                <span class="text">{{ text(n) }}</span>
-                <span v-if="subtitle(n)" class="sub">{{ subtitle(n) }}</span>
+                <span class="text">{{ text(row) }}</span>
+                <span v-for="(s, i) in subtitles(row)" :key="i" class="sub">{{ s }}</span>
                 <span class="when">
-                  {{ ago(n.created_at) }}<template v-if="n.resolved_at"> · <span class="doneTag">{{ t('notif.done') }}</span></template>
+                  {{ ago(row.first.created_at) }}<template v-if="row.first.resolved_at"> · <span class="doneTag">{{ t('notif.done') }}</span></template>
                 </span>
               </span>
             </button>

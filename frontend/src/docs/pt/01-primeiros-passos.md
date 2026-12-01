@@ -63,6 +63,8 @@ O portal não avisa tudo o que acontece: a linha do tempo de cada registro já c
 
 Clique no sino para ver a lista. Em cima ficam as **pendentes**; embaixo, as **feitas recentemente**, riscadas e marcadas como *Feito*. Clicar numa notificação a marca como lida e abre o trabalho que ela pede junto com o resto do mesmo tipo: um pedido de reteste abre as Operações com o filtro `status:retesting operator:` seguido do seu login, isto é, todos os retestes que esperam por você, com a vulnerabilidade da notificação já aberta no painel de detalhes; um lote abre as vulnerabilidades dele que ainda estão em rascunho ou prontas. O filtro fica na caixa **Filtrar**, e você pode mudá-lo ou apagá-lo. Um envio de relatório com falha abre o próprio relatório, onde se tenta de novo, e uma notificação já feita abre o registro. **Marcar todas como lidas** zera o número, mas não resolve nada: a pendência continua na lista até ser feita.
 
+Cada linha diz só o fato, como *Reteste solicitado* ou *Pronta para envio*, com o título da vulnerabilidade logo abaixo e quando aconteceu. Pendências do mesmo tipo viram uma linha só, com o total, como *3 retestes solicitados*, que mostra os dois primeiros títulos e quantos mais há; clicar nela abre a lista com todas elas e as marca como lidas.
+
 ## Uma pendência se resolve sozinha
 
 Você não precisa dispensar uma notificação. Quando alguém faz o que ela pedia, ela passa para *feitas*, para todos que a receberam. Se dois operadores recebem o pedido de reteste de uma vulnerabilidade e um deles o faz, a pendência sai da lista dos dois. E ninguém recebe uma pendência pelo que acabou de fazer: quem pede um reteste não é avisado de que precisa retestar.

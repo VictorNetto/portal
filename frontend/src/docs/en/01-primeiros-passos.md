@@ -63,6 +63,8 @@ The portal doesn't tell you everything that happens: each record's timeline alre
 
 Click the bell to see the list. At the top are the ones **to do**; below, the ones **recently done**, struck through and marked *Done*. Clicking a notification marks it as read and opens the work it asks for together with the rest of the same kind: a retest request opens Operations with the filter `status:retesting operator:` followed by your username, that is, every retest waiting for you, with the notification's vulnerability already open in the details panel; a batch opens its vulnerabilities still in draft or ready. The filter stays in the **Filter** box, where you can change or clear it. A failed report send opens the report itself, where it is retried, and a notification already done opens the record. **Mark all as read** clears the number but resolves nothing: the to-do stays on the list until it is done.
 
+Each line says only the fact, such as *Retest requested* or *Ready to send*, with the vulnerability's title right below and when it happened. To-dos of the same kind become a single line with the total, such as *3 retests requested*, which shows the first two titles and how many more there are; clicking it opens the list with all of them and marks them read.
+
 ## A to-do resolves itself
 
 You don't have to dismiss a notification. When someone does what it asked for, it moves to *done*, for everyone who received it. If two operators get a vulnerability's retest request and one of them does it, the to-do leaves both lists. And nobody gets a to-do for what they just did: whoever requests a retest isn't told to retest.

@@ -20,7 +20,9 @@ test('a retest to do: the bell counts it, opens the retests waiting, and marks i
   await expect(badge).toHaveText('1')
   await page.click('.bell')
   const item = page.locator('.bellWrap .item').first()
-  await expect(item).toContainText(`Reteste ${v.internal_id}: a correção está pronta`)
+  await expect(item.locator('.text')).toHaveText('Reteste solicitado')                 // the fact,
+  await expect(item.locator('.sub')).toHaveText([v.identifier])                         // the title, the time
+  await expect(item).not.toContainText(author.username)                               // no names
   await item.click()
   const filter = page.locator('.filterbar input')
   const wanted = `status:retesting operator:${colleague.username}`
@@ -44,6 +46,33 @@ test('a retest to do: the bell counts it, opens the retests waiting, and marks i
   await expect(page.locator('.bellWrap .item.resolved')).toContainText('Feito')
   await page.locator('.bellWrap .item.resolved').first().click()                  // done: the record
   await expect(page).toHaveURL(new RegExp(`/vulnerabilities/${v.id}$`))
+})
+
+test('notices of the same kind are one line that opens the list of that work', async ({ page }) => {
+  const admin = await adminToken()
+  const author = await createUser(admin, 'write_all')
+  const colleague = await createUser(admin, 'write_all')
+  const authorTok = await login(author.username, author.password)
+  const defense = await createUser(admin, 'defense')
+  const defenseTok = await login(defense.username, defense.password)
+  const vs = []
+  for (let i = 0; i < 3; i++) {
+    const v = await fixingVuln(authorTok, { operator_ids: [author.id, colleague.id] })
+    await api(`/defense/vulnerabilities/${v.id}/transition`, { token: defenseTok, body: { to: 'retesting' } })
+    vs.push(v)
+  }
+  await loginUI(page, colleague.username, colleague.password)
+  await expect(page.locator('.bell .badge')).toHaveText('3')
+  await page.click('.bell')
+  const rows = page.locator('.bellWrap .item')
+  await expect(rows).toHaveCount(1)
+  await expect(rows.first().locator('.text')).toHaveText('3 retestes solicitados')
+  await expect(rows.first().locator('.sub')).toHaveCount(3)                          // two titles, then how many more
+  await expect(rows.first().locator('.sub').last()).toHaveText('+1')
+  await rows.first().click()
+  await expect(page.locator('.filterbar input')).toHaveValue(`status:retesting operator:${colleague.username}`)
+  await expect(page.locator('.details.open')).toHaveCount(0)                         // a list, no single record
+  await expect(page.locator('.bell .badge')).toHaveCount(0)                          // all three read
 })
 
 test('nobody gets a to-do for what they just did', async ({ page }) => {

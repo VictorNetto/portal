@@ -819,8 +819,16 @@ someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts rece
 report also settles its own and its batch's to-dos.
 
 **Text.** The row keeps `kind` and `params` (number, name, statuses, reason, count, batch, the
-actor's shown name for the red team); the UI writes the sentence in the reader's language, as an
-instruction (*Reteste VULN-0042: a correção está pronta*).
+actor's shown name for the red team); the UI shows, in the reader's language, only the fact
+(*Reteste solicitado*, *Pronta para envio*, *Devolvida para Pronta*, *Relatório: 3 novas
+vulnerabilidades*), the record's title below it and the time. No names (who acted is on the
+record's timeline); a correction's reason is the line's tooltip.
+
+**Grouping.** Notices of the same kind about single vulnerabilities are one line with the count
+(*3 retestes solicitados*, *2 vulnerabilidades prontas para envio*; a correction groups by the
+status it landed in), showing the first two titles and *+N*. A pending group opens the list of
+that work, filtered, with no record open; a done group opens its newest record. Batches and
+reports keep a line each. Opening a group marks all of its notices read.
 
 **Where a notice leads.** A pending one opens the list of that kind of work, filtered, so the
 reader sees it with everything else waiting for the same action; a done one opens its record.
@@ -852,8 +860,8 @@ dropped 30 days after they were resolved; pending ones stay until done.
 
 **UI.** A bell in the header with the count, polled every minute while the user is active (never
 on its own, so it cannot keep an idle session alive), on focus and on navigation. The list shows
-*Pendentes*, then *Feitas recentemente* (struck through, marked *Feito*); a click marks a notice
-read and opens its work list or its record (above); *Marcar todas como lidas* clears the count without marking anything done.
+*Pendentes*, then *Feitas recentemente* (struck through, marked *Feito*); a click marks a line's
+notices read and opens its work list or its record (above); *Marcar todas como lidas* clears the count without marking anything done.
 
 ### 20.1 Choices to revisit
 
@@ -873,6 +881,7 @@ change without touching the rest.
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
 | Who is asked to send | Every active admin (only admins send), for a vuln completed or created ready, a correction to ready and a failed report send | The admin who will review it; a sending queue page |
+| Text and grouping | The fact, the title, the time; same-kind notices about vulns as one counted line | A sentence with the instruction and who acted (the first version); one line per notice |
 | Where a notice leads | A pending one: the list of that kind of work, filtered (the red team's by status and the reader as operator, the vuln open in the panel); a done one: the record | Always the record (the first version) |
 | Retention | Done to-dos are dropped 30 days after being resolved; pending ones stay | A cap per user |
 | Access | Re-checked when listing: a to-do the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |
