@@ -10,7 +10,7 @@ This chapter shows how to filter the list to find what you are looking for, by d
 <!-- page: filtros -->
 # Filtering the list
 
-The **Filter** box at the top of the list takes free text and keyed filters. Free text searches the identifier: typing `sql` shows the vulnerabilities with "sql" in their name. To filter by something else, write a key, a colon and a value, such as `status:draft`. You don't need to remember the keys: type `/` and the portal shows the list.
+The **Filter** box at the top of the list takes free text and keyed filters. Free text searches the identifier and the targets: typing `sql` shows the vulnerabilities with "sql" in their name, and typing `10.0.0.5`, those found on that IP. To filter by something else, write a key, a colon and a value, such as `status:draft`. You don't need to remember the keys: type `/` and the portal shows the list.
 
 | Filter | Shows |
 |---|---|
@@ -19,6 +19,7 @@ The **Filter** box at the top of the list takes free text and keyed filters. Fre
 | `report:name` | Those in a report whose name contains the text; `report:none`, those in no report |
 | `operator:name` | Those with that person as an operator, by name or by username |
 | `batch:BATCH-0001` | Those that came in that batch through the API; `batch:none`, those in no batch |
+| `target:10.0.0.5` | Those with a target containing the text, such as an IP, a domain or part of a URL |
 
 Terms combine, and all of them must hold at once: `status:sent cvss:7` shows the sent ones with a CVSS of 7 or more. A `-` before the key inverts the filter, and `-status:fixed` shows everything not fixed.
 

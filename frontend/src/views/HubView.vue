@@ -519,6 +519,8 @@ onMounted(load)
               <span class="mono v">{{ preview.cvss_vector || '—' }}</span></span>
             <span class="m"><span class="k">{{ t('cols.source') }}</span>
               <span class="v">{{ preview.source || '—' }}</span></span>
+            <span v-if="preview.targets?.length" class="m"><span class="k">{{ t('vform.targets') }}</span>
+              <span class="mono v" :title="preview.targets.join('\n')">{{ preview.targets.slice(0, 3).join(', ') }}<template v-if="preview.targets.length > 3"> +{{ preview.targets.length - 3 }}</template></span></span>
             <span v-if="preview.report" class="m"><span class="k">{{ t('cols.report') }}</span>
               <span class="v repLink" @click="goReport(preview.report.id)">{{ preview.report.name }}</span></span>
             <span class="m"><span class="k">{{ t('hub.rvsShort') }}</span>

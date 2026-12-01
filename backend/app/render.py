@@ -362,6 +362,10 @@ def _vuln_texts(v) -> list[tuple[str, str | None]]:
     ) if shown(v, key)]
 
 
+def _vuln_targets(v) -> list[str]:
+    return [t for t in (v.targets or []) if t] if shown(v, "targets") else []
+
+
 def _vuln_refs(v) -> list[str]:
     return [r for r in (v.references or []) if r] if shown(v, "references") else []
 
@@ -385,6 +389,13 @@ def _vuln_story(v, st: dict, load_image: ImageLoader, *, title_style: str = "H2"
         ("Operadores", ops),
     ], st))
     story.append(Spacer(1, 6))
+    targets = _vuln_targets(v)
+    if targets:
+        story.append(Paragraph("Alvos", st["H3"]))
+        for t in targets:
+            story.append(Paragraph("•&nbsp;&nbsp;" + _esc(t),
+                                   ParagraphStyle("target", parent=st["body"], leftIndent=14, firstLineIndent=-10,
+                                                  spaceAfter=2)))
     for heading, text in _vuln_texts(v):
         body = md_flowables(text, st, load_image)
         if body:
@@ -507,12 +518,12 @@ def vulnerabilities_xlsx(report, vulns: list) -> bytes:
     wb = Workbook()
     ws = wb.active
     ws.title = "Vulnerabilidades"
-    headers = ["ID interno", "Identificador", "CWE", "CVSS", "Vetor CVSS", "Fonte", "Operadores",
+    headers = ["ID interno", "Identificador", "Alvos", "CWE", "CVSS", "Vetor CVSS", "Fonte", "Operadores",
                "Status", "Descrição", "Detalhes do achado", "Mitigação / Solução", "Referências"]
     ws.append(headers)
     for v in vulns:
         _sheet_row(ws, [
-            v.internal_id or "", v.identifier or "", v.cwe or "",
+            v.internal_id or "", v.identifier or "", "\n".join(_vuln_targets(v)), v.cwe or "",
             float(v.cvss_score) if v.cvss_score is not None else None,
             v.cvss_vector or "", v.source or "",
             ", ".join(sorted(o.document_name for o in v.operators)),
@@ -528,7 +539,7 @@ def vulnerabilities_xlsx(report, vulns: list) -> bytes:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = header_fill
         cell.alignment = Alignment(vertical="center")
-    widths = [12, 34, 10, 7, 38, 14, 20, 14, 60, 60, 60, 40]
+    widths = [12, 34, 30, 10, 7, 38, 14, 20, 14, 60, 60, 60, 40]
     for i, w in enumerate(widths, start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
     for row in ws.iter_rows(min_row=2):
@@ -695,6 +706,11 @@ def _docx_vuln(doc, v, load_image: ImageLoader, *, level: int = 2) -> None:
         ("Fonte", v.source or "—"),
         ("Operadores", ", ".join(sorted(o.document_name for o in v.operators)) or "—"),
     ])
+    targets = _vuln_targets(v)
+    if targets:
+        doc.add_heading("Alvos", level=level + 1)
+        for t in targets:
+            doc.add_paragraph(_xml(t), style="List Bullet")
     for heading, text in _vuln_texts(v):
         if (text or "").strip():
             doc.add_heading(heading, level=level + 1)

@@ -20,6 +20,12 @@ O **RVS** é o número dado pelo time de defesa quando ele aceita corrigir a vul
 
 Para registrar um achado, abra o menu e escolha **Criar Vulnerabilidade**. O formulário que aparece é o mesmo que você usará depois para editá-la, e nada precisa estar completo agora: você pode salvar um rascunho só com o identificador e voltar a ele quantas vezes quiser. Apenas para **concluir** a vulnerabilidade é que três campos passam a ser obrigatórios: o **Identificador**, a **Descrição** e os **Detalhes do Achado**. A **Mitigação / Solução** pode ficar em branco, para os casos em que a correção cabe a quem conhece o sistema.
 
+## Os alvos
+
+Em **Alvos** vai o lugar onde a vulnerabilidade foi encontrada: um IP, uma faixa de rede, um domínio, uma URL, o nome de uma aplicação, o que identificar o ativo para quem vai corrigi-lo. Um mesmo achado costuma aparecer em vários ativos, e por isso cada alvo ocupa uma linha, como nas Referências; **Adicionar alvo** abre outra. Se você tem a lista pronta, vinda de um scanner ou de uma planilha, cole-a de uma vez na primeira linha, e cada linha colada vira um alvo. Espaços nas pontas, linhas em branco e alvos repetidos são descartados ao salvar.
+
+Os alvos seguem o resto do conteúdo: podem ser mudados enquanto a vulnerabilidade está em rascunho ou pronta, entram nos documentos logo depois do quadro de dados e são vistos pela defesa. Para achar as vulnerabilidades de um ativo, filtre a lista com `target:` (veja [Filtrando a lista](#filtros)).
+
 ## Quem trabalha no achado
 
 Você começa como operador da vulnerabilidade. Se outras pessoas trabalharam no achado, adicione-as com o botão **+** ao lado de **Operadores**; para remover alguém, clique no nome. Logo ao lado, **Compartilhado com** funciona do mesmo jeito, mas para quem deve apenas acompanhar o registro, como um Leitor restrito que precisa ver aquele achado.

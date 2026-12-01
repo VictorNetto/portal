@@ -489,6 +489,7 @@ Shows:
 - Fonte;
 - Operadores;
 - Lote, when the vuln came in an integration-API batch (a click filters the list by `batch:<id>`).
+- Alvos: the first three targets, then `+N` (all of them on hover).
 
 ### 7.6 Closing Rules
 
@@ -562,6 +563,13 @@ Uses the Markdown Editor component.
 #### Section: Mitigação / Solução
 Uses the Markdown Editor component.
 
+#### Section: Alvos
+- the assets the finding was found on (IP, range, domain, URL, application), free text;
+- repeatable monospaced input rows, like Referências (add/remove, *Adicionar alvo*);
+- pasting several lines into a row fills one row per line (blank lines dropped);
+- top of the right column, above Anexos; has the *No documento* toggle;
+- read-only (sent and after, read-only roles, the defense view): a monospaced list.
+
 #### Section: Referências
 - repeatable URL input rows;
 - add/remove controls;
@@ -581,7 +589,7 @@ Uses the Markdown Editor component.
 The current desktop layout uses:
 - top full-width general information panel;
 - main left column for narrative Markdown fields and references;
-- right column for attachments and internal notes.
+- right column for targets, attachments and internal notes.
 
 ### 8.8 Validation
 
@@ -841,6 +849,7 @@ Minimum request body:
 - finding_detail;
 - mitigation;
 - references[];
+- targets[];
 - internal_notes;
 - status = `draft` or `saved_local`.
 

@@ -3,7 +3,7 @@
 // Space-separated tokens, ANDed. Each token may be negated with a leading "-".
 //   key:value        include rows matching
 //   -key:value       exclude rows matching
-//   <bare text>      free search on identifier (negatable: -text)
+//   <bare text>      free search on identifier and targets (negatable: -text)
 // A value is only what follows the ":" up to the next space. To include spaces, quote it:
 //   report:"Rede do Data Center"   "texto com espaços"   -"sem rotação"
 //
@@ -12,6 +12,7 @@
 //   cvss:<x>                     CVSS >= x  (x: 0..10, at most 1 decimal)
 //   operator:<text>              an operator's name or login contains (ci)
 //   source:<text>                source contains (ci)
+//   target:<text>                one of the targets (IP, domain, URL...) contains (ci)
 //   report:<text>                report id or name contains (ci); report:none = not in a report
 //   batch:<id>                   created in that integration-API batch (BATCH-0001, ci); batch:none = in none
 //   <date key>:<when>            the row's date for that key falls in <when> (DATE_KEYS;
@@ -56,6 +57,7 @@ export const FILTER_KEYS = [
   { key: 'report', enumerable: false, values: [] },
   { key: 'batch', enumerable: true, values: [] },
   { key: 'operator', enumerable: true, values: [] },
+  { key: 'target', enumerable: false, values: [] },
   { key: 'source', enumerable: false, values: [], advanced: true },
   ...Object.keys(DATE_KEYS).map(dateKey),
 ]
@@ -65,6 +67,7 @@ export const DEFENSE_FILTER_KEYS = [
   { key: 'status', enumerable: true, values: ['sent', 'fixing', 'retesting', 'fixed', 'risk_accepted'] },
   { key: 'cvss', enumerable: true, values: CVSS_VALUES },
   { key: 'report', enumerable: false, values: [] },
+  { key: 'target', enumerable: false, values: [] },
   ...['sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk'].map(dateKey),
 ]
 
@@ -199,7 +202,7 @@ function makeToken(raw) {
     return { raw, negate, key, op: '>=', value: Number(value), valid: isValidCvss(value) }
   if (key === 'batch')
     return { raw, negate, key, op: 'eq', value: value.toUpperCase(), valid: value.length > 0 }
-  if (key === 'source' || key === 'operator' || key === 'report')
+  if (key === 'source' || key === 'operator' || key === 'report' || key === 'target')
     return { raw, negate, key, op: 'contains', value, valid: value.length > 0 }
   if (key in DATE_KEYS) {
     const period = parsePeriod(value)
@@ -208,12 +211,18 @@ function makeToken(raw) {
   return { raw, negate, key, op: '?', value, valid: false }
 }
 
+const targetMatch = (r, q) => (Array.isArray(r.targets) ? r.targets : []).some((x) => x.toLowerCase().includes(q))
+
 function baseMatch(tok, r) {
   switch (tok.key) {
     case 'status':
       return tok.value.includes(r.status)
-    case 'text':
-      return (r.identifier || '').toLowerCase().includes(tok.value.toLowerCase())
+    case 'text': {
+      const q = tok.value.toLowerCase()
+      return (r.identifier || '').toLowerCase().includes(q) || targetMatch(r, q)
+    }
+    case 'target':
+      return targetMatch(r, tok.value.toLowerCase())
     case 'source':
       return (r.source || '').toLowerCase().includes(tok.value.toLowerCase())
     case 'report': {

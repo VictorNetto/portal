@@ -11,6 +11,7 @@ through this API, as in the exports.
 """
 
 import base64
+import re
 import uuid
 from datetime import UTC, datetime
 from typing import Literal
@@ -18,7 +19,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import exists, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from app import audit, scopes
@@ -118,6 +119,13 @@ def _report(session: Session, ref: str) -> Report:
     return report
 
 
+def _any_target_contains(text_: str):
+    """One of the vuln's targets contains the text (case-insensitive; % and _ are literal)."""
+    pattern = "%" + re.sub(r"([\\%_])", r"\\\1", text_) + "%"
+    item = func.jsonb_array_elements_text(Vulnerability.targets).table_valued("value").alias("t")
+    return exists(select(1).select_from(item).where(item.c.value.ilike(pattern, escape="\\")))
+
+
 def _report_ref(r: Report | None) -> ExtReportRef | None:
     return r and ExtReportRef(id=r.id, internal_id=r.internal_id, name=r.name, status=r.status.value)
 
@@ -135,7 +143,7 @@ def _vuln_full(v: Vulnerability) -> ExtVuln:
     return ExtVuln(
         **_vuln_summary(v).model_dump(),
         description=v.description, finding_detail=v.finding_detail, mitigation=v.mitigation,
-        references=v.references or [], cvss_vector=v.cvss_vector,
+        references=v.references or [], targets=v.targets or [], cvss_vector=v.cvss_vector,
         operators=sorted(u.username for u in v.operators), metadata=v.extra_metadata or {},
         ready_at=v.ready_at, sent_at=v.sent_at, accepted_at=v.accepted_at,
         risk_accepted_at=v.risk_accepted_at, risk_reason=v.risk_reason, fixing_at=v.fixing_at,
@@ -197,6 +205,7 @@ def list_vulnerabilities(
     source: str | None = Query(default=None, description="source contains (case-insensitive)"),
     report: str | None = Query(default=None, description="report UUID or number, or 'none'"),
     batch: str | None = Query(default=None, description="batch id (BATCH-0001), or 'none'"),
+    target: str | None = Query(default=None, description="a target contains (case-insensitive)"),
     cvss_min: float | None = Query(default=None, ge=0, le=10),
     updated_since: datetime | None = None,
     limit: int = Query(default=50, ge=1, le=MAX_PAGE),
@@ -217,6 +226,8 @@ def list_vulnerabilities(
         conditions.append(Vulnerability.batch_id.is_(None))
     elif batch:
         conditions.append(Vulnerability.batch_id == batch.strip().upper())
+    if target and target.strip():
+        conditions.append(_any_target_contains(target.strip()))
     if cvss_min is not None:
         conditions.append(Vulnerability.cvss_score >= cvss_min)
     if updated_since:

@@ -160,7 +160,7 @@ Um status, uma data ou um cursor inválido recebe `422`, e um relatório inexist
 
 ## Ler uma vulnerabilidade
 
-`GET /api/v1/vulnerabilities/{ref}` devolve a vulnerabilidade completa. Além dos campos do resumo, ela traz os textos em Markdown (`description`, `finding_detail` e `mitigation`), as `references`, o `cvss_vector`, os `operators` pelos seus logins, os `metadata` enviados pela ferramenta que a criou e a data em que ela entrou em cada status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` e `risk_accepted_at`. Se a defesa assumiu o risco, a justificativa vem em `risk_reason`. Uma vulnerabilidade inexistente recebe `404`.
+`GET /api/v1/vulnerabilities/{ref}` devolve a vulnerabilidade completa. Além dos campos do resumo, ela traz os textos em Markdown (`description`, `finding_detail` e `mitigation`), as `references`, os `targets`, o `cvss_vector`, os `operators` pelos seus logins, os `metadata` enviados pela ferramenta que a criou e a data em que ela entrou em cada status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` e `risk_accepted_at`. Se a defesa assumiu o risco, a justificativa vem em `risk_reason`. Uma vulnerabilidade inexistente recebe `404`.
 
 ```
 curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTAL_KEY"
@@ -185,6 +185,7 @@ curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTA
   "finding_detail": "Identificado em bi. Reprodução: requisição ao endpoint /bi/v2/recurso/…",
   "mitigation": "Sanitizar na entrada e escapar na saída.",
   "references": [],
+  "targets": ["10.0.0.5", "app.exemplo.com.br"],
   "cvss_vector": "AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:N",
   "operators": ["benjamin", "michelle"],
   "metadata": {},
@@ -252,6 +253,7 @@ O corpo é um objeto JSON de até 1 MB, com os mesmos campos do formulário do p
 | `cvss_score` | A nota, de 0 a 10 |
 | `cvss_vector` | O vetor, até 200 caracteres |
 | `references` | Até 50 URLs, cada uma começando com `http://` ou `https://` |
+| `targets` | Até 1000 alvos (IP, faixa, domínio, URL…), texto livre de uma linha com até 500 caracteres cada; repetidos são descartados |
 | `source` | A ferramenta de origem, como `nuclei` ou `burp`; é o que o filtro `source:` procura |
 | `internal_notes` | As notas internas, em Markdown |
 | `operators` | Até 20 logins de usuários ativos com papel Administrador, Editor (todos) ou Editor restrito |

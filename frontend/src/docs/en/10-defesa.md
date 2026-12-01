@@ -35,7 +35,7 @@ The lists show, for each vulnerability, the identifier, the state, the CVSS (red
 
 ## A vulnerability's page
 
-At the top of the page are the title, the state and the **internal ID**, such as `VULN-0042`, which identifies the vulnerability in any conversation with the Red Team. Just below, the **timeline** shows when it was received and each later stage, with the RVS ID or the reason the risk was accepted. Then come the general information (CWE, CVSS, CVSS vector and the originating report), the **Description**, the **Finding details** and the **Mitigation / Solution**, with the evidence images in the text itself, and finally the **References** and the **Attachments**, which you save with **Download**.
+At the top of the page are the title, the state and the **internal ID**, such as `VULN-0042`, which identifies the vulnerability in any conversation with the Red Team. Just below, the **timeline** shows when it was received and each later stage, with the RVS ID or the reason the risk was accepted. Then come the general information (CWE, CVSS, CVSS vector and the originating report), the **Targets**, that is, the assets it was found on (IPs, domains, URLs), the **Description**, the **Finding details** and the **Mitigation / Solution**, with the evidence images in the text itself, and finally the **References** and the **Attachments**, which you save with **Download**.
 
 The action buttons are in the top right corner and change with the stage. The path at the top, such as *New › title*, goes back to the section you opened the vulnerability from.
 

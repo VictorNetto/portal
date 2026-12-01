@@ -175,13 +175,13 @@ before `sent` clears the acceptance; undoing a risk acceptance clears its reason
 
 | Status | Editable |
 |---|---|
-| `draft`, `ready` | All content fields (identifier, CWE, creation date, CVSS, description, finding detail, mitigation, references, source, internal notes), operators and *Compartilhado com*. The identifier may be blank in `draft`; it is required to complete (D3) |
+| `draft`, `ready` | All content fields (identifier, CWE, creation date, CVSS, targets, description, finding detail, mitigation, references, source, internal notes), operators and *Compartilhado com*. The identifier may be blank in `draft`; it is required to complete (D3) |
 | `sent` and after | Internal notes, operators and *Compartilhado com* only |
 
 - A report vuln is edited only by the holder of the report's lock, and only while the report is a
   draft and not sending.
-- **What goes into the documents** (the *No documento* toggle on description, finding detail,
-  mitigation and references; `export_hidden`) is not content: any writer may change it in any
+- **What goes into the documents** (the *No documento* toggle on targets, description, finding
+  detail, mitigation and references; `export_hidden`) is not content: any writer may change it in any
   status, saved at once, without the lock or a new version.
 - Attachments follow the content lock (draft / ready).
 - The **creation date** may be set by hand (a finding recorded later): never in the future, never
@@ -207,6 +207,7 @@ section's `exported`) follow the same rule as the vuln's: changeable at any time
 | **Internal ID** | `VULN-xxxx` | Assigned on *Concluir* (standalone) or when its report is sent; never changes. An import may bring its original number (§11) |
 | **RVS ID** | Text, nullable | The defense team's id; recorded after sending; unique across live vulns (case-insensitive) |
 | **CWE** | Text | Normalised to `CWE-79` |
+| **Targets** (*Alvos*) | List of free text | The assets it was found on: IP, range, hostname, URL, application… one per item, in the order given. Trimmed; blanks and repeats (ignoring case) dropped; single line, ≤ 500 characters each, up to 1000. Optional. In the documents (after the summary table; a column of the spreadsheet), the defense team's view, the Hub's `target:` filter and free text, and the API (`?target=`) |
 | **Description** | Markdown | |
 | **Finding Detail** | Markdown | Technical write-up |
 | **Mitigation / Solution** | Markdown | May stay blank |
@@ -301,8 +302,9 @@ The Hub (*Operações*) lists vulnerabilities and reports in two tabs, filtered 
 read (§10.2).
 
 - Vulnerabilities inside a draft report are listed too, each row naming its report.
-- One-line **filter language** (`frontend/src/filterQuery.js`): free text on the identifier;
-  `status:a,b`, `cvss:x` (≥), `report:` (`none`), `operator:`, `batch:` (`none`), `source:`, and
+- One-line **filter language** (`frontend/src/filterQuery.js`): free text on the identifier
+  and the targets; `status:a,b`, `cvss:x` (≥), `report:` (`none`), `operator:`, `target:`,
+  `batch:` (`none`), `source:`, and
   date keys `created`, `updated`, `sent`, `accepted`, `fixing`, `retesting`, `fixed`, `risk` with
   relative (`7d`, `3m`, `1y`) or calendar periods (`d1.d2.d3`, months, years, semesters, quarters);
   `-key:value` negates; quoted values hold spaces; terms are ANDed. `?q=` opens the Hub with a
@@ -600,6 +602,7 @@ Extra sections only; the typed ones are columns on `reports`.
 | `identifier`, `cwe` | text | NULL | |
 | `description`, `finding_detail`, `mitigation` | text | NULL | Markdown |
 | `references` | jsonb | NOT NULL default `[]` | URLs |
+| `targets` | jsonb | NOT NULL default `[]` | assets (IPs, hostnames, URLs…), free text |
 | `cvss_score` | numeric(3,1) | NULL | |
 | `cvss_vector`, `source` | text | NULL | |
 | `internal_notes` | text | NULL | never exported or sent |

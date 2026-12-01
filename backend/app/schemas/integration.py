@@ -38,6 +38,7 @@ class ExtVuln(ExtVulnSummary):
     finding_detail: str | None
     mitigation: str | None
     references: list[str]
+    targets: list[str]
     cvss_vector: str | None
     operators: list[str]           # usernames
     metadata: dict

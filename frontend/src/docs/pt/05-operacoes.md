@@ -10,7 +10,7 @@ Este capítulo mostra como filtrar a lista para encontrar o que você procura, i
 <!-- page: filtros -->
 # Filtrando a lista
 
-A caixa **Filtrar**, no topo da lista, aceita texto livre e filtros com chave. O texto livre procura no identificador: digitar `sql` mostra as vulnerabilidades com "sql" no nome. Para filtrar por outra coisa, escreva uma chave, dois-pontos e um valor, como `status:draft`. Não é preciso lembrar das chaves: digite `/` e o portal mostra a lista.
+A caixa **Filtrar**, no topo da lista, aceita texto livre e filtros com chave. O texto livre procura no identificador e nos alvos: digitar `sql` mostra as vulnerabilidades com "sql" no nome, e digitar `10.0.0.5`, as encontradas nesse IP. Para filtrar por outra coisa, escreva uma chave, dois-pontos e um valor, como `status:draft`. Não é preciso lembrar das chaves: digite `/` e o portal mostra a lista.
 
 | Filtro | O que mostra |
 |---|---|
@@ -19,6 +19,7 @@ A caixa **Filtrar**, no topo da lista, aceita texto livre e filtros com chave. O
 | `report:nome` | As de um relatório cujo nome contém o texto; `report:none`, as que não estão em relatório |
 | `operator:nome` | As que têm aquela pessoa como operadora, pelo nome ou pelo login |
 | `batch:BATCH-0001` | As que vieram naquele lote pela API; `batch:none`, as que não vieram em lote |
+| `target:10.0.0.5` | As que têm um alvo contendo o texto, como um IP, um domínio ou parte de uma URL |
 
 Os termos se combinam, e todos precisam valer ao mesmo tempo: `status:sent cvss:7` mostra as enviadas com CVSS 7 ou mais. Um `-` antes da chave inverte o filtro, e `-status:fixed` mostra tudo o que não está corrigido.
 

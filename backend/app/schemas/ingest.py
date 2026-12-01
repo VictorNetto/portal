@@ -20,7 +20,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.schemas.vulnerability import http_references, normalise_cwe
+from app.schemas.vulnerability import clean_targets, http_references, normalise_cwe
 
 MAX_METADATA_BYTES = 64 * 1024
 
@@ -43,6 +43,7 @@ class IngestVuln(BaseModel):
     finding_detail: str | None = Field(default=None, max_length=100_000)
     mitigation: str | None = Field(default=None, max_length=100_000)
     references: list[str] = Field(default_factory=list, max_length=50)
+    targets: list[str] = Field(default_factory=list)   # IPs, hostnames, URLs...: one asset each
     cvss_score: Decimal | None = Field(default=None, ge=0, le=10)
     cvss_vector: str | None = Field(default=None, max_length=200)
     source: str | None = Field(default=None, max_length=200)
@@ -112,6 +113,11 @@ class IngestVuln(BaseModel):
     def _http_references(cls, refs: list[str]) -> list[str]:
         return http_references(refs)
 
+    @field_validator("targets")
+    @classmethod
+    def _targets(cls, v: list[str]) -> list[str]:
+        return clean_targets(v)
+
     @model_validator(mode="after")
     def _metadata_size(self) -> "IngestVuln":
         extra = self.model_extra or {}
@@ -155,6 +161,7 @@ class IngestVulnUpdate(BaseModel):
     finding_detail: str | None = Field(default=None, max_length=100_000)
     mitigation: str | None = Field(default=None, max_length=100_000)
     references: list[str] | None = Field(default=None, max_length=50)
+    targets: list[str] | None = None
     cvss_score: Decimal | None = Field(default=None, ge=0, le=10)
     cvss_vector: str | None = Field(default=None, max_length=200)
     source: str | None = Field(default=None, max_length=200)
@@ -173,6 +180,11 @@ class IngestVulnUpdate(BaseModel):
     @classmethod
     def _http_references(cls, refs: list[str] | None) -> list[str]:
         return http_references(refs) or []
+
+    @field_validator("targets")
+    @classmethod
+    def _targets(cls, v: list[str] | None) -> list[str]:
+        return clean_targets(v) or []
 
     @field_validator("if_updated_at")
     @classmethod

@@ -39,7 +39,7 @@ schemas so integrations don't follow UI changes).
 
 | Method and path | Scope | Purpose |
 |---|---|---|
-| `GET /v1/vulnerabilities` | `vulns:read` | summaries; filters `status` (repeatable), `source`, `report` (UUID, number or `none`), `batch` (`BATCH-0001` or `none`), `cvss_min`, `updated_since`; paging `limit` (≤ 200) + `cursor` |
+| `GET /v1/vulnerabilities` | `vulns:read` | summaries; filters `status` (repeatable), `source`, `report` (UUID, number or `none`), `batch` (`BATCH-0001` or `none`), `target` (one of the targets contains, case-insensitive), `cvss_min`, `updated_since`; paging `limit` (≤ 200) + `cursor` |
 | `GET /v1/vulnerabilities/{ref}` | `vulns:read` | full record (no internal notes, no viewers) |
 | `GET /v1/vulnerabilities/{ref}/attachments` | `vulns:read` | evidence metadata |
 | `GET /v1/attachments/{id}/content` | `vulns:read` / `reports:read` | evidence file; needs the scope of its owner (404 otherwise) |
@@ -74,6 +74,7 @@ system in sync. Times are UTC. `updated_at` is maintained by the DB on every row
 | `cvss_score` | number 0–10 | |
 | `cvss_vector` | string ≤ 200 | |
 | `references` | string[] ≤ 50 | each must be an `http(s)` URL |
+| `targets` | string[] ≤ 1000 | the assets it was found on (IP, range, hostname, URL…), free text, one line ≤ 500 each; trimmed, blanks and repeats (ignoring case) dropped |
 | `source` | string ≤ 200 | e.g. `nuclei`, `burp` |
 | `internal_notes` | string | |
 | `operators` | string[] ≤ 20 | **usernames**; active `admin`, `write_all` or `write_restricted` accounts |
@@ -160,7 +161,7 @@ done
 
 `PATCH /v1/vulnerabilities/{ref}` (`vulns:write`) changes the fields sent and nothing else, with
 the names and rules of the create body: `identifier`, `cwe`, `description`, `finding_detail`,
-`mitigation`, `references`, `cvss_score`, `cvss_vector`, `source`, `internal_notes`, `operators`
+`mitigation`, `references`, `targets` (replaces the list), `cvss_score`, `cvss_vector`, `source`, `internal_notes`, `operators`
 (usernames; replaces the list) and `batch_id` (an existing batch, any case; `null` takes the
 vulnerability out of its batch). The response is the full record, as `GET` returns it.
 

@@ -42,7 +42,7 @@ def test_report_excel(writer):
     r = writer.get(f"/reports/{rid}/export", params={"format": "xlsx"})
     wb = openpyxl.load_workbook(io.BytesIO(r.content))
     rows = list(wb["Vulnerabilidades"].iter_rows(values_only=True))
-    assert len(rows) == 2 and rows[1][1] == v["identifier"] and isinstance(rows[1][3], float)
+    assert len(rows) == 2 and rows[1][1] == v["identifier"] and isinstance(rows[1][4], float)
     assert SECRET not in str(rows) and wb["Relatório"]["B2"].value
 
 

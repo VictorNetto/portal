@@ -19,15 +19,15 @@ test.describe('filter menu', () => {
     await loginUI(page, writer.username, writer.password)
     const input = page.locator('.filterbar input')
     await input.fill('/')
-    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'operator', 'Mais filtros…'])
+    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'batch', 'operator', 'target', 'Mais filtros…'])
 
     await menu(page).filter({ hasText: 'Mais filtros…' }).click()
     await expect(menu(page)).toHaveText([
-      'status', 'cvss', 'report', 'operator',
+      'status', 'cvss', 'report', 'batch', 'operator', 'target',
       'source', 'created', 'updated', 'sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk',
     ])
     await expect(input).toHaveValue('/')                         // the text is untouched
-    await expect(menu(page).nth(4)).toHaveClass(/active/)        // the keyboard lands on the first new one
+    await expect(menu(page).nth(6)).toHaveClass(/active/)        // the keyboard lands on the first new one
 
     // A date key offers quick periods, and completes the token.
     await menu(page).filter({ hasText: /^created$/ }).click()
@@ -51,10 +51,10 @@ test.describe('filter menu', () => {
     await loginUI(page, writer.username, writer.password)
     const input = page.locator('.filterbar input')
     await input.fill('/')
-    for (let i = 0; i < 4; i++) await input.press('ArrowDown')
-    await expect(menu(page).nth(4)).toHaveClass(/active/)
+    for (let i = 0; i < 6; i++) await input.press('ArrowDown')
+    await expect(menu(page).nth(6)).toHaveClass(/active/)
     await input.press('Enter')
-    await expect(menu(page).nth(4)).toHaveText('source')
+    await expect(menu(page).nth(6)).toHaveText('source')
     await input.press('ArrowDown')
     await input.press('Enter')
     await expect(input).toHaveValue('created:')
@@ -136,8 +136,8 @@ test.describe('date filters', () => {
 
     const input = page.locator('.filterbar input')
     await input.fill('/')
-    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'Mais filtros…'])
+    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'target', 'Mais filtros…'])
     await menu(page).filter({ hasText: 'Mais filtros…' }).click()
-    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk'])
+    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'target', 'sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk'])
   })
 })

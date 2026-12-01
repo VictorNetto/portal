@@ -37,7 +37,7 @@ Durante a edição, a parte *Vulnerabilidades* tem três ações. **Adicionar vu
 
 Nem tudo o que está no portal precisa ir para o documento. Ao lado do título de cada seção há a opção **No documento**, que diz se ela entra nos arquivos gerados: o **Exportar** (PDF, Word e Excel), a exportação em lote e o relatório enviado. Uma seção desmarcada continua no portal, mas fica de fora dos documentos; no Excel, a célula correspondente fica vazia.
 
-A opção existe nos Dados do Relatório, no Sumário Executivo, na Introdução e em cada seção adicional, e também, nas vulnerabilidades, na Descrição, nos Detalhes do Achado, na Mitigação / Solução e nas Referências. A escolha é salva na hora, sem precisar reservar nem salvar o relatório, e pode ser mudada a qualquer momento, inclusive depois do envio, por quem pode alterar o registro. As notas internas, essas, nunca entram em documento algum.
+A opção existe nos Dados do Relatório, no Sumário Executivo, na Introdução e em cada seção adicional, e também, nas vulnerabilidades, nos Alvos, na Descrição, nos Detalhes do Achado, na Mitigação / Solução e nas Referências. A escolha é salva na hora, sem precisar reservar nem salvar o relatório, e pode ser mudada a qualquer momento, inclusive depois do envio, por quem pode alterar o registro. As notas internas, essas, nunca entram em documento algum.
 
 <!-- page: rel-envio -->
 # Envio, progresso e exclusão

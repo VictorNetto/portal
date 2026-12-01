@@ -207,6 +207,13 @@ watch(() => route.params.id, (id) => { if (id) load() })
           </section>
         </div>
         <div class="stack">
+          <section class="panel card targetsCard">
+            <h2 class="secTitle">{{ t('vform.targets') }}</h2>
+            <ul v-if="vuln.targets?.length" class="targetList">
+              <li v-for="x in vuln.targets" :key="x" class="mono">{{ x }}</li>
+            </ul>
+            <p v-else class="roVal">—</p>
+          </section>
           <section class="panel card">
             <h2 class="secTitle">{{ t('attach.title') }}</h2>
             <AttachmentsPanel :attachments="attachments" disabled :copyable="false" @download="download" />
@@ -238,6 +245,7 @@ watch(() => route.params.id, (id) => { if (id) load() })
 .stack { min-width: 0; }
 .refList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
 .refList a { color: var(--accent); word-break: break-all; }
+.targetList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; word-break: break-all; }
 .rvsForm { display: flex; gap: 8px; max-width: 520px; }
 .riskReason { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
 .riskReason > span:last-child { white-space: pre-wrap; }

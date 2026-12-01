@@ -49,6 +49,7 @@ const blankForm = () => ({
   identifier: '', cwe: '', cvss_score: null, cvss_vector: '', source: '',
   description: '', finding_detail: '', mitigation: '', internal_notes: '',
   references: [''],
+  targets: [''],
   created_at: localDay(new Date()),   // a calendar day (YYYY-MM-DD) in local time
 })
 
@@ -97,7 +98,7 @@ const attachError = ref('')
 
 // --- Field-lock rules (SPEC §4), mirrored for UX; the server enforces anyway.
 const ALL_FIELDS = ['identifier', 'cwe', 'description', 'finding_detail', 'mitigation',
-  'references', 'cvss_score', 'cvss_vector', 'source', 'internal_notes', 'operators', 'created_at']
+  'references', 'targets', 'cvss_score', 'cvss_vector', 'source', 'internal_notes', 'operators', 'created_at']
 const editableFields = computed(() => {
   if (!isWriter.value) return new Set()                  // read-only roles never edit
   if (inReport.value) {
@@ -148,6 +149,7 @@ function syncForm() {
   const f = blankForm()
   for (const k of Object.keys(f)) {
     if (k === 'references') f.references = v.references?.length ? [...v.references] : ['']
+    else if (k === 'targets') f.targets = v.targets?.length ? [...v.targets] : ['']
     else if (k === 'cvss_score') f.cvss_score = v.cvss_score == null ? null : Number(v.cvss_score)
     else if (k === 'created_at') f.created_at = localDay(parseUtc(v.created_at))
     else f[k] = v[k] ?? ''
@@ -216,6 +218,22 @@ function onCwe(e) {
   e.target.value = form.value.cwe
 }
 
+// --- Targets: one asset per row; pasting several lines fills one row each ----
+function addTarget() { form.value.targets.push('') }
+function removeTarget(i) {
+  form.value.targets.splice(i, 1)
+  if (!form.value.targets.length) form.value.targets.push('')
+}
+function onTargetPaste(i, e) {
+  const lines = (e.clipboardData?.getData('text') || '').split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean)
+  if (lines.length < 2) return
+  e.preventDefault()
+  const list = form.value.targets
+  const empty = !list[i].trim()
+  if (empty) list[i] = lines[0]
+  list.splice(i + 1, 0, ...(empty ? lines.slice(1) : lines))
+}
+
 // --- References -----------------------------------------------------------
 function addRef() { form.value.references.push('') }
 function removeRef(i) {
@@ -246,7 +264,7 @@ function bodyFromForm(fields) {
     if (f === 'operators') continue // sent separately as operator_ids
     if (f === 'created_at') { const when = createdAtBody(); if (when) body.created_at = when; continue }
     const val = form.value[f]
-    if (f === 'references') body.references = val.map((r) => r.trim()).filter(Boolean)
+    if (f === 'references' || f === 'targets') body[f] = val.map((r) => r.trim()).filter(Boolean)
     else if (f === 'cvss_score') body.cvss_score = val === '' || val == null ? null : Number(val)
     else body[f] = String(val).trim() === '' ? null : val
   }
@@ -704,6 +722,30 @@ watch(() => route.fullPath, () => {
         </div>
 
         <div v-side-column class="stack side">
+          <section class="panel card targetsCard" :class="{ offDoc: !inDoc('targets') }">
+            <div class="secHead">
+              <h2 class="secTitle">{{ t('vform.targets') }}</h2>
+              <ExportToggle :model-value="inDoc('targets')" :editable="isWriter" @update:model-value="setInDoc('targets', $event)" />
+            </div>
+            <template v-if="!canEdit('targets')">
+              <ul v-if="form.targets.some((x) => x.trim())" class="targetList">
+                <li v-for="x in form.targets.filter((y) => y.trim())" :key="x" class="mono">{{ x }}</li>
+              </ul>
+              <p v-else class="roVal">—</p>
+            </template>
+            <template v-else>
+              <p class="hint">{{ t('vform.targetsHint') }}</p>
+              <div class="refs">
+                <div v-for="(_, i) in form.targets" :key="i" class="targetRow">
+                  <input v-field v-model="form.targets[i]" class="mono" maxlength="500" :placeholder="t('vform.targetPh')"
+                         @paste="onTargetPaste(i, $event)" />
+                  <button type="button" class="btn" @click="removeTarget(i)">{{ t('vform.removeRef') }}</button>
+                </div>
+              </div>
+              <button type="button" class="link addRef" @click="addTarget">{{ t('vform.addTarget') }}</button>
+            </template>
+          </section>
+
           <section class="panel card">
             <h2 class="secTitle">{{ t('attach.title') }}</h2>
             <p v-if="attachEditable" class="hint">{{ t('attach.hint') }}</p>
@@ -794,8 +836,9 @@ input.invalid { border-color: var(--danger); }
 .side > .card:last-child { margin-bottom: 0; }
 
 .refs { display: grid; gap: 8px; }
-.refRow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
+.refRow, .targetRow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
 .addRef { margin: 12px 0 0; }
+.targetList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; word-break: break-all; }
 
 .banner { margin: 0 0 16px; padding: 9px 14px; border-radius: var(--radius); font-size: 13px; }
 .banner.mine { background: var(--accent-soft); color: var(--accent); }

@@ -36,6 +36,7 @@ class DefenseVulnItem(BaseModel):
     identifier: str | None
     cvss_score: Decimal | None
     rvs_id: str | None
+    targets: list[str] = Field(default_factory=list)
     report: DefenseReportRef | None = None
     sent_at: datetime | None
     accepted_at: datetime | None

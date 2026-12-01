@@ -20,6 +20,12 @@ The **RVS ID** is the number the defense team gives when it accepts to fix the v
 
 To record a finding, open the menu and choose **Create Vulnerability**. The form that appears is the same one you will later use to edit it, and nothing has to be complete now: you can save a draft with just the identifier and come back to it as often as you like. Only to **complete** the vulnerability do three fields become required: the **Identifier**, the **Description** and the **Finding Details**. **Mitigation / Solution** may stay blank, for cases where the fix is up to the people who know the system.
 
+## The targets
+
+**Targets** holds where the vulnerability was found: an IP, a network range, a domain, a URL, the name of an application, whatever identifies the asset for whoever will fix it. The same finding often shows up on several assets, so each target takes a row, as the References do; **Add target** opens another. If you have the list ready, from a scanner or a spreadsheet, paste it all at once into the first row, and each pasted line becomes a target. Spaces at the ends, blank lines and repeated targets are dropped on save.
+
+Targets follow the rest of the content: they can be changed while the vulnerability is a draft or ready, they go into the documents right after the data table, and the defense team sees them. To find the vulnerabilities of an asset, filter the list with `target:` (see [Filtering the list](#filtros)).
+
 ## Who works on the finding
 
 You start as the vulnerability's operator. If other people worked on the finding, add them with the **+** button next to **Operators**; to remove someone, click their name. Next to it, **Shared with** works the same way, but for people who should only follow the record, such as a Restricted reader who needs to see that finding.

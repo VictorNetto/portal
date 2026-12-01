@@ -37,7 +37,7 @@ While editing, the *Vulnerabilities* part has three actions. **Add vulnerability
 
 Not everything in the portal has to go into the document. Next to each section's title is the **In document** option, which says whether it goes into the generated files: **Export** (PDF, Word and Excel), the batch export and the sent report. An unticked section stays in the portal but is left out of the documents; in Excel, its cell is left empty.
 
-The option exists on Report Data, the Executive Summary, the Introduction and each additional section, and also, on vulnerabilities, on the Description, the Finding Details, the Mitigation / Solution and the References. The choice is saved at once, without reserving or saving the report, and can be changed at any time, also after sending, by anyone who can change the record. Internal notes never go into any document.
+The option exists on Report Data, the Executive Summary, the Introduction and each additional section, and also, on vulnerabilities, on the Targets, the Description, the Finding Details, the Mitigation / Solution and the References. The choice is saved at once, without reserving or saving the report, and can be changed at any time, also after sending, by anyone who can change the record. Internal notes never go into any document.
 
 <!-- page: rel-envio -->
 # Sending, progress and deletion

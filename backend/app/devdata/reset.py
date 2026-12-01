@@ -9,7 +9,9 @@ Team accounts use their username as password. Refuses to run outside development
 
 import io
 import random
+import re
 import sys
+import unicodedata
 import uuid
 from datetime import datetime, timedelta
 from string import Template
@@ -122,6 +124,17 @@ class Builder:
                               size_bytes=len(data), is_image=image, uploaded_by=actor.id, created_at=at))
         return att_id
 
+    def targets(self, app) -> list[str]:
+        """Where a finding was seen: the app's address, sometimes a host or two behind it."""
+        slug = re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", app).encode("ascii", "ignore")
+                      .decode().lower()).strip("-")
+        out = [f"https://{slug}.exemplo.com.br"]
+        for _ in range(self.rng.choice((0, 0, 1, 2))):
+            out.append(f"10.{self.rng.randint(10, 40)}.{self.rng.randint(0, 255)}.{self.rng.randint(2, 254)}")
+        if self.rng.random() < 0.2:
+            out.append(f"api.{slug}.exemplo.com.br:8443")
+        return out
+
     def vuln(self, app, client, environment, status, created, sent, report=None, operators=(), final=None):
         """`sent` is when it left the Red Team; `final` the upper bound of its later dates."""
         topic, cwe = c.TOPICS[self.topic % len(c.TOPICS)]
@@ -133,7 +146,8 @@ class Builder:
         v = Vulnerability(
             id=vid, report_id=report, status=status, identifier=f"{topic} em {app}", cwe=cwe,
             description=fill(c.DESCRIPTION, **values), finding_detail=fill(c.DETAIL, **values),
-            mitigation=fill(c.MITIGATION, **values), references=c.REFERENCES, cvss_score=score,
+            mitigation=fill(c.MITIGATION, **values), references=c.REFERENCES, targets=self.targets(app),
+            cvss_score=score,
             cvss_vector=vector, source="Red Team", internal_notes=self.rng.choice(c.NOTES),
             created_by=actor.id, created_at=created, updated_at=created,
         )

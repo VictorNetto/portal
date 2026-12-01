@@ -35,7 +35,7 @@ As listas mostram, para cada vulnerabilidade, o identificador, a situação, o C
 
 ## A página de uma vulnerabilidade
 
-No topo da página ficam o título, a situação e o **ID interno**, como `VULN-0042`, que identifica a vulnerabilidade em qualquer conversa com o Red Team. Logo abaixo, a **linha do tempo** mostra quando ela foi recebida e cada etapa seguinte, com o ID do RVS ou a justificativa do risco assumido. Depois vêm as informações gerais (CWE, CVSS, vetor CVSS e o relatório de origem), a **Descrição**, os **Detalhes do achado** e a **Mitigação / Solução**, com as imagens de evidência no próprio texto, e por fim as **Referências** e os **Anexos**, que você salva com **Baixar**.
+No topo da página ficam o título, a situação e o **ID interno**, como `VULN-0042`, que identifica a vulnerabilidade em qualquer conversa com o Red Team. Logo abaixo, a **linha do tempo** mostra quando ela foi recebida e cada etapa seguinte, com o ID do RVS ou a justificativa do risco assumido. Depois vêm as informações gerais (CWE, CVSS, vetor CVSS e o relatório de origem), os **Alvos**, isto é, os ativos onde ela foi encontrada (IPs, domínios, URLs), a **Descrição**, os **Detalhes do achado** e a **Mitigação / Solução**, com as imagens de evidência no próprio texto, e por fim as **Referências** e os **Anexos**, que você salva com **Baixar**.
 
 Os botões de ação ficam no canto superior direito e mudam conforme a etapa. O caminho no topo, como *Novas › título*, volta para a seção de onde você abriu a vulnerabilidade.
 

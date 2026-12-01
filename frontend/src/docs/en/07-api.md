@@ -160,7 +160,7 @@ An invalid status, date or cursor gets `422`, and a report in `report` that does
 
 ## Reading a vulnerability
 
-`GET /api/v1/vulnerabilities/{ref}` returns the full vulnerability. Besides the summary fields, it carries the Markdown texts (`description`, `finding_detail` and `mitigation`), the `references`, the `cvss_vector`, the `operators` by username, the `metadata` sent by the tool that created it and the date it entered each status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` and `risk_accepted_at`. If the defense team accepted the risk, the reason comes in `risk_reason`. A vulnerability that doesn't exist gets `404`.
+`GET /api/v1/vulnerabilities/{ref}` returns the full vulnerability. Besides the summary fields, it carries the Markdown texts (`description`, `finding_detail` and `mitigation`), the `references`, the `targets`, the `cvss_vector`, the `operators` by username, the `metadata` sent by the tool that created it and the date it entered each status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` and `risk_accepted_at`. If the defense team accepted the risk, the reason comes in `risk_reason`. A vulnerability that doesn't exist gets `404`.
 
 ```
 curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTAL_KEY"
@@ -185,6 +185,7 @@ curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTA
   "finding_detail": "Found in bi. To reproduce: request to /bi/v2/resource/…",
   "mitigation": "Sanitise on input and escape on output.",
   "references": [],
+  "targets": ["10.0.0.5", "app.exemplo.com.br"],
   "cvss_vector": "AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:N",
   "operators": ["benjamin", "michelle"],
   "metadata": {},
@@ -252,6 +253,7 @@ The body is a JSON object of up to 1 MB, with the same fields as the portal's fo
 | `cvss_score` | The score, from 0 to 10 |
 | `cvss_vector` | The vector, up to 200 characters |
 | `references` | Up to 50 URLs, each starting with `http://` or `https://` |
+| `targets` | Up to 1000 targets (IP, range, domain, URL…), free one-line text up to 500 characters each; repeats are dropped |
 | `source` | The originating tool, such as `nuclei` or `burp`; it is what the `source:` filter searches |
 | `internal_notes` | The internal notes, in Markdown |
 | `operators` | Up to 20 usernames of active users with the Administrator, Editor (all) or Restricted editor role |
