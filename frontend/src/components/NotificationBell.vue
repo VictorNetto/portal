@@ -47,7 +47,7 @@ async function toggle() {
 // itself is opened in the details panel). A done one, or one about a single action of its
 // own (a failed send, a correction to sent), opens the record.
 const me = computed(() => auth.user?.username || '')
-const hub = (q, open) => ({ path: '/hub', query: { entity: 'vulns', q, ...(open ? { open } : {}) } })
+const hub = (q, open) => ({ path: '/hub', query: { entity: 'vulnerabilities', q, ...(open ? { open } : {}) } })
 const RED_WORK = {                                   // the status the work waits in
   'vuln.retest_requested': 'retesting', 'vuln.to_complete': 'draft', 'vuln.to_send': 'ready',
 }

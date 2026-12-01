@@ -58,14 +58,12 @@ const page = ref(1)
 // Single-line filter/find (the FilterBar). "/" focuses it and opens the menu.
 // Filter text is isolated per entity tab: switching tabs shows that tab's own
 // filter, and switching back restores it.
-// ?q= seeds the opening tab's filter once (e.g. a vuln's batch links to batch:BATCH-0001).
-const queries = ref({ vulns: '', reports: '', [entity.value]: typeof route.query.q === 'string' ? route.query.q : '' })
+// ?q= sets the tab's filter (e.g. a vuln's batch links to batch:BATCH-0001; see takeFromRoute).
+const queries = ref({ vulns: '', reports: '' })
 const query = computed({
   get: () => queries.value[entity.value],
   set: (v) => { queries.value[entity.value] = v },
 })
-// A later link to the Hub while it is open (a notification) sets the filter again.
-watch(() => route.query.q, (q) => { if (typeof q === 'string') queries.value[entity.value] = q })
 const filterBar = ref(null)
 watch(query, () => { page.value = 1 })
 // Each tab starts clean: first page, nothing selected or previewed.
@@ -152,26 +150,38 @@ async function load() {
     const [v, r] = await Promise.all([listVulns(), listReports()])
     vulns.value = v
     reports.value = r
-    openFromRoute()
+    openPending()
   }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
   finally { loading.value = false }
 }
 
 // ?open=<id> (from a notification): that vulnerability in the details panel, on the page of
-// the list that shows it. The parameter is then dropped, so a reload does not reopen it.
-function openFromRoute() {
-  const id = route.query.open
-  if (typeof id !== 'string' || entity.value !== 'vulns') return
+// the list that shows it, as soon as the list is loaded.
+let pendingOpen = null
+function openPending() {
+  if (!pendingOpen || !vulns.value.length || entity.value !== 'vulns') return
+  const id = pendingOpen
+  pendingOpen = null
   const v = vulns.value.find((x) => x.id === id)
-  if (v) {
-    const at = filteredVulns.value.findIndex((x) => x.id === id)
-    nextTick(() => { if (at >= 0) page.value = Math.floor(at / pageSize.value) + 1; openPreview(v) })
-  }
-  const { open: _, ...rest } = route.query
-  router.replace({ query: rest })
+  if (!v) return
+  const at = filteredVulns.value.findIndex((x) => x.id === id)
+  nextTick(() => { if (at >= 0) page.value = Math.floor(at / pageSize.value) + 1; openPreview(v) })
 }
-watch(() => route.query.open, (id) => { if (id && vulns.value.length) openFromRoute() })
+
+// ?q= and ?open= are instructions, not state: they are taken into the filter and the panel,
+// then dropped from the URL. So the URL never shows a filter the box no longer has, and the
+// next link with the same ?q= (the same notification clicked again) applies it again.
+function takeFromRoute() {
+  const { q, open, ...rest } = route.query
+  if (typeof q !== 'string' && typeof open !== 'string') return
+  if (typeof q === 'string') queries.value[entity.value] = q
+  if (typeof open === 'string') pendingOpen = open
+  router.replace({ query: rest })
+  openPending()
+}
+takeFromRoute()
+watch(() => [route.query.q, route.query.open], takeFromRoute)
 
 const total = computed(() => activeRows.value.length)
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))

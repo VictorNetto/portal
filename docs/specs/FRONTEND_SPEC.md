@@ -80,9 +80,11 @@ The top header is persistent on all authenticated routes.
 - system brand;
 - language selector;
 - notification bell, with the unread count (SPEC §20); hidden for dashboard accounts. A pending
-  notice opens its work list, filtered (`/hub?entity=vulns&q=…&open=<id>`, or a defense section
-  with `?q=`); the Hub and the defense sections take `?q=` also while open, and the Hub's
-  `?open=<id>` opens that vulnerability in the details panel (then dropped from the URL);
+  notice opens its work list, filtered (`/hub?entity=vulnerabilities&q=…&open=<id>`, or a
+  defense section with `?q=`). `?q=` and `?open=` are instructions, not state: the Hub and the
+  defense sections take them (also while already open) into the filter box and the details
+  panel, then drop them from the URL, so the URL never shows a filter the box no longer has and
+  the same link applies again next time;
 - current user menu.
 
 **Brand text:**

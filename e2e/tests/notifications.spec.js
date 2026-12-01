@@ -22,11 +22,21 @@ test('a retest to do: the bell counts it, opens the retests waiting, and marks i
   const item = page.locator('.bellWrap .item').first()
   await expect(item).toContainText(`Reteste ${v.internal_id}: a correção está pronta`)
   await item.click()
-  await expect(page).toHaveURL(/\/hub\?/)
-  await expect(page.locator('.filterbar input')).toHaveValue(`status:retesting operator:${colleague.username}`)
+  const filter = page.locator('.filterbar input')
+  const wanted = `status:retesting operator:${colleague.username}`
+  await expect(filter).toHaveValue(wanted)
+  await expect(page).toHaveURL(/\/hub\?entity=vulnerabilities$/)                // the filter is in the box, not the URL
   await expect(page.locator('.details .detailsId')).toHaveText(v.identifier)       // the vuln itself, opened
   await expect(page.locator('.vtable tbody tr.preview')).toHaveCount(1)
   await expect(badge).toHaveCount(0)
+
+  // Cleared by hand, then the same notice again: it fills the filter again.
+  await page.locator('.filterbar .adorn.clear').click()
+  await expect(filter).toHaveValue('')
+  await page.click('.bell')
+  await page.locator('.bellWrap .item').first().click()
+  await expect(filter).toHaveValue(wanted)
+  await expect(page).toHaveURL(/\/hub\?entity=vulnerabilities$/)
 
   await api(`/vulnerabilities/${v.id}/transition`, { token: authorTok, body: { to: 'fixed' } })   // someone retests
   await page.click('.bell')
@@ -65,8 +75,8 @@ test("the defense team's to-do opens its queue, filtered by the report", async (
   await page.click('button')
   await page.click('.bell')
   await page.locator('.bellWrap .item', { hasText: rep.name }).click()
-  await expect(page).toHaveURL(/\/defense\/new\?/)
   await expect(page.locator('.filterbar input')).toHaveValue(`report:${sent.internal_id}`)
+  await expect(page).toHaveURL(/\/defense\/new$/)
   await expect(page.locator('tbody tr', { hasText: a.identifier })).toHaveCount(1)
   await expect(page.locator('tbody tr', { hasText: b.identifier })).toHaveCount(1)
   await expect(page.locator('tbody tr', { hasText: other.identifier })).toHaveCount(0)
