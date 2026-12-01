@@ -1,6 +1,14 @@
 """Linking existing vulnerabilities to a draft report and unlinking them; mitigation optional."""
 
-from conftest import fixing_vuln, make_user, new_report, new_vuln, report_vuln, saved_vuln
+from conftest import (
+    fixing_vuln,
+    make_user,
+    new_report,
+    new_vuln,
+    report_vuln,
+    saved_vuln,
+    send_report,
+)
 
 
 def test_a_vuln_can_be_completed_without_mitigation(writer):
@@ -28,7 +36,7 @@ def test_linking_needs_the_report_lock_and_a_draft_report(writer, writer2):
     assert writer2.post(f"/reports/{rep['id']}/vulnerabilities/link", {"ids": [v["id"]]}).status_code == 409
     sent = new_report(writer)
     report_vuln(writer, sent["id"])
-    assert writer.post(f"/reports/{sent['id']}/send").status_code == 200
+    assert send_report(writer, sent['id']).status_code == 200
     assert writer.post(f"/reports/{sent['id']}/vulnerabilities/link", {"ids": [v["id"]]}).status_code == 409
 
 

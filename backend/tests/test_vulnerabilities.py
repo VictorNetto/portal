@@ -3,7 +3,16 @@
 from concurrent.futures import ThreadPoolExecutor
 
 import httpx
-from conftest import BASE_URL, defense_client, fixing_vuln, new_vuln, record_rvs, saved_vuln, tag
+from conftest import (
+    BASE_URL,
+    defense_client,
+    fixing_vuln,
+    new_vuln,
+    record_rvs,
+    saved_vuln,
+    send_vuln,
+    tag,
+)
 
 
 def test_send_requires_the_mandatory_fields(writer):
@@ -29,7 +38,7 @@ def test_send_assigns_an_internal_id_and_timestamp(writer):
 
 def test_send_then_rvs_starts_the_fix(writer):
     v = saved_vuln(writer)
-    d = writer.post(f"/vulnerabilities/{v['id']}/send").json()
+    d = send_vuln(v['id']).json()
     assert d["status"] == "sent" and d["sent_at"]
     rvs = f"RVS-pytest-{tag()}"
     assert record_rvs(v["id"], rvs).status_code == 200
@@ -39,7 +48,7 @@ def test_send_then_rvs_starts_the_fix(writer):
 
 def test_the_red_team_no_longer_records_rvs_ids(writer):
     v = saved_vuln(writer)
-    writer.post(f"/vulnerabilities/{v['id']}/send")
+    send_vuln(v['id'])
     assert writer.post(f"/vulnerabilities/{v['id']}/rvs", {"rvs_id": "RVS-x"}).status_code in (404, 405)
     assert writer.get("/rvs-queue").status_code == 404
 
@@ -49,7 +58,7 @@ def test_rvs_id_can_be_set_only_once_and_only_when_sent_vuln(writer):
     team = defense_client()
     path = f"/defense/vulnerabilities/{v['id']}/rvs"
     assert team.post(path, {"rvs_id": "x"}).status_code == 404                 # not sent: not the team's yet
-    writer.post(f"/vulnerabilities/{v['id']}/send")
+    send_vuln(v['id'])
     team.post(f"/defense/vulnerabilities/{v['id']}/accept")
     assert team.post(path, {"rvs_id": "  "}).status_code == 422
     assert team.post(path, {"rvs_id": f"RVS-A-{tag()}"}).status_code == 200
@@ -58,7 +67,7 @@ def test_rvs_id_can_be_set_only_once_and_only_when_sent_vuln(writer):
 
 def test_cannot_skip_steps(writer):
     d = new_vuln(writer)
-    assert writer.post(f"/vulnerabilities/{d['id']}/send").status_code == 409  # draft
+    assert send_vuln(d['id']).status_code == 409  # draft
     s = saved_vuln(writer)
     assert writer.post(f"/vulnerabilities/{s['id']}/complete").status_code == 409      # already sent
 
@@ -115,7 +124,7 @@ def test_fields_lock_as_the_vuln_progresses(writer):
     ok = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "description": "edited"})
     assert ok.status_code == 200                                                  # ready: everything editable
     v = ok.json()
-    d = writer.post(f"/vulnerabilities/{v['id']}/send").json()
+    d = send_vuln(v['id']).json()
     locked = writer.patch(f"/vulnerabilities/{v['id']}", {"version": d["version"], "description": "nope"})
     assert locked.status_code == 422 and "description" in locked.json()["detail"]
     notes = writer.patch(f"/vulnerabilities/{v['id']}", {"version": d["version"], "internal_notes": "still allowed"})
@@ -198,6 +207,6 @@ def test_creation_date_cannot_be_in_the_future_or_changed_once_sent(writer):
     r = writer.post("/vulnerabilities", {"identifier": f"pytest-{tag()}", "created_at": "2099-01-01T00:00:00Z"})
     assert r.status_code == 422
     v = saved_vuln(writer)
-    v = writer.post(f"/vulnerabilities/{v['id']}/send").json()
+    v = send_vuln(v['id']).json()
     r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "created_at": "2025-01-01T00:00:00Z"})
     assert r.status_code == 422 and "created_at" in r.json()["detail"]

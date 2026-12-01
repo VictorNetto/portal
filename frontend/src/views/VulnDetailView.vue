@@ -25,7 +25,7 @@ import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import OperatorPicker from '../components/OperatorPicker.vue'
 import ExportMenu from '../components/ExportMenu.vue'
 import MarkdownView from '../components/MarkdownView.vue'
-import { canCreate, canWriteRecord, canDeleteRecord } from '../access'
+import { canCreate, canWriteRecord, canDeleteRecord, canSend } from '../access'
 import VulnTimeline from '../components/VulnTimeline.vue'
 
 const route = useRoute()
@@ -566,7 +566,7 @@ watch(() => route.fullPath, () => {
           </button>
           <button v-for="a in nextActions" :key="a.to" class="btn" :class="{ primary: a.primary }"
                   @click="doTransition(a)">{{ t(a.label) }}</button>
-          <button v-if="isReady && isWriter" class="btn" @click="doSend">{{ t('actions.send') }}</button>
+          <button v-if="isReady && isWriter && canSend(auth.user)" class="btn" @click="doSend">{{ t('actions.send') }}</button>
           <button v-if="isDraft && isWriter" class="btn" :disabled="saving" @click="doComplete">{{ t('vform.complete') }}</button>
           <button v-if="canTakeReportLock" class="btn primary" @click="takeLock">{{ t('rpt.edit') }}</button>
         <button v-if="editableFields.size" class="btn primary" :disabled="saving" @click="save">

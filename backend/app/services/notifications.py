@@ -8,17 +8,18 @@ transaction. Nobody gets a to-do for something they have just done themselves, e
 report send, which leaves the report blocked until someone retries.
 
 Who acts. On the red team, a vuln's operators (else its report's operators, else its creator),
-among the roles that can write; viewers only follow. On the defense team, every active defense
+among the roles that can write; viewers only follow. Sending is for administrators only, so
+"send it" and "retry the send" go to every active admin. On the defense team, every active defense
 account: the team shares one queue. Imports (vulns:import) notify nobody.
 
 | kind                    | the action                                        | who       | resolved when |
 |-------------------------|---------------------------------------------------|-----------|---------------|
 | vuln.to_complete        | a tool created a draft: review and complete it    | red team  | the vuln moves on |
-| vuln.to_send            | it is ready (from a tool or a correction): send it | red team  | the vuln moves on |
+| vuln.to_send            | it is ready (completed, from a tool): send it      | admins    | the vuln moves on |
 | batch.review            | a tool run left N drafts/ready vulns (one notice) | red team  | none of the batch is left draft/ready |
 | vuln.retest_requested   | the fix is ready: retest it                       | red team  | the retest passes or fails |
-| vuln.corrected          | an admin moved it back: act on it again           | whoever acts in the new status | the vuln moves on |
-| report.send_failed      | delivery failed: retry                            | red team  | the report is sent |
+| vuln.corrected          | an admin moved it back: act on it again           | whoever acts in the new status (admins for ready) | the vuln moves on |
+| report.send_failed      | delivery failed: retry                            | admins    | the report is sent |
 | defense.new_vulns       | new vulns arrived: accept them or accept the risk | defense   | all of them decided |
 | vuln.risk_undone        | the accepted risk was undone: decide again        | defense   | the vuln moves on |
 | vuln.retest_failed      | the retest failed: get it fixed again             | defense   | the vuln moves on |
@@ -71,6 +72,11 @@ def _report_team(session: Session, report: Report) -> set[User]:
     if creator:
         people.add(creator)
     return {u for u in people if u.role in _WRITERS}
+
+
+def _senders(session: Session) -> set[User]:
+    """Who sends (only administrators): asked to send what is ready, or to retry a failed send."""
+    return set(session.scalars(select(User).where(User.role == UserRole.admin, User.is_active.is_(True))))
 
 
 def _defense_team(session: Session) -> set[User]:
@@ -137,6 +143,9 @@ def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor
     if to == "retesting":
         _add(session, _red_team(session, vuln), "vuln.retest_requested", "vulnerability", vuln.id,
              _vuln_params(vuln, actor), skip=skip)
+    elif (frm, to) == ("draft", "ready") and not vuln.report_id:
+        _add(session, _senders(session), "vuln.to_send", "vulnerability", vuln.id,
+             _vuln_params(vuln, actor), skip=skip)
     elif (frm, to) == ("retesting", "fixing"):
         _add(session, _defense_team(session), "vuln.retest_failed", "vulnerability", vuln.id,
              _defense_params(vuln), skip=skip)
@@ -159,7 +168,10 @@ def vuln_corrected(session: Session, vuln: Vulnerability, frm: str, to: str, rea
     _settle_groups(session, vuln)
     params = {"from": frm, "to": to, "reason": reason}
     skip = actor.id if isinstance(actor, User) else None
-    if to in _RED_TEAM_ACTS:
+    if to == "ready":      # what is left is sending it, which administrators do
+        _add(session, _senders(session), "vuln.corrected", "vulnerability", vuln.id,
+             _vuln_params(vuln, actor, **params), skip=skip)
+    elif to in _RED_TEAM_ACTS:
         _add(session, _red_team(session, vuln), "vuln.corrected", "vulnerability", vuln.id,
              _vuln_params(vuln, actor, **params), skip=skip)
     elif to in _DEFENSE_ACTS:
@@ -186,8 +198,10 @@ def vuln_created_by_tool(session: Session, vuln: Vulnerability, key: ApiKey) -> 
                 _add(session, [u], "batch.review", "batch", batch.id,
                      {"batch": batch.internal_id, "count": 1, "actor": _actor_name(key)})
         return
-    kind = "vuln.to_send" if vuln.status == VulnStatus.ready else "vuln.to_complete"
-    _add(session, people, kind, "vulnerability", vuln.id, _vuln_params(vuln, key))
+    if vuln.status == VulnStatus.ready:
+        _add(session, _senders(session), "vuln.to_send", "vulnerability", vuln.id, _vuln_params(vuln, key))
+    else:
+        _add(session, people, "vuln.to_complete", "vulnerability", vuln.id, _vuln_params(vuln, key))
 
 
 def report_sent(session: Session, report: Report, vulns: list[Vulnerability], actor) -> None:
@@ -202,7 +216,8 @@ def report_sent(session: Session, report: Report, vulns: list[Vulnerability], ac
 
 
 def report_send_failed(session: Session, report: Report, error: str, actor) -> None:
-    """The report stays blocked until someone retries: everyone on it is told, the sender too."""
+    """The report stays blocked until someone retries: the administrators are told (only they
+    send), the sender too."""
     resolve(session, "report", report.id, ("report.send_failed",))
-    _add(session, _report_team(session, report), "report.send_failed", "report", report.id,
+    _add(session, _senders(session), "report.send_failed", "report", report.id,
          _report_params(report, actor, error=error[:200]))

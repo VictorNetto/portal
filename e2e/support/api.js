@@ -78,7 +78,7 @@ export async function recordRvs(vulnId, rvsId = `RVS-e2e-${tag()}`) {
 
 export async function fixingVuln(token, fields = {}) {
   const v = await savedVuln(token, fields)
-  await api(`/vulnerabilities/${v.id}/send`, { token, method: 'POST' })
+  await api(`/vulnerabilities/${v.id}/send`, { token: await adminToken(), method: 'POST' })   // only admins send
   await recordRvs(v.id)
   return (await api(`/vulnerabilities/${v.id}`, { token })).data
 }

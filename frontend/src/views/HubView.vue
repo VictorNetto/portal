@@ -2,14 +2,14 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import {
-  listVulns, deleteVuln, sendVuln, listReports, deleteReport, downloadAuthed, ApiError,
+  listVulns, deleteVuln, sendVuln, listReports, deleteReport, sendReport, downloadAuthed, ApiError,
 } from '../api'
 import { useAuthStore } from '../stores/auth'
 import { t } from '../i18n'
 import { userName } from '../people'
 import { REPORT_STEPS, reportPillClass, reportProgress, reportStatusLabel, reportTimeline } from '../reportState'
 import { confirmDialog } from '../dialog'
-import { canCreate, canWriteRecord, canDeleteRecord } from '../access'
+import { canCreate, canWriteRecord, canDeleteRecord, canSend } from '../access'
 import AppShell from '../components/AppShell.vue'
 import FilterBar from '../components/FilterBar.vue'
 import VulnTimeline from '../components/VulnTimeline.vue'
@@ -279,8 +279,19 @@ async function exportRow(id, format) {
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
 }
 
-// "Enviar" applies to vulnerabilities that are ready; the rest are skipped, not failed.
-const canSendRow = (v) => mayChange(v) && v.status === 'ready'
+// "Enviar" (administrators only) applies to vulnerabilities that are ready; the rest are
+// skipped, not failed. Inside a report they go with the report.
+const mayDispatch = computed(() => canSend(auth.user))
+const canSendRow = (v) => mayDispatch.value && v.status === 'ready' && !v.report
+// A draft report with vulnerabilities, unless someone else is editing it (the server says so too).
+const canSendReportRow = (r) => mayDispatch.value && r.status === 'draft' && r.vuln_count > 0 && !(r.lock && !r.lock.mine)
+async function sendReportRow(r) {
+  menuFor.value = null
+  if (!(await confirmDialog(t('rpt.confirmSend')))) return
+  error.value = ''; notice.value = ''
+  try { await sendReport(r.id); notice.value = t('rpt.sentOk'); await load() }
+  catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.send'); await load() }
+}
 
 async function sendRow(v) {
   menuFor.value = null
@@ -390,7 +401,7 @@ onMounted(load)
           <div v-if="batchOpen" class="rowMenuInline" :style="batchPos">
             <button @click="exportSelected('pdf')">{{ t('hub.exportPdfZip') }}</button>
             <button v-if="isVulns" @click="exportSelected('xlsx')">{{ t('rpt.exportXlsx') }}</button>
-            <button v-if="isVulns && isWriter" @click="sendSelected">{{ t('actions.send') }}</button>
+            <button v-if="isVulns && mayDispatch" @click="sendSelected">{{ t('actions.send') }}</button>
             <button v-if="isWriter" class="danger" @click="deleteSelected">{{ t('rowActions.delete') }}</button>
           </div>
         </div>
@@ -502,6 +513,7 @@ onMounted(load)
                     <button @click="openPreview(r); menuFor = null">{{ t('rowActions.view') }}</button>
                     <button @click="goReport(r.id)">{{ t('rowActions.open') }}</button>
                     <button @click="exportRow(r.id, 'pdf')">{{ t('rowActions.export') }}</button>
+                    <button v-if="canSendReportRow(r)" @click="sendReportRow(r)">{{ t('actions.send') }}</button>
                     <button v-if="mayDelete(r) && r.status === 'draft'" class="danger" @click="removeRow(r.id)">{{ t('rowActions.delete') }}</button>
                   </div>
                 </div>

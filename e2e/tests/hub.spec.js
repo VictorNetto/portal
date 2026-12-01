@@ -104,7 +104,7 @@ test.describe('operations hub', () => {
     const s2 = await mk(savedVuln, admin, { identifier: `e2e-b-${unique}-2` })
     const d1 = await mk(newVuln, admin, { identifier: `e2e-b-${unique}-3` })
     const trash = [await mk(newVuln, admin, { identifier: `e2e-t-${unique}-1` }), await mk(newVuln, admin, { identifier: `e2e-t-${unique}-2` })]
-    await loginUI(page, writer.username, writer.password)
+    await loginUI(page, 'admin', 'admin')                                        // only admins send
     autoDialogs(page)
 
     // batch export -> a ZIP with one PDF per selected vulnerability

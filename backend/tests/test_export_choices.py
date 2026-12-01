@@ -6,7 +6,7 @@ in any status, without the report lock and without a new version."""
 import io
 
 import openpyxl
-from conftest import fixing_vuln, new_report, new_vuln, report_vuln
+from conftest import fixing_vuln, new_report, new_vuln, report_vuln, send_report
 from docx import Document
 from pypdf import PdfReader
 
@@ -75,7 +75,7 @@ def test_report_sections_can_be_left_out(writer, writer2):
 
     # A free-form section put back in, after the report is sent.
     sid = out["sections"][1]["id"]
-    assert writer.post(f"/reports/{rid}/send").status_code == 200
+    assert send_report(writer, rid).status_code == 200
     r = writer.put(f"/reports/{rid}/export-sections", {"sections": {sid: True}})
     assert r.status_code == 200 and r.json()["sections"][sid] is True
     assert r.json()["export_hidden"] == ["executive_summary", "report_data"]       # untouched

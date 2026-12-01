@@ -4,7 +4,7 @@ the references, but free text."""
 import io
 
 import openpyxl
-from conftest import defense_client, new_vuln, saved_vuln, tag
+from conftest import defense_client, new_vuln, saved_vuln, send_vuln, tag
 from test_export_choices import docx_text, pdf_text
 from test_integration import _api_vuln, call, make_key
 
@@ -32,7 +32,7 @@ def test_targets_have_limits(writer):
 
 def test_targets_follow_the_content_rules_once_sent(writer):
     v = saved_vuln(writer, targets=["10.1.1.1"])
-    assert writer.post(f"/vulnerabilities/{v['id']}/send").status_code == 200
+    assert send_vuln(v['id']).status_code == 200
     v = writer.get(f"/vulnerabilities/{v['id']}").json()
     r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "targets": ["10.9.9.9"]})
     assert r.status_code in (403, 409, 422), r.text

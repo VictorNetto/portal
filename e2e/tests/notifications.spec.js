@@ -64,9 +64,10 @@ test("the defense team's to-do opens its queue, filtered by the report", async (
   const rep = await newReport(tok)
   const a = await reportVuln(tok, rep.id, { finding_detail: 'f' })
   const b = await reportVuln(tok, rep.id, { finding_detail: 'f' })
-  await api(`/reports/${rep.id}/send`, { token: tok, method: 'POST' })
+  await api(`/reports/${rep.id}/lock`, { token: tok, method: 'DELETE' })        // the author stops editing
+  await api(`/reports/${rep.id}/send`, { token: admin, method: 'POST' })          // only admins send
   const other = await savedVuln(tok)                                    // new too, but not of this report
-  await api(`/vulnerabilities/${other.id}/send`, { token: tok, method: 'POST' })
+  await api(`/vulnerabilities/${other.id}/send`, { token: admin, method: 'POST' })
   const sent = (await api(`/reports/${rep.id}`, { token: tok })).data
 
   await page.goto('/login')

@@ -70,7 +70,9 @@ function work(n) {
   }
   if (n.kind === 'batch.review') return hub(`batch:${p.batch} status:draft,ready`)
   const status = RED_WORK[n.kind] || (n.kind === 'vuln.corrected' ? p.to : null)
-  if (status && n.entity_type === 'vulnerability') return hub(`status:${status} operator:${me.value}`, n.entity_id)
+  // Sending is the administrators' (anyone's ready vuln), the rest is the operators' own work.
+  const whose = status === 'ready' ? '' : ` operator:${me.value}`
+  if (status && n.entity_type === 'vulnerability') return hub(`status:${status}${whose}`, n.entity_id)
   return null
 }
 const target = (n) => (!n.resolved_at && work(n)) || record(n)

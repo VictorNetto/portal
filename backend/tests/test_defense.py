@@ -9,6 +9,8 @@ from tests.conftest import (
     png_bytes,
     report_vuln,
     saved_vuln,
+    send_report,
+    send_vuln,
     tag,
     upload,
 )
@@ -22,7 +24,7 @@ def defense(admin):
 
 def sent_vuln(c, **fields) -> dict:
     v = saved_vuln(c, **fields)
-    r = c.post(f"/vulnerabilities/{v['id']}/send")
+    r = send_vuln(v['id'])
     assert r.status_code == 200, r.text
     return r.json()
 
@@ -101,7 +103,7 @@ def test_attachments_of_a_sent_vuln(writer, defense):
     v = saved_vuln(writer)
     att = upload(writer, f"/vulnerabilities/{v['id']}/attachments", "e.png", png_bytes()).json()
     assert defense.get(f"/defense/attachments/{att['id']}/content").status_code == 404  # not sent yet
-    writer.post(f"/vulnerabilities/{v['id']}/send")
+    send_vuln(v['id'])
     listed = defense.get(f"/defense/vulnerabilities/{v['id']}/attachments").json()
     assert [a["id"] for a in listed] == [att["id"]]
     r = defense.get(f"/defense/attachments/{att['id']}/content")
@@ -165,7 +167,7 @@ def test_correction_undoes_the_risk_decision(admin, writer, defense):
 
 def test_a_report_with_fixed_and_risk_accepted_vulns_is_closed(writer, defense):
     rid, a, b, _ = build_report(writer)
-    assert writer.post(f"/reports/{rid}/send").status_code == 200
+    assert send_report(writer, rid).status_code == 200
     defense.post(f"/defense/vulnerabilities/{a['id']}/risk-accept", {"reason": "Ambiente descontinuado"})
     defense.post(f"/defense/vulnerabilities/{b['id']}/accept")
     defense.post(f"/defense/vulnerabilities/{b['id']}/rvs", {"rvs_id": f"RVS-{tag()}"})

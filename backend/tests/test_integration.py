@@ -10,6 +10,7 @@ from conftest import (
     png_bytes,
     report_vuln,
     saved_vuln,
+    send_vuln,
     tag,
     upload,
 )
@@ -34,7 +35,7 @@ def full(admin):
 
 def sent_vuln(c):
     v = saved_vuln(c)
-    assert c.post(f"/vulnerabilities/{v['id']}/send").status_code == 200
+    assert send_vuln(v['id']).status_code == 200
     return v
 
 

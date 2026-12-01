@@ -1,7 +1,16 @@
 """Report dispatch (two phases, D2) and the dispatcher."""
 
 import pytest
-from conftest import new_report, png_bytes, record_rvs, report_vuln, tag, upload
+from conftest import (
+    admin_client,
+    new_report,
+    png_bytes,
+    record_rvs,
+    report_vuln,
+    send_report,
+    tag,
+    upload,
+)
 from sqlalchemy import select
 
 from app import dispatcher
@@ -24,33 +33,31 @@ def build_report(c, *, blank_identifier=False):
     return rid, low, high, extra
 
 
-def test_a_report_being_edited_is_sent_only_by_its_editor(writer, writer2):
+def test_only_an_administrator_sends_and_not_while_someone_edits(writer):
     rid, *_ = build_report(writer)                                  # writer holds the lock
-    r = writer2.post(f"/reports/{rid}/send")
+    r = writer.post(f"/reports/{rid}/send")
+    assert r.status_code == 403 and "administrator" in r.json()["detail"]
+    r = admin_client().post(f"/reports/{rid}/send")                 # writer is still editing
     assert r.status_code == 409 and "editing" in r.json()["detail"]
-    assert writer.post(f"/reports/{rid}/send").status_code == 200     # the editor may
-
-
-def test_a_saved_report_is_sent_without_being_edited(writer, writer2):
-    rid, *_ = build_report(writer)
     assert writer.delete(f"/reports/{rid}/lock").status_code == 204  # saved, editing stopped
-    r = writer2.post(f"/reports/{rid}/send")                          # anyone who may write it
+    r = admin_client().post(f"/reports/{rid}/send")                 # without taking the lock
     assert r.status_code == 200, r.text
     assert r.json()["status"] == "sent" and r.json()["lock"] is None
 
 
 def test_every_vuln_needs_an_identifier(writer):
     rid, *_rest, extra = build_report(writer, blank_identifier=True)
-    r = writer.post(f"/reports/{rid}/send")
+    r = send_report(writer, rid)
     assert r.status_code == 422 and "identifier" in r.json()["detail"]
     assert writer.get(f"/reports/{rid}").json()["status"] == "draft"          # nothing changed
+    writer.post(f"/reports/{rid}/lock")
     writer.patch(f"/vulnerabilities/{extra['id']}", {"version": extra["version"], "identifier": f"pytest-{tag()}"})
-    assert writer.post(f"/reports/{rid}/send").status_code == 200
+    assert send_report(writer, rid).status_code == 200
 
 
 def test_dispatch_releases_the_vulns_in_severity_order(writer, reader):
     rid, low, high, _ = build_report(writer)
-    r = writer.post(f"/reports/{rid}/send")
+    r = send_report(writer, rid)
     assert r.status_code == 200
     rep = r.json()
     assert rep["internal_id"].startswith("OP-")                                # numbered on send
@@ -72,7 +79,7 @@ def test_dispatch_releases_the_vulns_in_severity_order(writer, reader):
 
 def test_report_progress_counts_its_fixed_vulnerabilities(writer):
     rid, low, high, _ = build_report(writer)
-    rep = writer.post(f"/reports/{rid}/send").json()
+    rep = send_report(writer, rid).json()
     assert (rep["vuln_count"], rep["fixed_count"]) == (2, 0)
     for v in (low, high):
         record_rvs(v["id"])
@@ -86,8 +93,8 @@ def test_report_progress_counts_its_fixed_vulnerabilities(writer):
 
 def test_a_sent_report_is_immutable_except_internal_notes(writer, writer2):
     rid, *_ = build_report(writer)
-    writer.post(f"/reports/{rid}/send")
-    assert writer.post(f"/reports/{rid}/send").status_code == 409          # not twice
+    send_report(writer, rid)
+    assert send_report(writer, rid).status_code == 409          # not twice
     assert writer.patch(f"/reports/{rid}", {"name": "renamed"}).status_code == 422
     notes = writer2.patch(f"/reports/{rid}", {"internal_notes": "ok without a lock"})   # any writer, no lock needed
     assert notes.status_code == 200 and notes.json()["internal_notes"] == "ok without a lock"
@@ -99,7 +106,7 @@ def test_a_sent_report_is_immutable_except_internal_notes(writer, writer2):
 
 def test_dispatch_is_audited_in_both_phases(admin, writer):
     rid, *_ = build_report(writer)
-    writer.post(f"/reports/{rid}/send")
+    send_report(writer, rid)
     items = admin.get("/audit-logs", params={"action": "send", "page_size": 200}).json()["items"]
     phases = {e["detail"].get("phase") for e in items if e["entity_id"] == rid}
     assert phases == {1, 2}
@@ -178,10 +185,11 @@ def test_the_package_carries_non_image_files_but_not_images(writer):
             return dispatcher.DispatchResult(ok=True, transport="capture")
 
     # Run the real dispatch in-process so the transport can be observed.
+    writer.delete(f"/reports/{rid}/lock")                          # stops editing; an admin sends
     original, dispatcher.transport = dispatcher.transport, Capture()
     try:
         with SessionLocal() as s:
-            admin = s.scalar(select(User).where(User.username == writer.user["username"]))
+            admin = s.scalar(select(User).where(User.username == "admin"))
             report_dispatch.send(s, __import__("uuid").UUID(rid), admin, None)
     finally:
         dispatcher.transport = original
@@ -213,8 +221,9 @@ def test_smtp_transport_degrades_gracefully():
 def test_a_report_that_cannot_render_stays_an_editable_draft(writer, monkeypatch):
     rep = new_report(writer, name="pytest-render-" + tag())
     report_vuln(writer, rep["id"], identifier="x")
+    writer.delete(f"/reports/{rep['id']}/lock")
     with SessionLocal() as s:
-        user = s.scalar(select(User).where(User.username == writer.user["username"]))
+        user = s.scalar(select(User).where(User.username == "admin"))
         r = s.get(Report, rep["id"])
 
         def broken(*_a, **_k):
@@ -233,8 +242,9 @@ def test_a_report_that_cannot_render_stays_an_editable_draft(writer, monkeypatch
 def test_a_frozen_report_that_cannot_render_is_unfrozen(writer, monkeypatch):
     rep = new_report(writer, name="pytest-thaw-" + tag())
     report_vuln(writer, rep["id"], identifier="x")
+    writer.delete(f"/reports/{rep['id']}/lock")
     with SessionLocal() as s:
-        user = s.scalar(select(User).where(User.username == writer.user["username"]))
+        user = s.scalar(select(User).where(User.username == "admin"))
         r = s.get(Report, rep["id"])
         r.sending, r.internal_id = True, "OP-T" + tag()
         s.commit()

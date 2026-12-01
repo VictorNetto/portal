@@ -43,8 +43,8 @@ Everyone in the portal has a **role**, set by an administrator, and the role dec
 
 | Role | Sees | Can |
 |---|---|---|
-| **Administrator** | Everything | Everything, including managing users, API keys and the sharing of templates |
-| **Editor (all)** | Everything | Create and change any vulnerability or report |
+| **Administrator** | Everything | Everything, including **sending** vulnerabilities and reports (only they send) and managing users, API keys and the sharing of templates |
+| **Editor (all)** | Everything | Create and change any vulnerability or report, up to having it ready to send |
 | **Reader (all)** | Everything | Only look |
 | **Auditor** | Everything, and the audit logs too | Only look |
 | **Restricted editor** | What they created, what they are an operator of and what was shared with them | Create vulnerabilities and reports, change what they created or operate, delete only what they created |
@@ -71,6 +71,8 @@ You don't have to dismiss a notification. When someone does what it asked for, i
 
 The Red Team's to-dos go to the vulnerability's operators, or, if it has none, to its report's operators, or to whoever created it. People who only follow a record, through *Shared with*, don't get to-dos.
 
-The most common request is to **retest**: the defense team says the fix is ready, and the to-do lasts until someone passes or fails the retest. When a tool records findings through the API, they need a **review**: a vulnerability created as a draft asks you to review and complete it, one created as ready asks you to send it, and a whole run, grouped in a batch, becomes a single to-do with the number of vulnerabilities, resolved when none of them is a draft or ready any more. When an administrator **moves a vulnerability back** to draft, ready or retesting, you get the reason and what to do again. And when **sending a report fails**, everyone on the report, the sender included, gets the to-do to try again, resolved when the send succeeds.
+The most common request is to **retest**: the defense team says the fix is ready, and the to-do lasts until someone passes or fails the retest. When a tool records findings through the API, they need a **review**: a vulnerability created as a draft asks you to review and complete it, and a whole run, grouped in a batch, becomes a single to-do with the number of vulnerabilities, resolved when none of them is a draft or ready any more. When an administrator **moves a vulnerability back** to draft or retesting, you get the reason and what to do again.
+
+Since only administrators send, the sending to-dos are theirs: each vulnerability that becomes **ready**, completed by someone or created ready by a tool, or moved back to ready, asks an administrator to send it; and when **sending a report fails**, the administrators get the to-do to try again, resolved when the send succeeds.
 
 To-dos done more than 30 days ago leave the list. A notification about a record that was deleted, or that you can no longer open, also disappears, so none leads to an empty page.

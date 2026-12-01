@@ -171,13 +171,13 @@ test.describe('reports', () => {
     void rv
   })
 
-  test('a saved report is sent without opening it for editing, unless someone else is editing it', async ({ page }) => {
+  test('an admin sends a saved report without opening it for editing, unless someone else is editing it', async ({ page }) => {
     autoDialogs(page)
     const aliceTok = await login(alice.username, alice.password)
     const r = await newReport(aliceTok, { name: `e2e-saved-${tag()}` })            // alice is editing it
     reports.push(r.id)
     await reportVuln(aliceTok, r.id, { identifier: `e2e-sv-${tag()}` })
-    await loginUI(page, bob.username, bob.password)
+    await loginUI(page, 'admin', 'admin')
     await page.goto(`/reports/${r.id}`)
     await expect(page.locator('.banner.other')).toContainText(alice.username)
     await expect(page.locator('.pageActions button:has-text("Enviar")')).toHaveCount(0)
@@ -185,8 +185,40 @@ test.describe('reports', () => {
     await api(`/reports/${r.id}/lock`, { token: aliceTok, method: 'DELETE' })      // she saved and stopped
     await page.reload()
     await expect(page.locator('.banner')).toHaveCount(0)
-    await page.click('.pageActions button:has-text("Enviar")')                     // bob never took the lock
+    await page.click('.pageActions button:has-text("Enviar")')                     // the admin never took the lock
     await expect(page.locator('.subline .pill')).toHaveText('Enviado')
+  })
+
+  test('only admins send: a writer has no Enviar on the report or in the Hub', async ({ page }) => {
+    const aliceTok = await login(alice.username, alice.password)
+    const r = await newReport(aliceTok, { name: `e2e-nosend-${tag()}` })
+    reports.push(r.id)
+    await reportVuln(aliceTok, r.id, { identifier: `e2e-ns-${tag()}` })
+    await api(`/reports/${r.id}/lock`, { token: aliceTok, method: 'DELETE' })
+    await loginUI(page, alice.username, alice.password)
+    await page.goto(`/reports/${r.id}`)
+    await expect(page.locator('.pageActions button:has-text("Editar")')).toBeVisible()
+    await expect(page.locator('.pageActions button:has-text("Enviar")')).toHaveCount(0)
+    await page.goto(`/hub?entity=reports&q=${encodeURIComponent(r.name)}`)
+    await page.locator('.rtable tbody tr', { hasText: r.name }).locator('.rowBtn').click()
+    await expect(page.locator('.rowMenuInline')).toBeVisible()
+    await expect(page.locator('.rowMenuInline button:has-text("Enviar")')).toHaveCount(0)
+  })
+
+  test("an admin sends a draft report from the Hub's Ações menu", async ({ page }) => {
+    autoDialogs(page)
+    const aliceTok = await login(alice.username, alice.password)
+    const r = await newReport(aliceTok, { name: `e2e-rowsend-${tag()}` })
+    reports.push(r.id)
+    await reportVuln(aliceTok, r.id, { identifier: `e2e-rs-${tag()}` })
+    await api(`/reports/${r.id}/lock`, { token: aliceTok, method: 'DELETE' })
+    await loginUI(page, 'admin', 'admin')
+    await page.goto(`/hub?entity=reports&q=${encodeURIComponent(r.name)}`)
+    const row = page.locator('.rtable tbody tr', { hasText: r.name })
+    await row.locator('.rowBtn').click()
+    await page.locator('.rowMenuInline button:has-text("Enviar")').click()
+    await expect(page.locator('.ok.msg')).toHaveText('Relatório enviado.')
+    await expect(row.locator('.pill')).toHaveText('Enviado')
   })
 
   test('an unfinished report warns before the user leaves', async ({ page }) => {

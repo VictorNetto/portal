@@ -394,8 +394,8 @@ Rules:
 Batch `Ações` appears only when one or more rows are selected.
 
 Current batch actions:
-- `Exportar`;
-- `Disparar`;
+- `Exportar PDF (ZIP)`, and `Exportar Excel` for vulnerabilities;
+- `Enviar` (vulnerabilities; administrators only): sends the ready ones, skipping the rest;
 - `Excluir`.
 
 Rules:
@@ -408,18 +408,19 @@ Rules:
 Each row has a vertical three-dots button in the `Ações` column.
 
 The row action menu contains:
-- `Editar`;
 - `Visualizar`;
+- `Abrir`;
 - `Exportar`;
-- `Disparar`;
+- `Enviar`, for administrators only (only they send): on a standalone vulnerability that is
+  `ready`, and on a draft report with vulnerabilities that nobody else is editing;
 - `Excluir`.
 
 Rules:
 - row actions apply only to the row that owns the clicked three-dots button;
 - `Visualizar` opens the bottom details panel for that row;
-- `Editar` opens the edit flow for that row;
-- `Exportar` exports that single item;
-- `Disparar` dispatches that single item, subject to lifecycle permissions;
+- `Abrir` opens the record's page;
+- `Exportar` exports that single item (PDF);
+- `Enviar` asks for confirmation, then sends that single item;
 - `Excluir` requires confirmation before destructive execution.
 
 ### 6.3 Row Action Menu Placement

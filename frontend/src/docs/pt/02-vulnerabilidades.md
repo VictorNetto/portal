@@ -68,7 +68,7 @@ Toda vulnerabilidade está num **status**, que diz em que ponto do caminho ela e
 
 Uma vulnerabilidade nasce como **Rascunho**. Nessa fase, ela pode ser salva quantas vezes for preciso com **Salvar rascunho**, mesmo incompleta. Quando o achado estiver descrito, **Concluir** confere os campos obrigatórios e atribui o ID interno `VULN-xxxx`, e a vulnerabilidade passa a **Pronta**.
 
-Uma vulnerabilidade **Pronta** está completa, mas ainda não saiu do Red Team. Ela continua editável, para uma revisão final. Quando tudo estiver certo, **Enviar** a entrega à área responsável.
+Uma vulnerabilidade **Pronta** está completa, mas ainda não saiu do Red Team. Ela continua editável, para uma revisão final. Quem a envia é um **administrador**: só os administradores têm o botão **Enviar**, que a entrega à área responsável, e eles recebem uma pendência no sino para cada vulnerabilidade que fica pronta. O envio também está no menu **Ações** de cada linha das Operações e nas ações em lote, para enviar várias de uma vez.
 
 Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha para edição: o que foi entregue não muda mais. Agora é a vez do time de defesa, que tem dois caminhos. O mais comum é **aceitar** a vulnerabilidade e registrar o ID de RVS aberto para corrigi-la, o que a leva para **Em correção**. O outro é **assumir o risco** de não corrigir, com uma justificativa, o que encerra o caminho com o status **Risco assumido**. A justificativa aparece na linha do tempo, e a defesa pode desfazer essa decisão depois, devolvendo a vulnerabilidade a *Enviada*.
 

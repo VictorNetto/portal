@@ -11,6 +11,8 @@ from conftest import (
     record_rvs,
     report_vuln,
     saved_vuln,
+    send_report,
+    send_vuln,
     tag,
 )
 
@@ -52,7 +54,7 @@ def tool(admin):
 
 def sent(c, **fields) -> dict:
     v = saved_vuln(c, **fields)
-    assert c.post(f"/vulnerabilities/{v['id']}/send").status_code == 200
+    assert send_vuln(v['id']).status_code == 200
     return v
 
 
@@ -102,7 +104,7 @@ def test_a_report_brings_one_to_do_that_ends_when_all_its_vulns_are_decided(writ
     rep = new_report(writer)
     a = report_vuln(writer, rep["id"], identifier=f"pytest-{tag()}")
     b = report_vuln(writer, rep["id"], identifier=f"pytest-{tag()}")
-    assert writer.post(f"/reports/{rep['id']}/send").status_code == 200
+    assert send_report(writer, rep['id']).status_code == 200
     note = about(team, rep["id"])
     assert [n["kind"] for n in note] == ["defense.new_vulns"] and note[0]["params"]["count"] == 2
     assert pending(team, a["id"]) == []                         # one notice for the report, not one per vuln
@@ -123,7 +125,7 @@ def test_undoing_an_accepted_risk_asks_the_rest_of_the_team_to_decide_again(admi
     assert pending(other, v["id"]) == []
 
 
-def test_what_a_tool_creates_must_be_reviewed_and_sent(tool, writer2):
+def test_what_a_tool_creates_must_be_reviewed_and_sent(tool, admin, writer2):
     ops = [writer2.user["username"]]
     draft = tool("POST", "/vulnerabilities", json={"identifier": f"pytest-{tag()}", "operators": ops}).json()
     note = about(writer2, draft["id"])
@@ -132,12 +134,14 @@ def test_what_a_tool_creates_must_be_reviewed_and_sent(tool, writer2):
     writer2.patch(f"/vulnerabilities/{draft['id']}", {"version": 1, **full})
     assert writer2.post(f"/vulnerabilities/{draft['id']}/complete").status_code == 200
     assert pending(writer2, draft["id"]) == []
+    assert pending(admin, draft["id"]) == ["vuln.to_send"]           # completed: an admin sends it
 
     ready = tool("POST", "/vulnerabilities", json={"identifier": f"pytest-{tag()}", "operators": ops,
                                                    "status": "ready", **full}).json()
-    assert pending(writer2, ready["id"]) == ["vuln.to_send"]
-    assert writer2.post(f"/vulnerabilities/{ready['id']}/send").status_code == 200
-    assert pending(writer2, ready["id"]) == []
+    assert pending(writer2, ready["id"]) == []                       # sending is not theirs
+    assert pending(admin, ready["id"]) == ["vuln.to_send"]
+    assert send_vuln(ready["id"]).status_code == 200
+    assert pending(admin, ready["id"]) == []
 
 
 def test_a_tool_run_is_one_to_do_that_ends_when_the_batch_is_dealt_with(tool, writer2):
@@ -148,7 +152,7 @@ def test_a_tool_run_is_one_to_do_that_ends_when_the_batch_is_dealt_with(tool, wr
     notes = [n for n in inbox(writer2)["items"] if n["kind"] == "batch.review" and n["params"]["batch"] == batch]
     assert len(notes) == 1 and notes[0]["params"]["count"] == 3 and notes[0]["entity_type"] == "batch"
     for vid in ids:
-        assert writer2.post(f"/vulnerabilities/{vid}/send").status_code == 200
+        assert send_vuln(vid).status_code == 200
     notes = [n for n in inbox(writer2)["items"] if n["kind"] == "batch.review" and n["params"]["batch"] == batch]
     assert notes[0]["resolved_at"]
 
@@ -161,11 +165,14 @@ def test_a_correction_goes_to_whoever_has_to_act_next(admin, writer, writer2):
     assert r.status_code == 200, r.text
     assert pending(team, v["id"]) == ["vuln.corrected"]          # record the right RVS ID
     assert pending(writer2, v["id"]) == []
+    other_admin = make_user(admin, "admin")
     r = admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "ready", "reason": "enviada por engano"})
     assert r.status_code == 200, r.text
-    note = about(writer2, v["id"])[0]
+    note = about(other_admin, v["id"])[0]                        # what is left is sending: an admin's
     assert note["kind"] == "vuln.corrected" and note["params"]["to"] == "ready" and note["resolved_at"] is None
     assert pending(team, v["id"]) == []                          # no longer the team's
+    assert pending(writer2, v["id"]) == []
+    assert pending(admin, v["id"]) == []                         # not for what they just did
 
 
 def test_a_failed_send_asks_the_report_people_to_retry_until_it_goes():

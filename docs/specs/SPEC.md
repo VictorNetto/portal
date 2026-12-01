@@ -24,7 +24,7 @@ attachments on a local volume or any S3-compatible store.
 |---|---|
 | **RVS** | *Reporte de Vulnerabilidade de Segurança* — the defense team's own tracking record for a vulnerability. After a finding is sent, the defense team registers it in their system and records its RVS ID on the portal. |
 | **Defense team** (blue team) | Receives sent vulnerabilities and reports and runs remediation. Has its own accounts and pages in the portal (§17). |
-| **Send** (*Enviar*) | Delivering a vuln or report through the dispatcher (§12); moves it to `sent`. |
+| **Send** (*Enviar*) | Delivering a vuln or report through the dispatcher (§12); moves it to `sent`. Administrators only. |
 | **Dispatcher** | The single egress module (§12). SMTP today (or a stub that only logs); callers know nothing of the transport. |
 | **Standalone vuln** | A vulnerability with `report_id = NULL`: managed and sent on its own. |
 | **Report vuln** | A vulnerability inside a report (`report_id` set). While the report is a draft it is edited under the report's lock and is sent only with the report; afterwards it lives on its own. |
@@ -32,8 +32,8 @@ attachments on a local volume or any S3-compatible store.
 | **Batch** | Vulns created together by one integration-API run, sharing a `BATCH-0001` id (§11). |
 | **Import** | A past vulnerability brought in through the integration API with its status, dates and number (§11). |
 
-**Flow:** the red team writes a finding → completes it (`ready`, gets `VULN-xxxx`) → sends it,
-alone or in a report (`sent`) → the defense team accepts it and records the RVS ID (`fixing`), or
+**Flow:** the red team writes a finding → completes it (`ready`, gets `VULN-xxxx`) → an
+administrator sends it, alone or in a report (`sent`) → the defense team accepts it and records the RVS ID (`fixing`), or
 assumes the risk (`risk_accepted`) → when the fix is done, a retest (`retesting`) → `fixed`.
 
 ---
@@ -316,7 +316,8 @@ read (§10.2).
 
 ## 9. Sending a Report
 
-*Enviar* on a draft report (`POST /reports/{id}/send`), by a writer who holds the lock or while
+*Enviar* on a draft report (`POST /reports/{id}/send`), by an **administrator** (only admins send,
+a vuln or a report, and retry a failed send; anyone else gets `403`), who holds the lock or while
 nobody holds it: a saved report is sent from its page without being opened for editing. Someone
 else's live lock refuses it (`409`), since their unsaved work would be lost; the sender's own
 unsaved changes are saved first. In two phases
@@ -359,8 +360,8 @@ non-image file of the report and its vulns.
 
 | Role | Sees | Changes |
 |---|---|---|
-| `admin` | everything | everything; users, API keys, template approval, corrections, lock release |
-| `write_all` | everything | every vuln and report |
+| `admin` | everything | everything; the only role that **sends** (a vuln or a report, a retry included); users, API keys, template approval, corrections, lock release |
+| `write_all` | everything | every vuln and report, up to sending (it completes vulns to ready; an admin sends) |
 | `read_all` | everything | nothing |
 | `auditor` | everything | nothing; plus the audit log |
 | `write_restricted` | what it created, operates or was shared | creates; edits what it created or operates; deletes what it created |
@@ -474,8 +475,8 @@ The API refuses to start in production with the development `JWT_SECRET`.
 
 - SSO (Azure Entra ID).
 - Azure Communication Services or ServiceNow delivery; status changes driven by ServiceNow.
-- Permission constraints still to decide (who may delete, send or reassign what): today, any
-  writer of the record (`docs/BACKLOG.md`).
+- Permission constraints still to decide (who may delete or reassign what): today, any writer of
+  the record (`docs/BACKLOG.md`). Sending is decided: administrators only (§9, §10.2).
 - Integration API: de-duplication (`external_id`), lifecycle actions, evidence upload, webhooks.
 - Notifications (§20): delivery by email, per-user preferences (mute a kind), reminders for
   stale to-dos, a notice when an admin releases someone's report lock.
@@ -796,7 +797,8 @@ asks nothing of the reader (an acceptance, an RVS ID recorded, a retest passed, 
 completed) is not notified: it is on the record's timeline.
 
 **Who acts.** On the red team, a vuln's operators, else its report's operators, else its creator,
-among the roles that can write (viewers only follow). On the defense team, every active defense
+among the roles that can write (viewers only follow). Sending is for administrators only, so
+"send it" and "retry the send" go to every active admin. On the defense team, every active defense
 account: the team shares one queue, and its notices carry no red team names. Nobody gets a to-do
 for what they have just done, except a failed report send, which leaves the report blocked until
 someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts receive nothing.
@@ -804,11 +806,11 @@ someone retries. Imports (`vulns:import`) notify nobody. Dashboard accounts rece
 | Kind | The action | Who | Resolved when |
 |---|---|---|---|
 | `vuln.to_complete` | a tool (API key) created a draft: review and complete it | red team | the vuln moves on |
-| `vuln.to_send` | a tool created it ready: review and send it | red team | the vuln moves on |
+| `vuln.to_send` | it is ready (completed by a person, or created ready by a tool): send it | admins | the vuln moves on |
 | `batch.review` | a tool run left drafts / ready vulns (one notice per batch, counting) | red team | none of the batch is draft or ready |
 | `vuln.retest_requested` | the fix is ready: retest it | red team | the retest passes or fails |
-| `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft, ready or retesting; defense if in sent or fixing | the vuln moves on |
-| `report.send_failed` | delivery failed: retry | the report's operators and creator, the sender too | the report is sent |
+| `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft or retesting; admins if in ready; defense if in sent or fixing | the vuln moves on |
+| `report.send_failed` | delivery failed: retry | admins, the sender too | the report is sent |
 | `defense.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | defense | all of them are decided |
 | `vuln.risk_undone` | an accepted risk was undone: decide again | defense | the vuln moves on |
 | `vuln.retest_failed` | the retest failed: get it fixed again | defense | the vuln moves on |
@@ -825,7 +827,7 @@ reader sees it with everything else waiting for the same action; a done one open
 
 | Kind (pending) | Opens |
 |---|---|
-| `vuln.retest_requested`, `vuln.to_complete`, `vuln.to_send`, `vuln.corrected` (red team) | Hub, `status:<retesting / draft / ready / where it landed> operator:<reader>`, the vuln itself open in the details panel (`?open=<id>`) |
+| `vuln.retest_requested`, `vuln.to_complete`, `vuln.to_send`, `vuln.corrected` (red team) | Hub, `status:<retesting / draft / ready / where it landed>`, plus `operator:<reader>` except for ready (sending is the admins', whoever operates it), the vuln itself open in the details panel (`?open=<id>`) |
 | `batch.review` | Hub, `batch:<id> status:draft,ready` |
 | `report.send_failed` | the report (retrying is done there) |
 | `defense.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
@@ -866,10 +868,11 @@ change without touching the rest.
 | Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox |
 | Own actions | No to-do for what you just did; a failed send is the exception | — |
 | Grouping | One to-do per report (defense) and per tool batch (red team), with a count | One per vuln |
-| Left out | Draft → ready by a person (they send it themselves); vulns waiting for an RVS ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
+| Left out | Vulns waiting for an RVS ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
+| Who is asked to send | Every active admin (only admins send), for a vuln completed or created ready, a correction to ready and a failed report send | The admin who will review it; a sending queue page |
 | Where a notice leads | A pending one: the list of that kind of work, filtered (the red team's by status and the reader as operator, the vuln open in the panel); a done one: the record | Always the record (the first version) |
 | Retention | Done to-dos are dropped 30 days after being resolved; pending ones stay | A cap per user |
 | Access | Re-checked when listing: a to-do the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |

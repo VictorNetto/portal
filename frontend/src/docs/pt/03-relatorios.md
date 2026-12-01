@@ -44,11 +44,11 @@ A opção existe nos Dados do Relatório, no Sumário Executivo, na Introdução
 
 Um relatório tem só dois status: **Rascunho**, enquanto está sendo escrito, e **Enviado**. O envio é o momento em que tudo se fecha de uma vez. **Enviar** dá ao relatório o seu ID interno (`OP-xxxx`), atribui IDs internos às vulnerabilidades que ainda não os têm, gera os documentos e os entrega. As vulnerabilidades passam a *Enviadas* e, dali em diante, seguem o ciclo normal, cada uma no seu ritmo.
 
-Não é preciso reservar o relatório para enviá-lo. Um relatório salvo, que ninguém está editando, mostra **Enviar** ao lado de **Editar**, e qualquer pessoa que possa alterá-lo pode enviá-lo dali mesmo. Se você estiver editando, o envio salva antes o que ainda não foi salvo. O que não dá é enviar um relatório que outra pessoa está editando, porque o que ela ainda não salvou se perderia: espere que ela termine, ou peça que pare de editar.
+Só os **administradores** enviam relatórios, e não é preciso reservar o relatório para isso. Para um administrador, um relatório salvo que ninguém está editando mostra **Enviar** ao lado de **Editar**; o menu **Ações** da linha do relatório, nas Operações, também tem **Enviar** para os rascunhos com vulnerabilidades. Se você estiver editando, o envio salva antes o que ainda não foi salvo. O que não dá é enviar um relatório que outra pessoa está editando, porque o que ela ainda não salvou se perderia: espere que ela termine, ou peça que pare de editar.
 
 ## Quando o envio falha
 
-O envio acontece em duas etapas: primeiro o portal congela o relatório, depois gera e entrega os documentos. Se a entrega falhar, por exemplo porque o servidor de e-mail não respondeu, o relatório não fica pela metade. Ele continua em *Rascunho*, bloqueado para edição, com o aviso **Falha no envio**, e o botão **Tentar novamente** repete a entrega com o mesmo conteúdo.
+O envio acontece em duas etapas: primeiro o portal congela o relatório, depois gera e entrega os documentos. Se a entrega falhar, por exemplo porque o servidor de e-mail não respondeu, o relatório não fica pela metade. Ele continua em *Rascunho*, bloqueado para edição, com o aviso **Falha no envio**, e o botão **Tentar novamente**, também só para administradores, repete a entrega com o mesmo conteúdo.
 
 ## O progresso
 

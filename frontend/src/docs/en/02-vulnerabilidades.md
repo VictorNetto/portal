@@ -68,7 +68,7 @@ Every vulnerability has a **status**, which says where it is on its path and who
 
 A vulnerability starts as a **Draft**. At this stage it can be saved as often as needed with **Save draft**, even when incomplete. Once the finding is described, **Complete** checks the required fields and assigns the internal ID `VULN-xxxx`, and the vulnerability becomes **Ready**.
 
-A **Ready** vulnerability is complete but hasn't left the Red Team yet. It stays editable, for a final review. When everything is right, **Send** delivers it to the team responsible.
+A **Ready** vulnerability is complete but hasn't left the Red Team yet. It stays editable, for a final review. An **administrator** sends it: only administrators have the **Send** button, which delivers it to the team responsible, and they get a to-do in the bell for each vulnerability that becomes ready. Sending is also in the **Actions** menu of each row in Operations and in the batch actions, to send several at once.
 
 Once sent, the vulnerability is **Sent** and its content closes for editing: what was delivered no longer changes. Now it is the defense team's turn, and it has two paths. The usual one is to **accept** the vulnerability and record the RVS ID opened to fix it, which takes it to **Fixing**. The other is to **accept the risk** of not fixing it, with a reason, which ends the path with the status **Risk accepted**. The reason appears in the timeline, and the defense team can undo that decision later, which returns the vulnerability to *Sent*.
 

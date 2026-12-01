@@ -158,9 +158,31 @@ def record_rvs(vuln_id: str, rvs_id: str | None = None) -> httpx.Response:
     return team.post(f"/defense/vulnerabilities/{vuln_id}/rvs", {"rvs_id": rvs_id or f"RVS-pytest-{tag()}"})
 
 
+_admin: list[Client] = []
+
+
+def admin_client() -> Client:
+    """The administrator, made once per run: only administrators send."""
+    if not _admin:
+        r = login(ADMIN_USER, ADMIN_PASSWORD)
+        _admin.append(Client(r.json()["access_token"]))
+    return _admin[0]
+
+
+def send_vuln(vuln_id) -> httpx.Response:
+    """Send a ready vuln to the defense team, as an administrator does."""
+    return admin_client().post(f"/vulnerabilities/{vuln_id}/send")
+
+
+def send_report(c: Client, report_id) -> httpx.Response:
+    """Its editor `c` stops editing, then an administrator sends it."""
+    c.delete(f"/reports/{report_id}/lock")
+    return admin_client().post(f"/reports/{report_id}/send")
+
+
 def fixing_vuln(c: Client, **fields) -> dict:
     v = saved_vuln(c, **fields)
-    assert c.post(f"/vulnerabilities/{v['id']}/send").status_code == 200
+    assert send_vuln(v["id"]).status_code == 200
     r = record_rvs(v["id"])
     assert r.status_code == 200, r.text
     return c.get(f"/vulnerabilities/{v['id']}").json()

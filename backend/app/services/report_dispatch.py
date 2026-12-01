@@ -33,6 +33,7 @@ from app.models.vulnerability import Vulnerability
 from app.schemas.report import ReportOut
 from app.services import notifications, report_lock
 from app.services import report as report_svc
+from app.services import vulnerability as vuln_svc
 from app.services.vulnerability import _next_vuln_internal_id
 from app.storage import get_storage
 
@@ -136,6 +137,7 @@ def _unrenderable(exc: Exception) -> HTTPException:
 def send(
     session: Session, report_id: uuid.UUID, user: User, request: Request
 ) -> ReportOut:
+    vuln_svc.require_sender(user)
     report = report_svc.get_report(session, report_id, user, for_update=True, write=True)
 
     if report.status == ReportStatus.sent:
@@ -320,8 +322,6 @@ def export_vulnerabilities_batch(
     session: Session, ids: list[uuid.UUID], fmt: str, user: User, request: Request
 ) -> tuple[bytes, str, str]:
     """Selected vulnerabilities as a ZIP of PDFs (one each) or one Excel sheet."""
-    from app.services import vulnerability as vuln_svc
-
     if fmt not in ("pdf", "xlsx"):
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "format must be pdf or xlsx")
     vulns = [vuln_svc.get_visible(session, i, user) for i in _batch_ids(ids)]  # 404 if any is missing

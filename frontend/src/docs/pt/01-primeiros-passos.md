@@ -43,8 +43,8 @@ Cada pessoa no portal tem um **papel**, definido por um administrador, e é o pa
 
 | Papel | O que vê | O que pode fazer |
 |---|---|---|
-| **Administrador** | Tudo | Tudo, inclusive gerenciar usuários, chaves de API e o compartilhamento de templates |
-| **Editor (todos)** | Tudo | Criar e alterar qualquer vulnerabilidade ou relatório |
+| **Administrador** | Tudo | Tudo, inclusive **enviar** vulnerabilidades e relatórios (só ele envia) e gerenciar usuários, chaves de API e o compartilhamento de templates |
+| **Editor (todos)** | Tudo | Criar e alterar qualquer vulnerabilidade ou relatório, até deixá-los prontos para o envio |
 | **Leitor (todos)** | Tudo | Apenas consultar |
 | **Auditor** | Tudo, e também os logs de auditoria | Apenas consultar |
 | **Editor restrito** | O que criou, aquilo de que é operador e o que foi compartilhado com ele | Criar vulnerabilidades e relatórios, alterar o que criou ou de que é operador, excluir só o que criou |
@@ -71,6 +71,8 @@ Você não precisa dispensar uma notificação. Quando alguém faz o que ela ped
 
 As pendências do Red Team vão para os operadores da vulnerabilidade, ou, se ela não tiver operadores, para os do relatório, ou para quem a criou. Quem só acompanha um registro, pelo *Compartilhado com*, não recebe pendências.
 
-O pedido mais comum é **retestar**: o time de defesa avisa que a correção está pronta, e a pendência dura até alguém aprovar ou reprovar o reteste. Quando uma ferramenta registra achados pela API, eles precisam de **revisão**: uma vulnerabilidade criada como rascunho pede que você a revise e conclua, uma criada como pronta pede que você a envie, e uma execução inteira, agrupada num lote, vira uma única pendência com o número de vulnerabilidades, que se resolve quando nenhuma delas está mais em rascunho ou pronta. Quando um administrador **devolve** uma vulnerabilidade para rascunho, pronta ou reteste, você recebe o motivo e o que fazer de novo. E quando o **envio de um relatório falha**, todos do relatório, inclusive quem o enviou, recebem a pendência de tentar de novo, que se resolve quando o envio dá certo.
+O pedido mais comum é **retestar**: o time de defesa avisa que a correção está pronta, e a pendência dura até alguém aprovar ou reprovar o reteste. Quando uma ferramenta registra achados pela API, eles precisam de **revisão**: uma vulnerabilidade criada como rascunho pede que você a revise e conclua, e uma execução inteira, agrupada num lote, vira uma única pendência com o número de vulnerabilidades, que se resolve quando nenhuma delas está mais em rascunho ou pronta. Quando um administrador **devolve** uma vulnerabilidade para rascunho ou reteste, você recebe o motivo e o que fazer de novo.
+
+Como só os administradores enviam, as pendências de envio são deles: cada vulnerabilidade que fica **pronta**, concluída por alguém ou criada já pronta por uma ferramenta, ou devolvida para pronta, pede a um administrador que a envie; e quando o **envio de um relatório falha**, os administradores recebem a pendência de tentar de novo, que se resolve quando o envio dá certo.
 
 As pendências feitas há mais de 30 dias saem da lista. Uma notificação sobre um registro que foi excluído, ou que você deixou de poder abrir, também desaparece, para que nenhuma leve a uma página vazia.

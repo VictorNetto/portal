@@ -301,6 +301,9 @@ class Builder:
             if v.retesting_at:   # retest asked of the red team: open while retesting, done once fixed
                 add(red, "vuln.retest_requested", "vulnerability", v.id, notif._vuln_params(v),
                     v.retesting_at, v.fixed_at)
+            if v.ready_at and not v.report_id:  # ready: an administrator sends it (only they send)
+                add(notif._senders(self.s), "vuln.to_send", "vulnerability", v.id, notif._vuln_params(v),
+                    v.ready_at, v.sent_at)
             if v.sent_at and not v.report_id:   # the team decides on a standalone vuln
                 decided = v.accepted_at or v.risk_accepted_at
                 add(defense, "defense.new_vulns", "vulnerability", v.id, notif._defense_params(v, count=1),
@@ -314,7 +317,7 @@ class Builder:
                 add(defense, "defense.new_vulns", "report", rep.id,
                     {"count": len(vulns), "internal_id": rep.internal_id, "name": rep.name}, rep.sent_at, done)
             if rep.send_error:
-                add(notif._report_team(self.s, rep), "report.send_failed", "report", rep.id,
+                add(notif._senders(self.s), "report.send_failed", "report", rep.id,
                     notif._report_params(rep, error=rep.send_error), rep.updated_at)
 
         for batch in self.s.scalars(select(VulnBatch)):   # the scanner's drafts wait for a review
