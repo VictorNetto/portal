@@ -565,14 +565,17 @@ Uses the Markdown Editor component.
 
 #### Section: Alvos
 - the assets the finding was found on (IP, range, domain, URL, application), free text;
-- repeatable monospaced input rows, like Referências (add/remove, *Adicionar alvo*);
+- monospaced input rows that come and go by themselves, like Referências;
 - pasting several lines into a row fills one row per line (blank lines dropped);
 - top of the right column, above Anexos; has the *No documento* toggle;
 - read-only (sent and after, read-only roles, the defense view): a monospaced list.
 
 #### Section: Referências
-- repeatable URL input rows;
-- add/remove controls;
+- URL input rows that come and go by themselves (no add/remove buttons): there is always one
+  blank row at the end, and typing in it opens the next; rows left blank are dropped when the
+  focus leaves the list (not while one is being retyped);
+- a filled row has *Limpar* at the right end of its input, as the filter box does; it takes the
+  row out;
 - does not use the Markdown Editor.
 
 #### Section: Anexos

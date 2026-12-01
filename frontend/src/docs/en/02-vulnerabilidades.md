@@ -22,7 +22,7 @@ To record a finding, open the menu and choose **Create Vulnerability**. The form
 
 ## The targets
 
-**Targets** holds where the vulnerability was found: an IP, a network range, a domain, a URL, the name of an application, whatever identifies the asset for whoever will fix it. The same finding often shows up on several assets, so each target takes a row, as the References do; **Add target** opens another. If you have the list ready, from a scanner or a spreadsheet, paste it all at once into the first row, and each pasted line becomes a target. Spaces at the ends, blank lines and repeated targets are dropped on save.
+**Targets** holds where the vulnerability was found: an IP, a network range, a domain, a URL, the name of an application, whatever identifies the asset for whoever will fix it. The same finding often shows up on several assets, so each target takes a row, as the References do. The rows look after themselves: there is always a blank one at the end, and typing in it opens the next; to take a target out, click **Clear** at the end of its row, or erase the text, and the row goes away when you leave the list. If you have the list ready, from a scanner or a spreadsheet, paste it all at once into the first row, and each pasted line becomes a target. Spaces at the ends, blank lines and repeated targets are dropped on save.
 
 Targets follow the rest of the content: they can be changed while the vulnerability is a draft or ready, they go into the documents right after the data table, and the defense team sees them. To find the vulnerabilities of an asset, filter the list with `target:` (see [Filtering the list](#filtros)).
 

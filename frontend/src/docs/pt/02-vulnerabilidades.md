@@ -22,7 +22,7 @@ Para registrar um achado, abra o menu e escolha **Criar Vulnerabilidade**. O for
 
 ## Os alvos
 
-Em **Alvos** vai o lugar onde a vulnerabilidade foi encontrada: um IP, uma faixa de rede, um domínio, uma URL, o nome de uma aplicação, o que identificar o ativo para quem vai corrigi-lo. Um mesmo achado costuma aparecer em vários ativos, e por isso cada alvo ocupa uma linha, como nas Referências; **Adicionar alvo** abre outra. Se você tem a lista pronta, vinda de um scanner ou de uma planilha, cole-a de uma vez na primeira linha, e cada linha colada vira um alvo. Espaços nas pontas, linhas em branco e alvos repetidos são descartados ao salvar.
+Em **Alvos** vai o lugar onde a vulnerabilidade foi encontrada: um IP, uma faixa de rede, um domínio, uma URL, o nome de uma aplicação, o que identificar o ativo para quem vai corrigi-lo. Um mesmo achado costuma aparecer em vários ativos, e por isso cada alvo ocupa uma linha, como nas Referências. As linhas se ajeitam sozinhas: há sempre uma em branco no fim, e escrever nela abre a próxima; para tirar um alvo, clique em **Limpar**, no fim da linha, ou apague o texto, e a linha some quando você sair da lista. Se você tem a lista pronta, vinda de um scanner ou de uma planilha, cole-a de uma vez na primeira linha, e cada linha colada vira um alvo. Espaços nas pontas, linhas em branco e alvos repetidos são descartados ao salvar.
 
 Os alvos seguem o resto do conteúdo: podem ser mudados enquanto a vulnerabilidade está em rascunho ou pronta, entram nos documentos logo depois do quadro de dados e são vistos pela defesa. Para achar as vulnerabilidades de um ativo, filtre a lista com `target:` (veja [Filtrando a lista](#filtros)).
 

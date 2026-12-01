@@ -148,8 +148,7 @@ function syncForm() {
   const v = vuln.value
   const f = blankForm()
   for (const k of Object.keys(f)) {
-    if (k === 'references') f.references = v.references?.length ? [...v.references] : ['']
-    else if (k === 'targets') f.targets = v.targets?.length ? [...v.targets] : ['']
+    if (k === 'references' || k === 'targets') f[k] = withBlank(v[k])
     else if (k === 'cvss_score') f.cvss_score = v.cvss_score == null ? null : Number(v.cvss_score)
     else if (k === 'created_at') f.created_at = localDay(parseUtc(v.created_at))
     else f[k] = v[k] ?? ''
@@ -218,12 +217,23 @@ function onCwe(e) {
   e.target.value = form.value.cwe
 }
 
-// --- Targets: one asset per row; pasting several lines fills one row each ----
-function addTarget() { form.value.targets.push('') }
-function removeTarget(i) {
-  form.value.targets.splice(i, 1)
-  if (!form.value.targets.length) form.value.targets.push('')
+// --- Row lists (targets, references): rows come and go by themselves ----------
+// There is always one blank row at the end: typing in it opens the next one. A row left
+// blank is dropped when the focus leaves the list (not while it is being retyped).
+const withBlank = (list) => [...(list || []), '']
+watch(() => [form.value.targets, form.value.references], (lists) => {
+  for (const list of lists) if (!list.length || list[list.length - 1].trim()) list.push('')
+}, { deep: true })
+function pruneRows(key, e) {
+  if (e.currentTarget.contains(e.relatedTarget)) return      // still inside the list
+  const kept = form.value[key].filter((x) => x.trim())
+  if (kept.length + 1 !== form.value[key].length) form.value[key] = withBlank(kept)
 }
+
+// "Limpar" at the end of a filled row takes it out (the blank row at the end stays).
+function clearRow(key, i) { form.value[key].splice(i, 1) }
+
+// Targets: pasting several lines fills one row each.
 function onTargetPaste(i, e) {
   const lines = (e.clipboardData?.getData('text') || '').split(/[\r\n]+/).map((x) => x.trim()).filter(Boolean)
   if (lines.length < 2) return
@@ -232,13 +242,6 @@ function onTargetPaste(i, e) {
   const empty = !list[i].trim()
   if (empty) list[i] = lines[0]
   list.splice(i + 1, 0, ...(empty ? lines.slice(1) : lines))
-}
-
-// --- References -----------------------------------------------------------
-function addRef() { form.value.references.push('') }
-function removeRef(i) {
-  form.value.references.splice(i, 1)
-  if (!form.value.references.length) form.value.references.push('')
 }
 
 // --- Persisting -----------------------------------------------------------
@@ -735,14 +738,14 @@ watch(() => route.fullPath, () => {
             </template>
             <template v-else>
               <p class="hint">{{ t('vform.targetsHint') }}</p>
-              <div class="refs">
-                <div v-for="(_, i) in form.targets" :key="i" class="targetRow">
-                  <input v-field v-model="form.targets[i]" class="mono" maxlength="500" :placeholder="t('vform.targetPh')"
+              <div class="refs" @focusout="pruneRows('targets', $event)">
+                <div v-for="(_, i) in form.targets" :key="i" class="rowInput">
+                  <input v-field v-model="form.targets[i]" class="mono targetRow"
+                         maxlength="500" :placeholder="i === form.targets.length - 1 ? t('vform.targetPh') : ''"
                          @paste="onTargetPaste(i, $event)" />
-                  <button type="button" class="btn" @click="removeTarget(i)">{{ t('vform.removeRef') }}</button>
+                  <button v-if="form.targets[i].trim()" type="button" class="adorn" @click="clearRow('targets', i)">{{ t('common.clear') }}</button>
                 </div>
               </div>
-              <button type="button" class="link addRef" @click="addTarget">{{ t('vform.addTarget') }}</button>
             </template>
           </section>
 
@@ -770,21 +773,17 @@ watch(() => route.fullPath, () => {
             </template>
             <template v-else>
             <p class="hint">{{ t('vform.referencesHint') }}</p>
-            <div class="refs">
-              <div v-for="(_, i) in form.references" :key="i" class="refRow">
-                <div class="f">
-                  <input v-field v-model="form.references[i]" type="url" :placeholder="t('vform.refPh')"
+            <div class="refs" @focusout="pruneRows('references', $event)">
+              <div v-for="(_, i) in form.references" :key="i" class="f refRow">
+                <div class="rowInput">
+                  <input v-field v-model="form.references[i]" type="url"
+                         :placeholder="i === form.references.length - 1 ? t('vform.refPh') : ''"
                          :class="{ invalid: showErrors && refInvalid(form.references[i]) }" />
-                  <small v-if="showErrors && refInvalid(form.references[i])" class="fieldErr">{{ t('vform.errRef') }}</small>
+                  <button v-if="form.references[i].trim()" type="button" class="adorn" @click="clearRow('references', i)">{{ t('common.clear') }}</button>
                 </div>
-                <button type="button" class="btn" @click="removeRef(i)">
-                  {{ t('vform.removeRef') }}
-                </button>
+                <small v-if="showErrors && refInvalid(form.references[i])" class="fieldErr">{{ t('vform.errRef') }}</small>
               </div>
             </div>
-            <button type="button" class="link addRef" @click="addRef">
-              {{ t('vform.addRef') }}
-            </button>
             </template>
           </section>
         </div>
@@ -836,8 +835,15 @@ input.invalid { border-color: var(--danger); }
 .side > .card:last-child { margin-bottom: 0; }
 
 .refs { display: grid; gap: 8px; }
-.refRow, .targetRow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; }
-.addRef { margin: 12px 0 0; }
+.refRow { display: grid; gap: 4px; }
+/* A row with "Limpar" at its right end, as in the filter box. */
+.rowInput { position: relative; display: flex; align-items: center; }
+.rowInput input { width: 100%; padding-right: 58px; }
+.rowInput .adorn {
+  position: absolute; right: 10px; border: 0; background: transparent; padding: 0;
+  font-size: 12px; color: var(--muted); cursor: pointer;
+}
+.rowInput .adorn:hover { color: var(--text); }
 .targetList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; word-break: break-all; }
 
 .banner { margin: 0 0 16px; padding: 9px 14px; border-radius: var(--radius); font-size: 13px; }
