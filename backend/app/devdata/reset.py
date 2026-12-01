@@ -311,7 +311,8 @@ class Builder:
             if rep.sent_at:   # one to-do for the report, done when every vuln is decided
                 decisions = [v.accepted_at or v.risk_accepted_at for v in vulns]
                 done = max(decisions) if decisions and all(decisions) else None
-                add(defense, "defense.new_vulns", "report", rep.id, {"count": len(vulns)}, rep.sent_at, done)
+                add(defense, "defense.new_vulns", "report", rep.id,
+                    {"count": len(vulns), "internal_id": rep.internal_id, "name": rep.name}, rep.sent_at, done)
             if rep.send_error:
                 add(notif._report_team(self.s, rep), "report.send_failed", "report", rep.id,
                     notif._report_params(rep, error=rep.send_error), rep.updated_at)

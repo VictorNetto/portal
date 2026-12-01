@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { adminToken, api, createUser, fixingVuln, login, savedVuln } from '../support/api.js'
+import { adminToken, api, createUser, fixingVuln, login, newReport, reportVuln, savedVuln } from '../support/api.js'
 import { loginUI } from '../support/ui.js'
 
-// The header bell: the user's to-dos. A notice leads to its record and is marked done by itself
-// once someone takes the action it asked for.
-test('a retest to do: the bell counts it, leads to the vulnerability, and marks it done', async ({ page }) => {
+// The header bell: the user's to-dos. A pending notice opens the list of that kind of work,
+// filtered; a done one opens its record. It is marked done by itself once someone acts.
+test('a retest to do: the bell counts it, opens the retests waiting, and marks it done', async ({ page }) => {
   const admin = await adminToken()
   const author = await createUser(admin, 'write_all')
   const colleague = await createUser(admin, 'write_all')
@@ -22,13 +22,18 @@ test('a retest to do: the bell counts it, leads to the vulnerability, and marks 
   const item = page.locator('.bellWrap .item').first()
   await expect(item).toContainText(`Reteste ${v.internal_id}: a correção está pronta`)
   await item.click()
-  await expect(page).toHaveURL(new RegExp(`/vulnerabilities/${v.id}$`))
+  await expect(page).toHaveURL(/\/hub\?/)
+  await expect(page.locator('.filterbar input')).toHaveValue(`status:retesting operator:${colleague.username}`)
+  await expect(page.locator('.details .detailsId')).toHaveText(v.identifier)       // the vuln itself, opened
+  await expect(page.locator('.vtable tbody tr.preview')).toHaveCount(1)
   await expect(badge).toHaveCount(0)
 
   await api(`/vulnerabilities/${v.id}/transition`, { token: authorTok, body: { to: 'fixed' } })   // someone retests
   await page.click('.bell')
   await expect(page.locator('.bellWrap .empty')).toHaveText('Nada a fazer por enquanto.')
   await expect(page.locator('.bellWrap .item.resolved')).toContainText('Feito')
+  await page.locator('.bellWrap .item.resolved').first().click()                  // done: the record
+  await expect(page).toHaveURL(new RegExp(`/vulnerabilities/${v.id}$`))
 })
 
 test('nobody gets a to-do for what they just did', async ({ page }) => {
@@ -41,21 +46,28 @@ test('nobody gets a to-do for what they just did', async ({ page }) => {
   await expect(page.locator('.bell .badge')).toHaveCount(0)
 })
 
-test("the defense team's to-do opens the vulnerability in its own pages", async ({ page }) => {
+test("the defense team's to-do opens its queue, filtered by the report", async ({ page }) => {
   const admin = await adminToken()
   const author = await createUser(admin, 'write_all')
   const team = await createUser(admin, 'defense')
   const tok = await login(author.username, author.password)
-  const v = await savedVuln(tok)
-  await api(`/vulnerabilities/${v.id}/send`, { token: tok, method: 'POST' })
+  const rep = await newReport(tok)
+  const a = await reportVuln(tok, rep.id, { finding_detail: 'f' })
+  const b = await reportVuln(tok, rep.id, { finding_detail: 'f' })
+  await api(`/reports/${rep.id}/send`, { token: tok, method: 'POST' })
+  const other = await savedVuln(tok)                                    // new too, but not of this report
+  await api(`/vulnerabilities/${other.id}/send`, { token: tok, method: 'POST' })
+  const sent = (await api(`/reports/${rep.id}`, { token: tok })).data
 
   await page.goto('/login')
   await page.fill('input[autocomplete=username]', team.username)
   await page.fill('input[type=password]', team.password)
   await page.click('button')
   await page.click('.bell')
-  const item = page.locator('.bellWrap .item', { hasText: `Aceite ou assuma o risco de ${v.internal_id}` })
-  await item.click()
-  await expect(page).toHaveURL(new RegExp(`/defense/vulnerabilities/${v.id}$`))
-  await expect(page.locator('h1')).toContainText(v.identifier)
+  await page.locator('.bellWrap .item', { hasText: rep.name }).click()
+  await expect(page).toHaveURL(/\/defense\/new\?/)
+  await expect(page.locator('.filterbar input')).toHaveValue(`report:${sent.internal_id}`)
+  await expect(page.locator('tbody tr', { hasText: a.identifier })).toHaveCount(1)
+  await expect(page.locator('tbody tr', { hasText: b.identifier })).toHaveCount(1)
+  await expect(page.locator('tbody tr', { hasText: other.identifier })).toHaveCount(0)
 })

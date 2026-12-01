@@ -40,7 +40,7 @@ const tabActions = computed(() => SECTION_ACTIONS[tab.value])
 const selectable = computed(() => tabActions.value.length > 0)
 
 // The filter applies within the tab (the report field is matched by name, as in the Hub).
-const query = ref('')
+const query = ref(typeof route.query.q === 'string' ? route.query.q : '')   // ?q= from a notification
 const filterBar = ref(null)
 const rows = computed(() => {
   let list = items.value.filter(section.value.test)
@@ -62,7 +62,8 @@ const rangeLabel = computed(() => {
 
 // Each section starts clean; a new filter starts on page 1 with nothing selected.
 const selected = ref(new Set())
-watch(tab, () => { query.value = ''; notice.value = ''; error.value = '' })
+watch(tab, () => { query.value = typeof route.query.q === 'string' ? route.query.q : ''; notice.value = ''; error.value = '' })
+watch(() => route.query.q, (q) => { if (typeof q === 'string') query.value = q })
 watch([tab, query], () => { page.value = 1; selected.value = new Set() })
 const allChecked = computed(() => pageRows.value.length > 0 && pageRows.value.every((v) => selected.value.has(v.id)))
 const someChecked = computed(() => pageRows.value.some((v) => selected.value.has(v.id)) && !allChecked.value)

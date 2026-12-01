@@ -198,7 +198,7 @@ def report_sent(session: Session, report: Report, vulns: list[Vulnerability], ac
             _settle_groups(session, v)
     if vulns:
         _add(session, _defense_team(session), "defense.new_vulns", "report", report.id,
-             {"count": len(vulns)}, skip=actor.id if isinstance(actor, User) else None)
+             {"count": len(vulns), "internal_id": report.internal_id, "name": report.name}, skip=actor.id if isinstance(actor, User) else None)
 
 
 def report_send_failed(session: Session, report: Report, error: str, actor) -> None:

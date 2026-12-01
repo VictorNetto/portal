@@ -109,7 +109,7 @@ Each vulnerability's timeline shows when each stage happened.
 <!-- page: def-notificacoes -->
 # Notifications
 
-The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the defense team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the vulnerability.
+The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the defense team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the queue the work is in, already filtered: a report's new vulnerabilities open *New* with `report:` and the report's number; a failed retest opens *In progress* with `status:fixing`. A notification already done opens the vulnerability.
 
 The team is told when **new vulnerabilities** arrive to accept or accept the risk of: one to-do per report, with the number of vulnerabilities, or one per standalone vulnerability. It is also told when a **retest fails**, and the vulnerability must be fixed again; when an **accepted risk is undone**, and it must decide again; and when an administrator **moves a vulnerability back** to *New*, *Awaiting RVS* or *In progress*, for example so that a wrong RVS ID can be recorded again.
 

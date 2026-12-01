@@ -64,6 +64,8 @@ const query = computed({
   get: () => queries.value[entity.value],
   set: (v) => { queries.value[entity.value] = v },
 })
+// A later link to the Hub while it is open (a notification) sets the filter again.
+watch(() => route.query.q, (q) => { if (typeof q === 'string') queries.value[entity.value] = q })
 const filterBar = ref(null)
 watch(query, () => { page.value = 1 })
 // Each tab starts clean: first page, nothing selected or previewed.
@@ -150,10 +152,26 @@ async function load() {
     const [v, r] = await Promise.all([listVulns(), listReports()])
     vulns.value = v
     reports.value = r
+    openFromRoute()
   }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
   finally { loading.value = false }
 }
+
+// ?open=<id> (from a notification): that vulnerability in the details panel, on the page of
+// the list that shows it. The parameter is then dropped, so a reload does not reopen it.
+function openFromRoute() {
+  const id = route.query.open
+  if (typeof id !== 'string' || entity.value !== 'vulns') return
+  const v = vulns.value.find((x) => x.id === id)
+  if (v) {
+    const at = filteredVulns.value.findIndex((x) => x.id === id)
+    nextTick(() => { if (at >= 0) page.value = Math.floor(at / pageSize.value) + 1; openPreview(v) })
+  }
+  const { open: _, ...rest } = route.query
+  router.replace({ query: rest })
+}
+watch(() => route.query.open, (id) => { if (id && vulns.value.length) openFromRoute() })
 
 const total = computed(() => activeRows.value.length)
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize.value)))

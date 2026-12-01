@@ -815,8 +815,22 @@ report also settles its own and its batch's to-dos.
 
 **Text.** The row keeps `kind` and `params` (number, name, statuses, reason, count, batch, the
 actor's shown name for the red team); the UI writes the sentence in the reader's language, as an
-instruction (*Reteste VULN-0042: a correção está pronta*). Links: `/vulnerabilities/:id`,
-`/reports/:id`, the Hub filtered by `batch:` for a batch; for the defense team
+instruction (*Reteste VULN-0042: a correção está pronta*).
+
+**Where a notice leads.** A pending one opens the list of that kind of work, filtered, so the
+reader sees it with everything else waiting for the same action; a done one opens its record.
+
+| Kind (pending) | Opens |
+|---|---|
+| `vuln.retest_requested`, `vuln.to_complete`, `vuln.to_send`, `vuln.corrected` (red team) | Hub, `status:<retesting / draft / ready / where it landed> operator:<reader>`, the vuln itself open in the details panel (`?open=<id>`) |
+| `batch.review` | Hub, `batch:<id> status:draft,ready` |
+| `report.send_failed` | the report (retrying is done there) |
+| `defense.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
+| `vuln.risk_undone` | *Novas* |
+| `vuln.retest_failed`, `vuln.corrected` to fixing (defense) | *Em correção*, `status:fixing` |
+| `vuln.corrected` to sent (defense) | the vulnerability (it may be in *Novas* or *Aguardando RVS*) |
+
+Done: `/vulnerabilities/:id`, `/reports/:id`, the Hub filtered by `batch:`; for the defense team
 `/defense/vulnerabilities/:id`, or *Novas* for a report.
 
 **Records that are gone.** A notice must never lead to a page that says "not found": a notice
@@ -834,7 +848,7 @@ dropped 30 days after they were resolved; pending ones stay until done.
 **UI.** A bell in the header with the count, polled every minute while the user is active (never
 on its own, so it cannot keep an idle session alive), on focus and on navigation. The list shows
 *Pendentes*, then *Feitas recentemente* (struck through, marked *Feito*); a click marks a notice
-read and opens its record; *Marcar todas como lidas* clears the count without marking anything done.
+read and opens its work list or its record (above); *Marcar todas como lidas* clears the count without marking anything done.
 
 ### 20.1 Choices to revisit
 
@@ -853,5 +867,6 @@ change without touching the rest.
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |
+| Where a notice leads | A pending one: the list of that kind of work, filtered (the red team's by status and the reader as operator, the vuln open in the panel); a done one: the record | Always the record (the first version) |
 | Retention | Done to-dos are dropped 30 days after being resolved; pending ones stay | A cap per user |
 | Access | Re-checked when listing: a to-do the reader can no longer open is dropped (and not restored if access comes back) | Hide it instead, and show it again if access returns |

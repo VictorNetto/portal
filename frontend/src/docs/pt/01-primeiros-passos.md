@@ -61,7 +61,7 @@ As contas de Defesa e de Dashboards são diferentes das outras. Elas não entram
 
 O portal não avisa tudo o que acontece: a linha do tempo de cada registro já conta essa história. Ele avisa quando **você tem algo a fazer**. O sino, no canto superior direito, ao lado do botão com o seu usuário, é a sua lista de pendências, e o número sobre ele diz quantas você ainda não viu.
 
-Clique no sino para ver a lista. Em cima ficam as **pendentes**; embaixo, as **feitas recentemente**, riscadas e marcadas como *Feito*. Clicar numa notificação a marca como lida e abre o que precisa da sua atenção: a vulnerabilidade, o relatório ou, no caso de um lote, as Operações filtradas por ele. **Marcar todas como lidas** zera o número, mas não resolve nada: a pendência continua na lista até ser feita.
+Clique no sino para ver a lista. Em cima ficam as **pendentes**; embaixo, as **feitas recentemente**, riscadas e marcadas como *Feito*. Clicar numa notificação a marca como lida e abre o trabalho que ela pede junto com o resto do mesmo tipo: um pedido de reteste abre as Operações com o filtro `status:retesting operator:` seguido do seu login, isto é, todos os retestes que esperam por você, com a vulnerabilidade da notificação já aberta no painel de detalhes; um lote abre as vulnerabilidades dele que ainda estão em rascunho ou prontas. O filtro fica na caixa **Filtrar**, e você pode mudá-lo ou apagá-lo. Um envio de relatório com falha abre o próprio relatório, onde se tenta de novo, e uma notificação já feita abre o registro. **Marcar todas como lidas** zera o número, mas não resolve nada: a pendência continua na lista até ser feita.
 
 ## Uma pendência se resolve sozinha
 

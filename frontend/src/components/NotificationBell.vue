@@ -42,12 +42,38 @@ async function toggle() {
   if (open.value) await load()
 }
 
-// The record a notification is about, as the reader's role reaches it.
-function target(n) {
+// Where a notice leads. A pending one opens the list of that kind of work, filtered, so the
+// user sees it with the rest of what waits for the same action (in the Hub, the vulnerability
+// itself is opened in the details panel). A done one, or one about a single action of its
+// own (a failed send, a correction to sent), opens the record.
+const me = computed(() => auth.user?.username || '')
+const hub = (q, open) => ({ path: '/hub', query: { entity: 'vulns', q, ...(open ? { open } : {}) } })
+const RED_WORK = {                                   // the status the work waits in
+  'vuln.retest_requested': 'retesting', 'vuln.to_complete': 'draft', 'vuln.to_send': 'ready',
+}
+function record(n) {
   if (isDefense.value) return n.entity_type === 'vulnerability' ? `/defense/vulnerabilities/${n.entity_id}` : '/defense/new'
-  if (n.entity_type === 'batch') return { path: '/hub', query: { entity: 'vulns', q: `batch:${n.params?.batch}` } }
+  if (n.entity_type === 'batch') return hub(`batch:${n.params?.batch}`)
   return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
 }
+function work(n) {
+  const p = n.params || {}
+  if (isDefense.value) {
+    if (n.kind === 'defense.new_vulns') {
+      return n.entity_type === 'report' && p.internal_id ? { path: '/defense/new', query: { q: `report:${p.internal_id}` } } : '/defense/new'
+    }
+    if (n.kind === 'vuln.risk_undone') return '/defense/new'
+    if (n.kind === 'vuln.retest_failed' || (n.kind === 'vuln.corrected' && p.to === 'fixing')) {
+      return { path: '/defense/in-progress', query: { q: 'status:fixing' } }
+    }
+    return null
+  }
+  if (n.kind === 'batch.review') return hub(`batch:${p.batch} status:draft,ready`)
+  const status = RED_WORK[n.kind] || (n.kind === 'vuln.corrected' ? p.to : null)
+  if (status && n.entity_type === 'vulnerability') return hub(`status:${status} operator:${me.value}`, n.entity_id)
+  return null
+}
+const target = (n) => (!n.resolved_at && work(n)) || record(n)
 const todo = computed(() => items.value.filter((n) => !n.resolved_at))
 const done = computed(() => items.value.filter((n) => n.resolved_at))
 async function follow(n) {

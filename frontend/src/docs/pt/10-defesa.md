@@ -109,7 +109,7 @@ A linha do tempo de cada vulnerabilidade mostra quando cada etapa aconteceu.
 <!-- page: def-notificacoes -->
 # Notificações
 
-O sino, no canto superior direito, ao lado do botão com o seu usuário, é a lista de pendências do time: ele avisa quando há algo para o time de defesa fazer, e o número sobre ele diz quantas você ainda não viu. Clique nele para ver a lista, com as pendentes em cima e as feitas recentemente embaixo; clicar numa notificação a marca como lida e abre a vulnerabilidade.
+O sino, no canto superior direito, ao lado do botão com o seu usuário, é a lista de pendências do time: ele avisa quando há algo para o time de defesa fazer, e o número sobre ele diz quantas você ainda não viu. Clique nele para ver a lista, com as pendentes em cima e as feitas recentemente embaixo; clicar numa notificação a marca como lida e abre a fila onde está o trabalho, já filtrada: as vulnerabilidades novas de um relatório abrem *Novas* com `report:` e o número do relatório; um reteste reprovado abre *Em correção* com `status:fixing`. Uma notificação já feita abre a vulnerabilidade.
 
 O time é avisado quando chegam **vulnerabilidades novas** para aceitar ou assumir o risco: uma pendência por relatório, com o número de vulnerabilidades, ou uma por vulnerabilidade avulsa. Também é avisado quando um **reteste é reprovado**, e a vulnerabilidade precisa ser corrigida de novo; quando um **risco assumido é desfeito**, e é preciso decidir de novo; e quando um administrador **devolve** uma vulnerabilidade para *Novas*, *Aguardando RVS* ou *Em correção*, por exemplo para que um RVS errado seja registrado de novo.
 

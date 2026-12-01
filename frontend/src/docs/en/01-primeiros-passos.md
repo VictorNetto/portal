@@ -61,7 +61,7 @@ Defense and Dashboards accounts are different from the others. They don't enter 
 
 The portal doesn't tell you everything that happens: each record's timeline already tells that story. It tells you when **you have something to do**. The bell in the top right corner, next to the button with your user, is your to-do list, and the number on it says how many you haven't seen yet.
 
-Click the bell to see the list. At the top are the ones **to do**; below, the ones **recently done**, struck through and marked *Done*. Clicking a notification marks it as read and opens what needs your attention: the vulnerability, the report or, for a batch, Operations filtered by it. **Mark all as read** clears the number but resolves nothing: the to-do stays on the list until it is done.
+Click the bell to see the list. At the top are the ones **to do**; below, the ones **recently done**, struck through and marked *Done*. Clicking a notification marks it as read and opens the work it asks for together with the rest of the same kind: a retest request opens Operations with the filter `status:retesting operator:` followed by your username, that is, every retest waiting for you, with the notification's vulnerability already open in the details panel; a batch opens its vulnerabilities still in draft or ready. The filter stays in the **Filter** box, where you can change or clear it. A failed report send opens the report itself, where it is retried, and a notification already done opens the record. **Mark all as read** clears the number but resolves nothing: the to-do stays on the list until it is done.
 
 ## A to-do resolves itself
 
