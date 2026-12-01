@@ -121,6 +121,7 @@ prototypes/       Original HTML prototypes of the screens
 
 - `docs/specs/SPEC.md` — the system spec.
 - `docs/specs/FRONTEND_SPEC.md` — the frontend spec.
+- `docs/VULN_STATES.md` — a vulnerability's states and who can act in each (a one-page summary of the spec).
 
 Earlier numbered duplicates are preserved under the respective `archive/` folders and are not authoritative.
 
