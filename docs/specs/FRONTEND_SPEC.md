@@ -120,9 +120,9 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
 - Relatórios / Reports (group): Criar Relatório, Templates
 - Dashboards (admin)
 - Logs de Auditoria / Audit Logs (auditor)
-- Administração / Administration (admin; group pinned to the foot of the rail): Usuários,
-  Logs de Auditoria, Chaves de API. A group behaves like Relatórios: a flyout beside the icon on
-  the collapsed rail (opening upwards at the foot), indented entries when expanded. There is no
+- Administração / Administration (admin; group, last entry): Usuários, Logs de Auditoria,
+  Chaves de API. A group behaves like Relatórios: a flyout beside the icon on the collapsed
+  rail, indented entries when expanded. There is no
   separate admin rail.
 
 The defense team (D17) and dashboard accounts (D18) have their own short rails.

@@ -3,7 +3,7 @@
 
 This chapter is for those who run the portal. It covers what keeps the portal working for everyone else: people's accounts and what each one reaches, the keys of integrated systems, the team's templates and report reservations that get stuck. The audit logs, which administrators also consult, have their own chapter.
 
-The administration pages are in the same menu as everything else, under the last icon, **Administration**, at the foot of the menu: there are **Users**, **Audit Logs** and **API Keys**, the same way *Create Report* and *Templates* are under **Reports**.
+The administration pages are in the same menu as everything else, under the last icon, **Administration**: there are **Users**, **Audit Logs** and **API Keys**, the same way *Create Report* and *Templates* are under **Reports**.
 
 As an administrator, you see and change everything in the portal, and you also see the documentation of every role, including the defense team's and the dashboards' parts, so you know what each audience finds.
 

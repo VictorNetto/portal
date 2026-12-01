@@ -32,9 +32,9 @@ const allNavItems = [
   },
   { icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', label: 'nav.dashboards', to: '/dashboards', roles: ['admin'] },
   { icon: 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z', label: 'nav.audit', to: '/audit-logs', roles: ['auditor'] },
-  // Administration: a group like Relatórios, pinned to the foot of the rail.
+  // Administration: a group like Relatórios, after the other entries.
   {
-    icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', label: 'nav.admin', adminOnly: true, bottom: true,
+    icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', label: 'nav.admin', adminOnly: true,
     children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
   },
 ]
@@ -220,8 +220,6 @@ async function signOut() {
   content: ''; position: absolute; inset: 0 0 0 6px; background: var(--nav-bg); border-radius: 3px; z-index: -1;
 }
 .sidebar:not(.expanded) .subList { min-width: 190px; padding-top: 4px; padding-bottom: 4px; }
-/* A group at the foot of the rail opens upwards, so its flyout stays on screen. */
-.sidebar:not(.expanded) .navBottom.navGroup .subList { top: auto; bottom: 0; }
 .subTitle { padding: 6px 14px 4px; font-size: 11px; color: var(--nav-fg); }
 .sidebar.expanded .subList { display: block; padding-bottom: 4px; }
 /* Expanded, the entry itself is the selection; the group header is only a label. */
