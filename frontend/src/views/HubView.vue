@@ -316,13 +316,17 @@ function reportBatch(label, { done, failures }, skipped = 0) {
   error.value = failures.slice(0, 3).join(' · ') + (failures.length > 3 ? ` (+${failures.length - 3})` : '')
 }
 
+// Batch "Enviar" (administrators): ready vulnerabilities, or draft reports with vulnerabilities
+// that nobody else is editing; the rest of the selection is skipped, not failed.
 async function sendSelected() {
   batchOpen.value = false
-  const eligible = selectedRows.value.filter(canSendRow)
-  if (!eligible.length) { error.value = t('hub.nothingToSend'); return }
-  if (!(await confirmDialog(t('hub.confirmBatchSend', { n: eligible.length })))) return
+  const vulnsTab = isVulns.value
+  const eligible = selectedRows.value.filter(vulnsTab ? canSendRow : canSendReportRow)
+  if (!eligible.length) { error.value = t(vulnsTab ? 'hub.nothingToSend' : 'hub.nothingToSendReports'); return }
+  const ask = t(vulnsTab ? 'hub.confirmBatchSend' : 'hub.confirmBatchSendReports', { n: eligible.length })
+  if (!(await confirmDialog(ask))) return
   error.value = ''; notice.value = ''
-  const res = await runBatch(eligible, (v) => sendVuln(v.id))
+  const res = await runBatch(eligible, (r) => (vulnsTab ? sendVuln(r.id) : sendReport(r.id)))
   reportBatch(t('actions.send'), res, selectedRows.value.length - eligible.length)
   selected.value = new Set(); await load()
 }
@@ -401,7 +405,7 @@ onMounted(load)
           <div v-if="batchOpen" class="rowMenuInline" :style="batchPos">
             <button @click="exportSelected('pdf')">{{ t('hub.exportPdfZip') }}</button>
             <button v-if="isVulns" @click="exportSelected('xlsx')">{{ t('rpt.exportXlsx') }}</button>
-            <button v-if="isVulns && mayDispatch" @click="sendSelected">{{ t('actions.send') }}</button>
+            <button v-if="mayDispatch" @click="sendSelected">{{ t('actions.send') }}</button>
             <button v-if="isWriter" class="danger" @click="deleteSelected">{{ t('rowActions.delete') }}</button>
           </div>
         </div>

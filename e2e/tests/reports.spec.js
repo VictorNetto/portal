@@ -205,6 +205,29 @@ test.describe('reports', () => {
     await expect(page.locator('.rowMenuInline button:has-text("Enviar")')).toHaveCount(0)
   })
 
+  test('an admin sends several reports at once; what cannot be sent is skipped', async ({ page }) => {
+    autoDialogs(page)
+    const aliceTok = await login(alice.username, alice.password)
+    const u = tag()
+    const made = []
+    for (const k of ['a', 'b', 'c']) {
+      const r = await newReport(aliceTok, { name: `e2e-batch-${u}-${k}` })
+      reports.push(r.id)
+      await reportVuln(aliceTok, r.id, { identifier: `e2e-bs-${tag()}` })
+      await api(`/reports/${r.id}/lock`, { token: aliceTok, method: 'DELETE' })
+      made.push(r)
+    }
+    await api(`/reports/${made[2].id}/send`, { token: admin, method: 'POST' })   // already sent: skipped
+    await loginUI(page, 'admin', 'admin')
+    await page.goto(`/hub?entity=reports&q=e2e-batch-${u}`)
+    await expect(page.locator('.rtable tbody tr')).toHaveCount(3)
+    await page.locator('.tablePanel thead input.check').check()
+    await page.click('.toolbar .batchWrap button')
+    await page.click('.batchWrap .rowMenuInline button:has-text("Enviar")')
+    await expect(page.locator('.ok.msg')).toContainText('2 concluído(s), 1 ignorado(s), 0 com falha')
+    await expect(page.locator('.rtable tbody tr .pill', { hasText: 'Enviado' })).toHaveCount(3)
+  })
+
   test("an admin sends a draft report from the Hub's Ações menu", async ({ page }) => {
     autoDialogs(page)
     const aliceTok = await login(alice.username, alice.password)

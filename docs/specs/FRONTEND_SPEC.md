@@ -400,7 +400,8 @@ Batch `Ações` appears only when one or more rows are selected.
 
 Current batch actions:
 - `Exportar PDF (ZIP)`, and `Exportar Excel` for vulnerabilities;
-- `Enviar` (vulnerabilities; administrators only): sends the ready ones, skipping the rest;
+- `Enviar` (administrators only): on vulnerabilities sends the ready ones; on reports, the drafts
+  with vulnerabilities that nobody else is editing; the rest of the selection is skipped, not failed;
 - `Excluir`.
 
 Rules:
