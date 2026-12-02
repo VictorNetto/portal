@@ -8,6 +8,7 @@ import '@fontsource/inter/300.css'
 import '@fontsource/inter/400.css'
 import '@fontsource/inter/500.css'
 import './style.css'
+import './theme'   // applies the saved theme before the first render
 
 const app = createApp(App)
 const pinia = createPinia()

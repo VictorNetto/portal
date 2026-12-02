@@ -64,6 +64,10 @@
   --radius: 4px;
   --radius-sm: 3px;
   --shadow-pop: 0 6px 22px rgba(16, 24, 40, .12);
+  --shadow-menu: 0 4px 16px rgba(0, 0, 0, .08);
+  --scroll-thumb: #d3d9e0;
+  --backdrop: rgba(15, 23, 42, .32);
+  --badge: #d14343;
 
   --mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
   --sans: Inter, "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, sans-serif;
@@ -72,6 +76,58 @@
 [data-entity="reports"] {
   --accent: #4f46e5;
   --accent-soft: #eeedfc;
+}
+
+/* Dark theme (theme.js sets data-theme="dark" on <html>): the same tokens, swapped. Pills and
+   soft fills become translucent tints so they sit on any dark surface. The palette follows the
+   TV board's (dashboards.js, DARK). */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #0d141c;
+  --panel: #121b25;
+  --panel-2: #16212d;
+  --hover: #1b2735;
+
+  --line: #223042;
+  --line-2: #2c3c50;
+
+  --text: #e6edf3;
+  --text-2: #c9d4df;
+  --muted: #8a9bb0;
+  --dim: #64778c;
+
+  --nav-bg: #090f15;
+
+  --accent: #4cc17d;
+  --report-ink: #9d98ff;
+  --accent-soft: rgba(76, 193, 125, .14);
+  --accent-contrast: #06140c;
+
+  --st-draft-fg: #a3b2c2;  --st-draft-bg: rgba(163, 178, 194, .13);
+  --st-local-fg: #5cb8f0;  --st-local-bg: rgba(56, 163, 224, .16);
+  --st-sent-fg: #b39dff;   --st-sent-bg: rgba(155, 123, 255, .18);
+  --st-wait-fg: #f0a14a;   --st-wait-bg: rgba(240, 161, 74, .16);
+  --st-retest-fg: #e8c547; --st-retest-bg: rgba(245, 197, 66, .15);
+  --st-fixed-fg: #4fd18a;  --st-fixed-bg: rgba(60, 207, 123, .15);
+
+  --sev-hi: #ff6b6b;
+  --sev-me: #f0a14a;
+  --sev-lo: #8a9bb0;
+
+  --danger: #ff6b6b;
+  --danger-soft: rgba(255, 107, 107, .14);
+
+  --shadow-pop: 0 8px 28px rgba(0, 0, 0, .55);
+  --shadow-menu: 0 6px 20px rgba(0, 0, 0, .5);
+  --scroll-thumb: #2c3c50;
+  --backdrop: rgba(0, 0, 0, .55);
+  --badge: #e5484d;
+}
+[data-theme="dark"][data-entity="reports"] {
+  --accent: #9d98ff;
+  --accent-soft: rgba(157, 152, 255, .15);
+  --accent-contrast: #0e0c2b;
 }
 
 * { box-sizing: border-box; }
@@ -94,10 +150,10 @@ button { cursor: pointer; }
 .err { color: var(--danger); }
 
 /* Scrollbars */
-* { scrollbar-width: thin; scrollbar-color: #cbd2db transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #d3d9e0; border: 2px solid var(--bg); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid var(--bg); border-radius: 999px; }
 
 /* A section card's title row: the title, then (right) whether it goes into the documents. */
 .secHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
@@ -198,7 +254,7 @@ tbody tr:hover td { background: var(--hover); }
 .pageSelect { height: 28px; padding: 0 6px; }
 
 /* Modals: one look for every dialog in the portal (AppDialog, session, page modals). */
-.modalBack { position: fixed; inset: 0; z-index: 50; background: rgba(15, 23, 42, .32); display: grid; place-items: center; padding: 16px; }
+.modalBack { position: fixed; inset: 0; z-index: 50; background: var(--backdrop); display: grid; place-items: center; padding: 16px; }
 .modal { width: min(460px, 100%); padding: 18px 20px; display: grid; gap: 12px; }
 .modal .secTitle, .modal .hint { margin: 0; }
 .modalActions { display: flex; justify-content: flex-end; gap: 8px; }

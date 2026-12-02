@@ -202,7 +202,7 @@ async function signOut() {
 .sidebar.expanded .navLabel { display: inline; }
 .tip {
   display: none; position: absolute; left: calc(var(--sidebar) + 6px); top: 50%;
-  transform: translateY(-50%); background: var(--text); color: #fff;
+  transform: translateY(-50%); background: var(--text); color: var(--bg);
   padding: 4px 9px; border-radius: 3px; font-size: 12px; white-space: nowrap; z-index: 50;
 }
 .sidebar:not(.expanded) .navItem:hover .tip { display: block; }

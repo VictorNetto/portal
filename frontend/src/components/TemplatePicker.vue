@@ -60,7 +60,7 @@ onUnmounted(() => document.removeEventListener('click', onDoc))
 .opchip { border: 1px solid var(--line-2); background: var(--panel); color: var(--text-2); border-radius: var(--radius); padding: 4px 12px; font-size: 13px; }
 .opchip:hover:not(.on) { background: var(--hover); }
 .opchip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.tplMenu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 260px; max-width: 360px; max-height: 320px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0,0,0,.08); padding: 6px; display: grid; }
+.tplMenu { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; min-width: 260px; max-width: 360px; max-height: 320px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow-menu); padding: 6px; display: grid; }
 .tplGroup { font-size: 11px; color: var(--muted); padding: 8px 8px 4px; text-transform: uppercase; letter-spacing: .04em; }
 .tplItem { display: flex; justify-content: space-between; gap: 12px; text-align: left; border: 0; background: transparent; padding: 6px 8px; font-size: 13px; color: var(--text-2); border-radius: var(--radius); }
 .tplItem:hover { background: var(--hover); }

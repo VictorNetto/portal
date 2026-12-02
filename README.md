@@ -18,6 +18,7 @@ A self-hosted web platform for a professional red team to **manage, document, an
 | **Dashboards** | Charts written as one-line queries (counts and durations only), variables, live previews, read-only TV links — see [docs/specs/DASHBOARDS.md](docs/specs/DASHBOARDS.md), D18 |
 | **Administration** | Users and roles (admin · write_all · read_all · write_restricted · read_restricted · auditor · blue_team · dashboard; see D10, D17, D18), forced password change on first login, API keys, audit log viewer |
 | **Notifications** | A bell in the header with your to-dos: retests to do, tool findings to review, vulns to accept or decide on, fixes to redo, email that could not be delivered (admins); each clears itself when someone does it (SPEC §20) |
+| **Themes** | Light (default) and dark, or the operating system's; each user picks on Perfil (per browser) |
 | **Hub** | Vulnerabilities / Reports tabs, filter language, details drawer with timeline, row and batch actions |
 | **i18n** | PT-BR and EN (language selector in the profile menu) |
 

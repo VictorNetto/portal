@@ -337,6 +337,9 @@ const messages = {
     profile: {
       menu: 'Perfil',
       language: 'Idioma',
+      theme: 'Tema',
+      themes: { light: 'Claro', dark: 'Escuro', system: 'Igual ao sistema' },
+      themeHint: 'Vale para este navegador. "Igual ao sistema" segue o modo claro ou escuro do seu computador.',
       title: 'Meu perfil',
       subtitle: 'Seus dados e segurança da conta.',
       username: 'Login',
@@ -1070,6 +1073,9 @@ const messages = {
     profile: {
       menu: 'Profile',
       language: 'Language',
+      theme: 'Theme',
+      themes: { light: 'Light', dark: 'Dark', system: 'Same as system' },
+      themeHint: 'For this browser. "Same as system" follows your computer\'s light or dark mode.',
       title: 'My profile',
       subtitle: 'Your details and account security.',
       username: 'Login',

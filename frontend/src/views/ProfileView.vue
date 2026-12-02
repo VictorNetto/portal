@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api'
 import { t } from '../i18n'
+import { THEMES, setTheme, theme } from '../theme'
 import AppShell from '../components/AppShell.vue'
 
 const auth = useAuthStore()
@@ -102,6 +103,17 @@ async function submit() {
       <div class="row"><span class="muted">{{ t('profile.role') }}</span><span>{{ auth.user?.role ? t('roles.' + auth.user.role) : '—' }}</span></div>
     </section>
 
+    <section v-if="!forced" class="panel card themeCard">
+      <h2>{{ t('profile.theme') }}</h2>
+      <div class="themes" role="radiogroup" :aria-label="t('profile.theme')">
+        <label v-for="th in THEMES" :key="th" class="themeOpt" :class="{ on: theme === th }">
+          <input type="radio" name="theme" :value="th" :checked="theme === th" @change="setTheme(th)" />
+          {{ t('profile.themes.' + th) }}
+        </label>
+      </div>
+      <small class="hint">{{ t('profile.themeHint') }}</small>
+    </section>
+
     <section v-if="!forced" class="panel card namesCard">
       <h2>{{ t('profile.names') }}</h2>
       <form @submit.prevent="saveNames">
@@ -160,6 +172,14 @@ async function submit() {
 .card { max-width: 420px; padding: 18px; margin-bottom: 16px; }
 .card h2 { margin: 0 0 14px; font-size: 16px; font-weight: 400; }
 .card .field { margin-bottom: 14px; }
+.themes { display: flex; gap: 8px; margin-bottom: 10px; }
+.themeOpt {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; cursor: pointer;
+  border: 1px solid var(--line-2); border-radius: var(--radius); font-size: 13px; color: var(--text-2);
+}
+.themeOpt input { position: absolute; opacity: 0; pointer-events: none; }
+.themeOpt:hover:not(.on) { background: var(--hover); }
+.themeOpt.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .card input { width: 100%; height: 36px; }
 .hint { color: var(--dim); font-size: 12px; }
 .ok { color: var(--accent); font-size: 13px; }

@@ -212,7 +212,7 @@ watch(() => route.fullPath, refreshCount)
 .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .badge {
   position: absolute; top: -6px; right: -6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
-  background: #d14343; color: #fff; font-size: 10px; line-height: 17px; font-weight: 600; text-align: center;
+  background: var(--badge); color: #fff; font-size: 10px; line-height: 17px; font-weight: 600; text-align: center;
 }
 .panel {
   position: absolute; right: 0; top: 38px; width: 380px; max-height: 70vh; overflow-y: auto; z-index: 60;

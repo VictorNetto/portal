@@ -4,6 +4,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { t } from '../i18n'
 import { bucketLabel, colorOf, errorText, fmtValue, groupLabel, measureLabel } from '../dashboards'
+import { isDark } from '../theme'
 
 const props = defineProps({
   result: { type: Object, default: null },
@@ -14,6 +15,9 @@ const props = defineProps({
   // Fill the parent's height (the TV tiles) instead of `height`.
   fill: { type: Boolean, default: false },
 })
+// The dark palette on the TV board, and in the portal when its theme is dark (the surfaces follow
+// the theme's tokens by themselves).
+const darkPalette = computed(() => props.dark || isDark.value)
 
 const box = ref(null)
 const width = ref(480)
@@ -40,12 +44,12 @@ const xLabels = computed(() => (r.value?.x || []).map((x) =>
 const xFull = computed(() => (r.value?.x || []).map((x) =>
   r.value.over ? bucketLabel(x.key, r.value.over.unit) : groupLabel(xDim.value, x)))
 const series = computed(() => (r.value?.series || []).map((s, i) => ({
-  key: s.key, label: groupLabel(sDim.value, s), color: colorOf(sDim.value, s.key, i, props.dark),
+  key: s.key, label: groupLabel(sDim.value, s), color: colorOf(sDim.value, s.key, i, darkPalette.value),
 })))
 const single = computed(() => !series.value.length)
 // A single series grouped by severity or status keeps those colors on each bar.
 const barColor = (xi, si) => (single.value
-  ? colorOf(xDim.value, r.value.x[xi].key, null, props.dark)
+  ? colorOf(xDim.value, r.value.x[xi].key, null, darkPalette.value)
   : series.value[si].color)
 
 const values = computed(() => r.value?.values || [])
@@ -119,7 +123,7 @@ const colTotals = computed(() => {
 const lines = computed(() => {
   const n = values.value.length
   const cx = (i) => M.value.l + (i + 0.5) * band.value
-  const ss = single.value ? [{ key: null, label: '', color: colorOf(null, null, null, props.dark) }] : series.value
+  const ss = single.value ? [{ key: null, label: '', color: colorOf(null, null, null, darkPalette.value) }] : series.value
   return ss.map((s, si) => {
     let d = ''
     let pen = false

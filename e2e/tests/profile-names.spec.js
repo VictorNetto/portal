@@ -51,3 +51,22 @@ test.describe('profile names', () => {
     await expect(page.locator('.utable tbody tr td').nth(1)).toHaveText(name)
   })
 })
+
+test('the theme is chosen on Perfil and kept in the browser', async ({ page }) => {
+  const user = await createUser(await adminToken(), 'write_all')
+  await loginUI(page, user.username, user.password)
+  const html = page.locator('html')
+  await expect(html).toHaveAttribute('data-theme', 'light')                 // the default
+  await page.goto('/profile')
+  await page.locator('.themeOpt', { hasText: 'Escuro' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  expect(bg).toBe('rgb(13, 20, 28)')                                        // the dark tokens apply
+  await page.goto('/hub')
+  await expect(html).toHaveAttribute('data-theme', 'dark')                  // kept across pages and reloads
+  await page.reload()
+  await expect(html).toHaveAttribute('data-theme', 'dark')
+  await page.goto('/profile')
+  await page.locator('.themeOpt', { hasText: 'Claro' }).click()
+  await expect(html).toHaveAttribute('data-theme', 'light')
+})

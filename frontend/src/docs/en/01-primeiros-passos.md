@@ -28,7 +28,7 @@ After five failed sign-in attempts within 15 minutes, the account is locked for 
 <!-- page: perfil -->
 # Your profile and your name
 
-Your **Profile**, in your user menu, shows who you are to the portal: your username, your role and the names others know you by. It is also where you change your password.
+Your **Profile**, in your user menu, shows who you are to the portal: your username, your role and the names others know you by. It is also where you change your password and pick the **theme**: **Light**, **Dark** or **Same as system**, which follows your computer's light or dark mode. The theme applies to the browser you chose it in, like the language.
 
 Your **username** is what you type to sign in. It may be an email address, an employee number or any other identifier your organisation uses. Only an administrator sets it, and it doesn't change afterwards.
 

@@ -74,7 +74,7 @@ onUnmounted(() => document.removeEventListener('click', onDoc))
 .opchip:disabled { cursor: default; opacity: .7; }
 .opchip.plus { padding: 4px 10px; }
 .opadd { position: relative; }
-.oppop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 220px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0,0,0,.08); padding: 8px; display: grid; gap: 6px; }
+.oppop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 20; width: 220px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow-menu); padding: 8px; display: grid; gap: 6px; }
 .opsearch { width: 100%; box-sizing: border-box; }
 .oplist { max-height: 200px; overflow-y: auto; display: grid; }
 .opitem { text-align: left; border: 0; background: transparent; padding: 6px 8px; font-size: 13px; color: var(--text-2); border-radius: var(--radius); }

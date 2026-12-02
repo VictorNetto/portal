@@ -140,17 +140,20 @@ The Blue Team (D17) and dashboard accounts (D18) have their own short rails.
 
 ### 3.1 Theme
 
-The MVP theme is **console-like / terminal-like**.
+Two themes, **Claro** (light, the default) and **Escuro** (dark), plus **Igual ao sistema**, which
+follows the operating system's light or dark mode and switches with it. Each user picks one on
+**Perfil → Tema**; the choice is kept in that browser (`localStorage`, like the language) and
+applied before the first render (`frontend/src/theme.js`), as `data-theme="light|dark"` on
+`<html>`.
 
-**Visual goals:**
-- premium modern terminal look;
-- dark graphite / green-black background;
-- restrained phosphor-green accents;
-- subtle cyan support accents;
-- off-white and pale green-gray text;
-- thin typography;
-- thin borders;
-- compact operational density.
+Every colour is a token on `:root` (`style.css`); the dark theme redefines the same tokens under
+`[data-theme="dark"]` (and `[data-theme="dark"][data-entity="reports"]` for the reports accent).
+Components use tokens only, never literal colours, so both themes stay complete: surfaces, lines,
+text, the accents, status pills (translucent tints on dark), severity, danger, shadows, the
+scrollbar and the modal backdrop. In-app charts use the dark chart palette in the dark theme (the
+same one the TV board always uses, `dashboards.js`); the TV board stays dark in any theme.
+
+The rules below were the first (console-like) design brief; the tokens are the reference now.
 
 ### 3.2 Color Principles
 

@@ -36,7 +36,7 @@ onUnmounted(() => { document.removeEventListener('click', onDoc); document.remov
 
 <style scoped>
 .exportWrap { position: relative; display: inline-block; }
-.exportMenu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 170px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: 0 4px 16px rgba(0,0,0,.08); padding: 4px; display: grid; }
+.exportMenu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 170px; background: var(--panel); border: 1px solid var(--line-2); border-radius: var(--radius); box-shadow: var(--shadow-menu); padding: 4px; display: grid; }
 .exportMenu button { text-align: left; border: 0; background: transparent; padding: 7px 10px; font-size: 13px; color: var(--text-2); border-radius: var(--radius); }
 .exportMenu button:hover { background: var(--hover); }
 </style>
