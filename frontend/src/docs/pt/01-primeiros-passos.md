@@ -28,7 +28,7 @@ Depois de cinco tentativas de login sem sucesso em 15 minutos, a conta fica bloq
 <!-- page: perfil -->
 # Seu perfil e seu nome
 
-O **Perfil**, no menu do seu usuário, mostra quem você é para o portal: o seu login, o seu papel e os nomes pelos quais os outros o conhecem. É também onde você troca a sua senha e escolhe o **tema**: **Claro**, **Escuro** ou **Igual ao sistema**, que acompanha o modo claro ou escuro do seu computador. O tema vale para o navegador em que você o escolheu, como o idioma.
+O **Perfil**, no menu do seu usuário, mostra quem você é para o portal: o seu login, o seu papel e os nomes pelos quais os outros o conhecem. É também onde você troca a sua senha e escolhe o **tema**: **Claro**, **Escuro** ou **Sistema**, que acompanha o modo claro ou escuro do seu computador. O tema vale para o navegador em que você o escolheu, como o idioma.
 
 O **login** é o que você digita para entrar. Pode ser um e-mail, uma matrícula ou qualquer outro identificador que a sua organização use. Só um administrador o define, e ele não muda depois.
 

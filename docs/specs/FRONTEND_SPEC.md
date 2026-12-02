@@ -140,7 +140,7 @@ The Blue Team (D17) and dashboard accounts (D18) have their own short rails.
 
 ### 3.1 Theme
 
-Two themes, **Claro** (light, the default) and **Escuro** (dark), plus **Igual ao sistema**, which
+Two themes, **Claro** (light, the default) and **Escuro** (dark), plus **Sistema**, which
 follows the operating system's light or dark mode and switches with it. Each user picks one on
 **Perfil → Tema**; the choice is kept in that browser (`localStorage`, like the language) and
 applied before the first render (`frontend/src/theme.js`), as `data-theme="light|dark"` on
