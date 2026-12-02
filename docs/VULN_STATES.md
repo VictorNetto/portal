@@ -20,7 +20,7 @@ the full spec is [SPEC §2, §4, §9, §10.2](specs/SPEC.md).
 | State | Code | Meaning | Content editable? |
 |---|---|---|---|
 | Rascunho | `draft` | Being written; may be incomplete | Yes (writers; inside a report, only the holder of the report's lock) |
-| Pronta | `ready` | Complete, numbered `VULN-xxxx`, waiting to be sent | Yes (writers) |
+| Pronta | `ready` | Complete, waiting to be sent: alone (numbered `VULN-xxxx`), or with its report (numbered when the report is sent) | Yes (writers; inside a report, only the holder of the report's lock) |
 | Enviada | `sent` | Released to the Blue Team; waiting for it to accept it (or accept the risk), then for an RV ID | No: only internal notes and operators |
 | Em correção | `fixing` | The Blue Team recorded the RV ID and the fix is in progress | No (notes and operators) |
 | Em reteste | `retesting` | The fix is ready; the red team checks it | No (notes and operators) |
@@ -34,8 +34,8 @@ appears in **Novas** before acceptance and in **Aguardando RV** after it.
 ```mermaid
 stateDiagram-v2
     [*] --> draft
-    draft --> ready: Concluir (writers)
-    ready --> sent: Enviar (admins)
+    draft --> ready: Concluir (writers; in a report, under its lock)
+    ready --> sent: Enviar (admins; a report's vulns go with the report, all ready)
     sent --> sent: Aceitar (Blue Team)
     sent --> fixing: RV ID (Blue Team, after accepting; or an rv:write key)
     sent --> risk_accepted: Assumir risco (Blue Team)
@@ -54,11 +54,14 @@ stateDiagram-v2
 |---|---|---|---|---|
 | — | Create | `draft` | Writers; `vulns:write` key (`draft` or `ready`) | Inside a draft report, only the holder of the report's lock |
 | `draft` | Edit, attach evidence | `draft` | Writers | Standalone: optimistic version check. In a report: under the lock. |
-| `draft` | **Concluir** | `ready` | Writers | Needs identifier, description and finding detail; assigns `VULN-xxxx` |
+| `draft` (standalone) | **Concluir** | `ready` | Writers | Needs identifier, description and finding detail; assigns `VULN-xxxx` |
 | `draft`, `ready` | Edit through the API | same | `vulns:write` key | Standalone only, not inside a draft report |
-| `ready` | Edit, attach evidence | `ready` | Writers | |
-| `ready` | **Enviar** | `sent` | **Admins only** | From the page, the Hub's *Ações* menu or the batch actions. If email delivery fails, it stays `ready`. |
-| `draft` (in a report) | **Enviar** the report | `sent` (with every vuln of the report) | **Admins only** | Not while someone else is editing the report; a failed delivery leaves the report frozen until *Tentar novamente* |
+| `ready` | Edit, attach evidence | `ready` | Writers | In a report: under the lock |
+| `ready` (standalone) | **Enviar** | `sent` | **Admins only** | From the page, the Hub's *Ações* menu or the batch actions. If email delivery fails, it stays `ready`. |
+| `draft` (in a report) | **Concluir** | `ready` (in the report) | Writers holding the report's lock | Same required fields; numbered when the report is sent |
+| `draft`, `ready` (standalone) | **Vincular** to a draft report | same status, in the report | Writers holding the report's lock | Keeps its number |
+| `draft`, `ready` (in a report) | **Desvincular** | same status, standalone | Writers holding the report's lock | A ready one without a number gets it then |
+| `ready` (in a report) | **Enviar** the report | `sent` (with every vuln of the report) | **Admins only** | Only when the report has vulns and all are ready (otherwise *Enviar* is disabled with the reason); not while someone else is editing it; numbers assigned by severity; a failed delivery leaves the report frozen until *Tentar novamente* |
 | `sent` | **Aceitar** | `sent` (accepted) | Blue Team | Required before the RV ID |
 | `sent` | **Registrar RV** | `fixing` | Blue Team (after accepting); `rv:write` key (accepts as well) | The RV ID is unique and never changes afterwards (except by an admin correction) |
 | `sent` | **Assumir risco** | `risk_accepted` | Blue Team | Reason of at least 5 characters; allowed before or after accepting |
@@ -72,8 +75,9 @@ stateDiagram-v2
 | any | *No documento* (sections in the exports) | same | Writers | Not content: saved at once, no new version |
 | any | Delete | — | Admins and Editor (todos); a restricted editor only what it created | Inside a draft report, under the lock |
 
-A vulnerability **inside a draft report** has no life of its own. It is written and completed
-under the report's lock and is sent with the report, never alone. Once the report is sent, each
+A vulnerability **inside a draft report** is written and completed (*Concluir*) under the
+report's lock and is sent with the report, never alone; the report can be sent only when every
+one of its vulnerabilities is ready. Once the report is sent, each
 of its vulnerabilities follows the table above independently.
 
 ## Who is notified
@@ -83,7 +87,7 @@ itself when anyone does the work.
 
 | After | To-do | For |
 |---|---|---|
-| `draft` → `ready` (a person, or a tool creating it ready) | Pronta para envio | Admins |
+| `draft` → `ready` of a standalone vuln (a person, or a tool creating it ready) | Pronta para envio | Admins |
 | A tool creates a draft | Rascunho para concluir (or one line per batch) | Its operators |
 | `ready` → `sent` (alone or in a report) | Nova vulnerabilidade / Relatório: N novas | Blue Team |
 | `fixing` → `retesting` | Reteste solicitado | Its operators (else the report's, else the creator) |

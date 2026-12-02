@@ -41,9 +41,9 @@ test.describe('linking vulnerabilities to a report', () => {
 
     const rows = page.locator('.vt tbody tr')
     await expect(rows).toHaveCount(2)
-    await expect(page.locator('.vt tbody tr', { hasText: `${u}-ready` }).locator('.pill')).toHaveText('Rascunho')
+    await expect(page.locator('.vt tbody tr', { hasText: `${u}-ready` }).locator('.pill')).toHaveText('Pronta')   // keeps its status
 
-    // unlink: it becomes a standalone draft again
+    // unlink: it becomes standalone again, in its status
     await page.locator('.vt tbody tr', { hasText: `${u}-draft` }).getByRole('button', { name: 'Desvincular' }).click()
     await expect(rows).toHaveCount(1)
     const back = await api(`/vulnerabilities/${draft.id}`, { token: alice.token })

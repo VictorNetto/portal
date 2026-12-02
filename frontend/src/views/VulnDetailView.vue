@@ -126,6 +126,9 @@ async function setInDoc(key, on) {
 }
 const isDraft = computed(() => !inReport.value && (isNew.value || vuln.value?.status === 'draft'))
 const isReady = computed(() => vuln.value?.status === 'ready')
+// Concluir: a draft, standalone or inside a report (then under the report's lock, like any edit).
+const canComplete = computed(() => isWriter.value && (isNew.value || vuln.value?.status === 'draft') &&
+  (!inReport.value || (lockMine.value && reportCtx.value?.status === 'draft')))
 const attachEditable = computed(() =>
   inReport.value ? lockMine.value : (isNew.value || ['draft', 'ready'].includes(vuln.value?.status)))
 
@@ -567,8 +570,8 @@ watch(() => route.fullPath, () => {
           </button>
           <button v-for="a in nextActions" :key="a.to" class="btn" :class="{ primary: a.primary }"
                   @click="doTransition(a)">{{ t(a.label) }}</button>
-          <button v-if="isReady && isWriter && canSend(auth.user)" class="btn" @click="doSend">{{ t('actions.send') }}</button>
-          <button v-if="isDraft && isWriter" class="btn" :disabled="saving" @click="doComplete">{{ t('vform.complete') }}</button>
+          <button v-if="isReady && !inReport && isWriter && canSend(auth.user)" class="btn" @click="doSend">{{ t('actions.send') }}</button>
+          <button v-if="canComplete" class="btn" :disabled="saving" @click="doComplete">{{ t('vform.complete') }}</button>
           <button v-if="canTakeReportLock" class="btn primary" @click="takeLock">{{ t('rpt.edit') }}</button>
         <button v-if="editableFields.size" class="btn primary" :disabled="saving" @click="save">
             {{ saving ? t('vuln.saving') : (isDraft ? t('vform.saveDraft') : t('vuln.save')) }}

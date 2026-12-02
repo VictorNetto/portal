@@ -244,6 +244,32 @@ test.describe('reports', () => {
     await expect(row.locator('.pill')).toHaveText('Enviado')
   })
 
+  test('a report is sent only with vulns, all ready: the reason is shown, Concluir works inside the report', async ({ page }) => {
+    autoDialogs(page)
+    const r = await newReport(admin, { name: `e2e-ready-${tag()}` })
+    reports.push(r.id)
+    await loginUI(page, 'admin', 'admin')
+    await page.goto(`/reports/${r.id}`)
+    const send = page.locator('.pageActions button:has-text("Enviar")')
+    await expect(send).toBeDisabled()
+    await expect(page.locator('.sendBlock')).toContainText('Sem vulnerabilidades')
+
+    const v = await reportVuln(admin, r.id, { ready: false, finding_detail: 'f' })
+    await page.reload()
+    await expect(page.locator('.sendBlock')).toContainText('1 vulnerabilidade(s) em rascunho')
+    await expect(send).toBeDisabled()
+
+    await page.click('.pageActions button:has-text("Editar")')                    // a reload let the lock go
+    await page.locator('.vt tbody tr', { hasText: v.identifier }).click()           // in the app: the lock stays
+    await page.click('.pageActions button:has-text("Concluir")')
+    await expect(page.locator('.titleBlock p')).toContainText('Pronta')
+    await page.locator('.crumbs a').nth(1).click()
+    await expect(page.locator('.sendBlock')).toHaveCount(0)
+    await expect(send).toBeEnabled()
+    await send.click()
+    await expect(page.locator('.subline .pill')).toHaveText('Enviado')
+  })
+
   test('an unfinished report warns before the user leaves', async ({ page }) => {
     const dialogs = autoDialogs(page, { accept: false })
     const r = await newReport(admin, { name: `e2e-warn-${tag()}` })

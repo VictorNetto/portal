@@ -194,10 +194,16 @@ def new_report(c: Client, **fields) -> dict:
     return r.json()
 
 
-def report_vuln(c: Client, report_id: str, **fields) -> dict:
-    body = {"identifier": f"pytest-{tag()}", "description": "d", **fields}
+def report_vuln(c: Client, report_id: str, *, ready: bool = True, **fields) -> dict:
+    """A vuln inside a draft report (`c` holds its lock). Completed (ready) unless ready=False:
+    a report is sent only when all its vulns are ready."""
+    body = {"identifier": f"pytest-{tag()}", "description": "d", "finding_detail": "f", **fields}
     r = c.post(f"/reports/{report_id}/vulnerabilities", body)
     assert r.status_code == 201, r.text
+    if not ready:
+        return r.json()
+    r = c.post(f"/vulnerabilities/{r.json()['id']}/complete")
+    assert r.status_code == 200, r.text
     return r.json()
 
 

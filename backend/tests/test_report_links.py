@@ -25,9 +25,10 @@ def test_linking_brings_draft_and_ready_vulns_into_the_report(writer):
     assert r.status_code == 200, r.text
     assert {v["id"] for v in r.json()["vulnerabilities"]} == {draft["id"], ready["id"]}
     back = writer.get(f"/vulnerabilities/{ready['id']}").json()
-    # Inside a report a vuln is a draft sent with the report; its number stays.
-    assert back["report_id"] == rep["id"] and back["status"] == "draft"
+    # Inside a report a vuln keeps its status (the report is sent when all are ready) and number.
+    assert back["report_id"] == rep["id"] and back["status"] == "ready"
     assert back["internal_id"] == ready["internal_id"]
+    assert writer.get(f"/vulnerabilities/{draft['id']}").json()["status"] == "draft"
 
 
 def test_linking_needs_the_report_lock_and_a_draft_report(writer, writer2):
@@ -53,13 +54,15 @@ def test_sent_vulns_and_vulns_of_another_report_cannot_be_linked(writer):
     assert writer.get(f"/vulnerabilities/{ok['id']}").json()["report_id"] is None
 
 
-def test_unlinking_makes_it_a_standalone_draft_again(writer):
+def test_unlinking_makes_it_standalone_in_its_status(writer):
     rep = new_report(writer)
-    v = report_vuln(writer, rep["id"])
+    v = report_vuln(writer, rep["id"])                                  # ready, not numbered yet
+    assert v["status"] == "ready" and v["internal_id"] is None
     r = writer.post(f"/reports/{rep['id']}/vulnerabilities/{v['id']}/unlink")
     assert r.status_code == 200 and r.json()["vulnerabilities"] == []
     back = writer.get(f"/vulnerabilities/{v['id']}").json()
-    assert back["report_id"] is None and back["status"] == "draft"
+    assert back["report_id"] is None and back["status"] == "ready"
+    assert back["internal_id"].startswith("VULN-")                     # a standalone ready vuln has one
     # Now it is edited on its own, without the report's lock.
     assert writer.patch(f"/vulnerabilities/{v['id']}", {"version": back["version"], "cwe": "CWE-79"}).status_code == 200
     # Unlinking a vuln that is not in the report is a 404.

@@ -144,10 +144,21 @@ def send(
         raise HTTPException(status.HTTP_409_CONFLICT, "The report is already sent")
 
     if not report.sending:
-        # --- preconditions: nobody else is editing it (the caller's own lock is fine); every
-        # vuln has an identifier (D3)
+        # --- preconditions: nobody else is editing it (the caller's own lock is fine); it has
+        # vulnerabilities and every one of them is ready (completed, D3)
         report_lock.require_sendable(report, user)
         vulns = report_svc._vulns_of(session, report)
+        if not vulns:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                "A report without vulnerabilities cannot be sent: add at least one",
+            )
+        drafts = [v for v in vulns if v.status != VulnStatus.ready]
+        if drafts:
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_ENTITY,
+                f"{len(drafts)} vulnerability(ies) still in draft: complete them (Concluir) before sending",
+            )
         missing = [v for v in vulns if _blank(v.identifier)]
         if missing:
             raise HTTPException(
@@ -231,7 +242,7 @@ def send(
         audit.record(
             session, action=AuditAction.status_change, user_id=user.id,
             entity_type="vulnerability", entity_id=v.id,
-            detail={"from": "draft", "to": "sent", "report_id": str(report.id)},
+            detail={"from": "ready", "to": "sent", "report_id": str(report.id)},
             request=request,
         )
     report.status = ReportStatus.sent

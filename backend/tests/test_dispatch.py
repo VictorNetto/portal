@@ -11,7 +11,7 @@ from conftest import (
     tag,
     upload,
 )
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app import dispatcher
 from app.db import SessionLocal
@@ -45,14 +45,29 @@ def test_only_an_administrator_sends_and_not_while_someone_edits(writer):
     assert r.json()["status"] == "sent" and r.json()["lock"] is None
 
 
-def test_every_vuln_needs_an_identifier(writer):
-    rid, *_rest, extra = build_report(writer, blank_identifier=True)
+def test_a_report_is_sent_only_with_vulns_and_all_of_them_ready(writer):
+    empty = new_report(writer)["id"]
+    r = send_report(writer, empty)
+    assert r.status_code == 422 and "without vulnerabilities" in r.json()["detail"]
+
+    rid, *_ = build_report(writer)
+    draft = report_vuln(writer, rid, ready=False)
     r = send_report(writer, rid)
-    assert r.status_code == 422 and "identifier" in r.json()["detail"]
-    assert writer.get(f"/reports/{rid}").json()["status"] == "draft"          # nothing changed
+    assert r.status_code == 422 and "1 vulnerability(ies) still in draft" in r.json()["detail"]
+    assert writer.get(f"/reports/{rid}").json()["draft_count"] == 1
     writer.post(f"/reports/{rid}/lock")
-    writer.patch(f"/vulnerabilities/{extra['id']}", {"version": extra["version"], "identifier": f"pytest-{tag()}"})
+    done = writer.post(f"/vulnerabilities/{draft['id']}/complete")           # Concluir, under the lock
+    assert done.status_code == 200 and done.json()["status"] == "ready"
+    assert done.json()["internal_id"] is None                                 # numbered on send
     assert send_report(writer, rid).status_code == 200
+
+
+def test_completing_a_report_vuln_needs_the_lock_and_the_fields(writer, writer2):
+    rid = new_report(writer)["id"]
+    v = report_vuln(writer, rid, ready=False, finding_detail="")
+    assert writer2.post(f"/vulnerabilities/{v['id']}/complete").status_code == 409   # not their lock
+    r = writer.post(f"/vulnerabilities/{v['id']}/complete")
+    assert r.status_code == 422 and "finding_detail" in r.json()["detail"]
 
 
 def test_dispatch_releases_the_vulns_in_severity_order(writer, reader):
@@ -136,6 +151,8 @@ def test_failed_delivery_leaves_a_frozen_draft_and_retry_does_not_reissue_ids():
             rid = report.id
             report_svc.create_vuln(s, rid, VulnCreate(identifier=f"pytest-{tag()}", cvss_score=8, description="d"), admin, None)
             report_svc.create_vuln(s, rid, VulnCreate(identifier=f"pytest-{tag()}", cvss_score=2, description="d"), admin, None)
+            s.execute(text("UPDATE vulnerabilities SET status = 'ready' WHERE report_id = :r"), {"r": rid})   # completed
+            s.commit()
 
             from fastapi import HTTPException
 
@@ -148,7 +165,7 @@ def test_failed_delivery_leaves_a_frozen_draft_and_retry_does_not_reissue_ids():
             vulns = list(s.scalars(select(Vulnerability).where(Vulnerability.report_id == rid)))
             # Phase 1 is committed; nothing is labelled "sent" (D2), and the report is frozen.
             assert rep.status == ReportStatus.draft and rep.sending and "SMTP unreachable" in rep.send_error
-            assert all(v.status == VulnStatus.draft and v.internal_id for v in vulns)
+            assert all(v.status == VulnStatus.ready and v.internal_id for v in vulns)
             assert rep.sent_at is None and all(v.sent_at is None for v in vulns)
             ids = sorted(v.internal_id for v in vulns)
             number = rep.internal_id

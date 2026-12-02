@@ -69,12 +69,12 @@ assumes the risk (`risk_accepted`) → when the fix is done, a retest (`retestin
 | Type | `report_id` | Lock | Lifecycle |
 |---|---|---|---|
 | **Standalone** | `NULL` | None; optimistic concurrency (D5) | Full lifecycle (§2.1) |
-| **Report vuln** | Set (exclusive) | The report's lock (§3) | `draft` inside the report; on its own once the report is sent (§2.3) |
+| **Report vuln** | Set (exclusive) | The report's lock (§3) | `draft` → `ready` inside the report; on its own once the report is sent (§2.3) |
 
 A vulnerability belongs to **at most one report**. While a report is a draft, standalone vulns
-that were not sent yet (`draft`, `ready`) can be **linked** into it — a `ready` one goes back to
-`draft` and keeps its number — and a report vuln can be **taken out**, becoming a standalone draft
-again. A sent vuln never changes report.
+that were not sent yet (`draft`, `ready`) can be **linked** into it, keeping their status and
+number, and a report vuln can be **taken out**, becoming standalone in its status (a `ready` one
+without a number is numbered then, as standalone ready vulns always are). A sent vuln never changes report.
 
 ### One Table Per Entity
 
@@ -130,16 +130,20 @@ computed, never stored: `closed_count` (fixed or risk accepted) of `vulnerabilit
 ### 2.3 Report Vulnerability
 
 ```
-draft   (inside the report; edited under the report lock)
-  │
-  └── report sent (one transaction with the report)
-           ▼
-         sent ──► fixing ⇄ retesting ──► fixed
-           └────► risk_accepted
+draft ──[Concluir]──► ready   (inside the report; under the report lock; not numbered yet)
+                        │
+                        └── report sent (one transaction with the report; only when every
+                            vuln of the report is ready)
+                                 ▼
+                               sent ──► fixing ⇄ retesting ──► fixed
+                                 └────► risk_accepted
 ```
 
-When the report is sent, all its vulns move to `sent` together and are delivered in one package
-(§9). From then on each one follows §2.1 on its own; the report keeps listing them and shows their
+Inside a draft report a vuln is completed with *Concluir* like a standalone one (identifier,
+description and finding detail required), by the holder of the report's lock; it stays editable
+while ready. It gets its `VULN-xxxx` when the report is sent, so numbers follow severity across
+the report. When the report is sent, all its vulns move to `sent` together and are delivered in
+one package (§9). From then on each one follows §2.1 on its own; the report keeps listing them and shows their
 progress.
 
 ### 2.4 Admin Correction (D6)
@@ -323,8 +327,11 @@ else's live lock refuses it (`409`), since their unsaved work would be lost; the
 unsaved changes are saved first. In two phases
 so a failure never reads as sent (D2, D14, D16):
 
-**Before freezing:** every vuln must have identifier, description and finding detail (D3); the
-package is built first, so content that cannot be rendered is refused and the report stays an
+**Before freezing:** the report has at least one vuln and **every vuln is `ready`** (completed,
+with identifier, description and finding detail, D3); otherwise `422` names what is missing ("A
+report without vulnerabilities cannot be sent", "N vulnerability(ies) still in draft"). The
+report page and the Hub show *Enviar* disabled with the same reason (`draft_count` on each report
+row). The package is built first, so content that cannot be rendered is refused and the report stays an
 editable draft.
 
 **Phase 1 — one DB transaction:** `sending` set (the report is frozen), `OP-xxxx` and the vulns'

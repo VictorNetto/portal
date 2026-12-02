@@ -89,12 +89,17 @@ export async function newReport(token, fields = {}) {
   return data
 }
 
-export async function reportVuln(token, reportId, fields = {}) {
+/** A vuln inside a draft report (`token` holds its lock), completed (ready) unless
+ *  { ready: false }: a report is sent only when all its vulns are ready. */
+export async function reportVuln(token, reportId, { ready = true, ...fields } = {}) {
   const { status, data } = await api(`/reports/${reportId}/vulnerabilities`, {
-    token, body: { identifier: `e2e-${tag()}`, description: 'd', ...fields },
+    token, body: { identifier: `e2e-${tag()}`, description: 'd', finding_detail: 'f', ...fields },
   })
   if (status !== 201) throw new Error(`reportVuln failed: ${status}`)
-  return data
+  if (!ready) return data
+  const done = await api(`/vulnerabilities/${data.id}/complete`, { token, method: 'POST' })
+  if (done.status !== 200) throw new Error(`reportVuln complete failed: ${done.status}`)
+  return done.data
 }
 
 /** Best-effort cleanup of what a test created (soft deletes; sent reports stay). */

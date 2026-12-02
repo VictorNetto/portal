@@ -179,7 +179,7 @@ def test_a_failed_email_is_one_counting_notice_for_the_admins_until_email_works_
     """Not about a report or a vuln: any email the dispatcher fails to deliver. The report's
     own failed-send notice is gone; the report page shows that it is frozen."""
     from fastapi import HTTPException
-    from sqlalchemy import select
+    from sqlalchemy import select, text
     from test_dispatch import FlakyTransport
 
     from app import dispatcher
@@ -198,6 +198,8 @@ def test_a_failed_email_is_one_counting_notice_for_the_admins_until_email_works_
             me = s.scalar(select(User).where(User.username == "admin"))
             rid = report_svc.create(s, ReportCreate(name=f"pytest-fail-{tag()}"), me, None).id
             report_svc.create_vuln(s, rid, VulnCreate(identifier=f"pytest-{tag()}", description="d"), me, None)
+            s.execute(text("UPDATE vulnerabilities SET status = 'ready' WHERE report_id = :r"), {"r": rid})   # completed
+            s.commit()
             for _ in range(2):
                 with pytest.raises(HTTPException):
                     report_dispatch.send(s, rid, me, None)

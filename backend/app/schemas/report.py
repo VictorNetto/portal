@@ -134,6 +134,7 @@ class ReportListItem(BaseModel):
     sent_at: datetime | None
     fixed_count: int = 0        # how many of `vuln_count` are fixed: the report's progress
     closed_count: int = 0       # fixed or risk accepted: all closed means the report is done
+    draft_count: int = 0        # vulns still in draft: a report is sent only with none left
     created_at: datetime
     updated_at: datetime
 

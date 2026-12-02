@@ -306,6 +306,14 @@ const sendingNow = ref(false)
 // Only an administrator sends. A saved draft is sent from its page, whether or not it is being edited, unless someone else
 // is editing it (the server refuses that too); a failed send is retried the same way.
 const mayDispatch = computed(() => canSend(auth.user) && !isNew.value && status.value === 'draft' && (frozen.value || !lockOther.value))
+// Why Enviar is not possible yet: a report is sent with vulnerabilities, all of them ready.
+const sendBlock = computed(() => {
+  if (frozen.value || !report.value) return ''
+  const vs = report.value.vulnerabilities || []
+  if (!vs.length) return t('rpt.sendNeedsVulns')
+  const drafts = vs.filter((v) => v.status === 'draft').length
+  return drafts ? t('rpt.sendNeedsReady', { n: drafts }) : ''
+})
 
 async function doSend() {
   const retry = frozen.value
@@ -523,10 +531,11 @@ async function saveTemplate() {
             <button v-if="canSaveTemplate" class="btn" @click="openTemplateModal">{{ t('tpl.saveAs') }}</button>
             <button v-if="canTakeLock" class="btn primary" @click="takeLock">{{ t('rpt.edit') }}</button>
             <button v-if="lockMine && status === 'draft'" class="btn" @click="giveUpLock">{{ t('rpt.stopEditing') }}</button>
-            <button v-if="editing || notesOnly" class="btn" :class="{ primary: !mayDispatch }" :disabled="saving" @click="save">
+            <button v-if="editing || notesOnly" class="btn" :class="{ primary: !mayDispatch || !!sendBlock }" :disabled="saving" @click="save">
               {{ saving ? t('vuln.saving') : t('vuln.save') }}
             </button>
-            <button v-if="mayDispatch" class="btn" :class="{ primary: editing || frozen }" :disabled="sendingNow || saving" @click="doSend">
+            <button v-if="mayDispatch" class="btn" :class="{ primary: (editing || frozen) && !sendBlock }"
+                    :disabled="sendingNow || saving || !!sendBlock" :title="sendBlock || undefined" @click="doSend">
               {{ sendingNow ? t('rpt.sendingBtn') : (frozen ? t('rpt.retry') : t('actions.send')) }}
             </button>
           </div>
@@ -536,6 +545,7 @@ async function saveTemplate() {
         <FlashMsg v-model="error" kind="err" />
         <!-- lock banner -->
         <template v-if="report && !loading">
+          <p v-if="mayDispatch && sendBlock" class="sendBlock">{{ sendBlock }}</p>
           <p v-if="status === 'draft' && lockMine" class="banner mine">
             {{ t('rpt.youAreEditing', { time: fmtTime(lock.expires_at) }) }}
           </p>
@@ -867,4 +877,5 @@ async function saveTemplate() {
 .vt .idcell { font-family: var(--mono); }
 
 @media (max-width: 1100px) { .grid4 { grid-template-columns: 1fr 1fr; } .layout { grid-template-columns: 1fr; } }
+.sendBlock { margin: -8px 0 12px; font-size: 13px; color: var(--muted); }
 </style>

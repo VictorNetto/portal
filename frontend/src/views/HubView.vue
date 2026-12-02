@@ -285,7 +285,11 @@ async function exportRow(id, format) {
 const mayDispatch = computed(() => canSend(auth.user))
 const canSendRow = (v) => mayDispatch.value && v.status === 'ready' && !v.report
 // A draft report with vulnerabilities, unless someone else is editing it (the server says so too).
-const canSendReportRow = (r) => mayDispatch.value && r.status === 'draft' && r.vuln_count > 0 && !(r.lock && !r.lock.mine)
+const offersReportSend = (r) => mayDispatch.value && r.status === 'draft' && !(r.lock && !r.lock.mine)
+// Why a draft report cannot be sent yet (shown on its disabled Enviar): no vulns, or some still in draft.
+const reportSendBlock = (r) => (!r.vuln_count ? t('rpt.sendNeedsVulns')
+  : r.draft_count ? t('rpt.sendNeedsReady', { n: r.draft_count }) : '')
+const canSendReportRow = (r) => offersReportSend(r) && !reportSendBlock(r)
 async function sendReportRow(r) {
   menuFor.value = null
   if (!(await confirmDialog(t('rpt.confirmSend')))) return
@@ -518,7 +522,8 @@ onMounted(load)
                     <button @click="openPreview(r); menuFor = null">{{ t('rowActions.view') }}</button>
                     <button @click="goReport(r.id)">{{ t('rowActions.open') }}</button>
                     <button @click="exportRow(r.id, 'pdf')">{{ t('rowActions.export') }}</button>
-                    <button v-if="canSendReportRow(r)" @click="sendReportRow(r)">{{ t('actions.send') }}</button>
+                    <button v-if="offersReportSend(r)" :disabled="!!reportSendBlock(r)" :title="reportSendBlock(r) || undefined"
+                            @click="sendReportRow(r)">{{ t('actions.send') }}<small v-if="reportSendBlock(r)" class="why">{{ reportSendBlock(r) }}</small></button>
                     <button v-if="mayDelete(r) && r.status === 'draft'" class="danger" @click="removeRow(r.id)">{{ t('rowActions.delete') }}</button>
                   </div>
                 </div>
@@ -655,6 +660,9 @@ tr.selected td, tr.preview td { background: var(--accent-soft); }
 .rowMenuInline button { width: 100%; height: 30px; border: 0; background: transparent; color: var(--text-2); text-align: left; border-radius: var(--radius-sm); padding: 0 10px; font-size: 13px; }
 .rowMenuInline button:hover { background: var(--hover); }
 .rowMenuInline button.danger { color: var(--danger); }
+.rowMenuInline button:disabled { color: var(--dim); cursor: not-allowed; height: auto; padding-top: 6px; padding-bottom: 6px; }
+.rowMenuInline button:disabled:hover { background: transparent; }
+.rowMenuInline .why { display: block; max-width: 230px; font-size: 11px; line-height: 1.35; white-space: normal; }
 
 .details {
   position: fixed; left: var(--sidebar); right: 0; bottom: 0;

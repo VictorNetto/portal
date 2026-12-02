@@ -31,7 +31,7 @@ Fora da edição, a página mostra o conteúdo como ele aparece no documento. Du
 
 ## As vulnerabilidades do relatório
 
-Durante a edição, a parte *Vulnerabilidades* tem três ações. **Adicionar vulnerabilidade** cria uma nova, já dentro do relatório. **Vincular** traz para o relatório vulnerabilidades avulsas que ainda não foram enviadas: uma vulnerabilidade *Pronta* volta a *Rascunho* ao entrar, mantendo o seu ID interno, e passa a ser editada e enviada com o relatório. **Desvincular** faz o caminho inverso: a vulnerabilidade sai do relatório e volta a ser avulsa, em rascunho.
+Durante a edição, a parte *Vulnerabilidades* tem três ações. **Adicionar vulnerabilidade** cria uma nova, já dentro do relatório. **Vincular** traz para o relatório vulnerabilidades avulsas que ainda não foram enviadas: cada uma entra no status em que está, *Rascunho* ou *Pronta*, mantendo o seu ID interno, e passa a ser editada e enviada com o relatório. **Desvincular** faz o caminho inverso: a vulnerabilidade sai do relatório e volta a ser avulsa, no mesmo status; uma pronta que ainda não tinha ID interno recebe o seu nesse momento.
 
 ## O que vai para o documento
 
@@ -43,6 +43,8 @@ A opção existe nos Dados do Relatório, no Sumário Executivo, na Introdução
 # Envio, progresso e exclusão
 
 Um relatório tem só dois status: **Rascunho**, enquanto está sendo escrito, e **Enviado**. O envio é o momento em que tudo se fecha de uma vez. **Enviar** dá ao relatório o seu ID interno (`OP-xxxx`), atribui IDs internos às vulnerabilidades que ainda não os têm, gera os documentos e os entrega. As vulnerabilidades passam a *Enviadas* e, dali em diante, seguem o ciclo normal, cada uma no seu ritmo.
+
+Um relatório só pode ser enviado quando tem ao menos uma vulnerabilidade e **todas estão prontas**. Dentro do relatório, cada vulnerabilidade é concluída como uma avulsa: abra-a com o relatório reservado e use **Concluir**, que confere o identificador, a descrição e os detalhes do achado. O ID interno `VULN-xxxx` só vem no envio, para que os números sigam a severidade. Enquanto faltar alguma, o **Enviar** fica desabilitado e o motivo aparece logo abaixo do título, como *2 vulnerabilidade(s) em rascunho: conclua todas para enviar*; o menu **Ações** das Operações mostra o mesmo.
 
 Só os **administradores** enviam relatórios, e não é preciso reservar o relatório para isso. Para um administrador, um relatório salvo que ninguém está editando mostra **Enviar** ao lado de **Editar**; o menu **Ações** da linha do relatório, nas Operações, também tem **Enviar** para os rascunhos com vulnerabilidades, e as ações em lote enviam vários relatórios selecionados de uma vez, pulando os que não podem ser enviados. Se você estiver editando, o envio salva antes o que ainda não foi salvo. O que não dá é enviar um relatório que outra pessoa está editando, porque o que ela ainda não salvou se perderia: espere que ela termine, ou peça que pare de editar.
 

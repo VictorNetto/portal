@@ -105,6 +105,8 @@ def _base(session: Session, report: Report, user: User, vulns: list[Vulnerabilit
     return dict(
         fixed_count=sum(v.status == VulnStatus.fixed for v in vulns),
         closed_count=sum(v.status in (VulnStatus.fixed, VulnStatus.risk_accepted) for v in vulns),
+        # A draft report is sent once it has vulns and none of them is still a draft.
+        draft_count=sum(v.status == VulnStatus.draft for v in vulns),
         id=report.id, internal_id=report.internal_id, name=report.name,
         client_name=report.client_name, status=report.status,
         operators=[OperatorRef.model_validate(o) for o in report.operators],
@@ -517,8 +519,9 @@ LINKABLE_STATUSES = (VulnStatus.draft, VulnStatus.ready)
 def link_vulns(
     session: Session, report_id: uuid.UUID, ids: list[uuid.UUID], user: User, request: Request
 ) -> ReportOut:
-    """Bring standalone vulns into a draft report. A `ready` one goes back to draft: inside a
-    report a vuln is edited under the report's lock and sent with it. Its internal ID stays."""
+    """Bring standalone vulns into a draft report. A `ready` one stays ready (the report is sent
+    when all its vulns are); from now on it is edited under the report's lock and sent with it.
+    Its internal ID stays."""
     report = _locked_draft(session, report_id, user)
     vulns = []
     for vid in dict.fromkeys(ids):
@@ -540,8 +543,6 @@ def link_vulns(
     for vuln in vulns:
         was = vuln.status
         vuln.report_id = report.id
-        vuln.status = VulnStatus.draft
-        vuln.ready_at = None
         vuln.version += 1
         audit.record(
             session, action=AuditAction.update, user_id=user.id,
@@ -561,7 +562,9 @@ def link_vulns(
 def unlink_vuln(
     session: Session, report_id: uuid.UUID, vuln_id: uuid.UUID, user: User, request: Request
 ) -> ReportOut:
-    """Take a vuln out of a draft report: it becomes a standalone draft again."""
+    """Take a vuln out of a draft report: it becomes standalone again, in its status. A ready one
+    is numbered now, as a standalone ready vuln always is (inside the report it would have been
+    numbered on send)."""
     report = _locked_draft(session, report_id, user)
     vuln = session.scalar(select(Vulnerability).where(Vulnerability.id == vuln_id).with_for_update())
     if vuln is None or vuln.deleted_at is not None or vuln.report_id != report.id:
@@ -571,6 +574,9 @@ def unlink_vuln(
     if not (access.writes_all(user) or access._involved(user, vuln)):
         raise HTTPException(status.HTTP_403_FORBIDDEN, access.FORBIDDEN)
     vuln.report_id = None
+    if vuln.status == VulnStatus.ready and not vuln.internal_id:
+        from app.services.vulnerability import _next_vuln_internal_id
+        vuln.internal_id = _next_vuln_internal_id(session)
     vuln.version += 1
     audit.record(
         session, action=AuditAction.update, user_id=user.id,

@@ -89,7 +89,7 @@ def test_vulns_inside_a_report_are_not_standalone(writer, writer2):
     low = report_vuln(writer, rid, cvss_score=3.1)
     high = report_vuln(writer, rid, cvss_score=9.1)
     none = report_vuln(writer, rid)
-    assert high["report_id"] == rid and high["status"] == "draft" and high["internal_id"] is None
+    assert high["report_id"] == rid and high["status"] == "ready" and high["internal_id"] is None   # numbered on send
 
     rep = writer.get(f"/reports/{rid}").json()
     assert [v["id"] for v in rep["vulnerabilities"]] == [high["id"], low["id"], none["id"]]   # CVSS descending
@@ -98,8 +98,7 @@ def test_vulns_inside_a_report_are_not_standalone(writer, writer2):
     listed = {v["id"]: v for v in writer.get("/vulnerabilities").json()}                     # listed, with its report
     assert listed[high["id"]]["report"] == {"id": rid, "internal_id": rep["internal_id"], "name": rep["name"], "status": "draft"}
     assert writer2.get(f"/vulnerabilities/{high['id']}").status_code == 200                   # but anyone can read it
-    assert writer.post(f"/vulnerabilities/{high['id']}/complete").status_code == 404              # no life of its own
-    assert send_vuln(high['id']).status_code == 404
+    assert send_vuln(high['id']).status_code == 404                                           # sent with the report only
 
 
 def test_editing_a_report_vuln_needs_the_report_lock(writer, writer2):

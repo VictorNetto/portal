@@ -87,13 +87,13 @@ REPORTS = [
          statuses=["sent"] * 6),
     dict(name="Avaliação da Landing Zone em Nuvem", client="Diretoria de Arquitetura", app="Landing Zone em Nuvem",
          test_type="infra", test_model="whitebox", environment="production", origin="Migração para nuvem", sent=None, days=14,
-         statuses=["draft"] * 6, failed_send=True),
+         statuses=["ready"] * 6, failed_send=True),     # frozen by a failed delivery: all were ready
     dict(name="Avaliação de Conscientização T4", client="Diretoria de Pessoas", app="Programa de Conscientização",
          test_type="infra", test_model="blackbox", environment="production", origin="Calendário anual", sent=None, days=8,
-         statuses=["draft"] * 5),
+         statuses=["ready"] * 5),                        # every vuln completed: can be sent
     dict(name="Avaliação do Portal do Fornecedor", client="Diretoria de Suprimentos", app="Portal do Fornecedor",
          test_type="web", test_model="graybox", environment="staging", origin="Pedido da área", sent=None, days=4,
-         statuses=["draft"] * 3),
+         statuses=["ready", "draft", "draft"]),          # two still in draft: cannot be sent yet
 ]
 
 # Standalone findings: one group per lifecycle state, with days since it was registered.

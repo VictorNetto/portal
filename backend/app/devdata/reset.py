@@ -217,6 +217,8 @@ class Builder:
             v, _ = self.vuln(spec["app"], spec["client"], spec["environment"], VulnStatus(status),
                              start + timedelta(days=self.rng.uniform(0, spec["days"])), sent,
                              report=rid, operators=self.rng.sample(operators, 2))
+            if v.status == VulnStatus.ready:   # completed inside the report (numbered on send)
+                v.ready_at = v.updated_at = v.created_at + timedelta(hours=4)
             vulns.append(v)
         self.s.add_all(vulns)
         self.s.flush()

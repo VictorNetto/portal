@@ -31,7 +31,7 @@ Outside editing, the page shows the content as it appears in the document. While
 
 ## The report's vulnerabilities
 
-While editing, the *Vulnerabilities* part has three actions. **Add vulnerability** creates a new one, already inside the report. **Link** brings into the report standalone vulnerabilities that haven't been sent yet: a *Ready* vulnerability goes back to *Draft* when it joins, keeping its internal ID, and is then edited and sent with the report. **Unlink** does the opposite: the vulnerability leaves the report and becomes standalone again, as a draft.
+While editing, the *Vulnerabilities* part has three actions. **Add vulnerability** creates a new one, already inside the report. **Link** brings into the report standalone vulnerabilities that haven't been sent yet: each one joins in the status it has, *Draft* or *Ready*, keeping its internal ID, and is then edited and sent with the report. **Unlink** does the opposite: the vulnerability leaves the report and becomes standalone again, in the same status; a ready one that had no internal ID yet gets it then.
 
 ## What goes into the document
 
@@ -43,6 +43,8 @@ The option exists on Report Data, the Executive Summary, the Introduction and ea
 # Sending, progress and deletion
 
 A report has only two statuses: **Draft**, while it is being written, and **Sent**. Sending is when everything closes at once. **Send** gives the report its internal ID (`OP-xxxx`), assigns internal IDs to the vulnerabilities that don't have one yet, generates the documents and delivers them. The vulnerabilities become *Sent* and from then on follow the normal lifecycle, each at its own pace.
+
+A report can only be sent when it has at least one vulnerability and **all of them are ready**. Inside the report, each vulnerability is completed like a standalone one: open it with the report reserved and use **Complete**, which checks the identifier, the description and the finding details. The internal ID `VULN-xxxx` only comes on sending, so the numbers follow severity. While any is missing, **Send** is disabled and the reason shows right below the title, such as *2 vulnerability(ies) in draft: complete them all to send*; the **Actions** menu in Operations shows the same.
 
 Only **administrators** send reports, and they don't need to reserve the report to do it. For an administrator, a saved report that nobody is editing shows **Send** next to **Edit**; the **Actions** menu of the report's row, in Operations, also has **Send** for drafts with vulnerabilities, and the batch actions send several selected reports at once, skipping those that can't be sent. If you are editing, sending first saves what you haven't saved yet. What you can't do is send a report someone else is editing, because what they haven't saved would be lost: wait until they finish, or ask them to stop editing.
 
