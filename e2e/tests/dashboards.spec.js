@@ -70,7 +70,7 @@ test('the editor previews each query and refuses one with an error', async ({ pa
   await expect(second.locator('.err')).toContainText('período inválido em "fixed:12w"')
   await expect(second.locator('.err')).toContainText('(posição 45)')
   await page.click('button:has-text("Salvar")')
-  await expect(page.locator('.pageTop + .err')).toHaveText('Corrija as consultas com erro antes de salvar.')
+  await expect(page.locator('.flash.err .text')).toHaveText('Corrija as consultas com erro antes de salvar.')
 
   await second.locator('textarea').fill('count by report where status:$aberta')
   await expect(second.locator('svg.dsvg')).toBeVisible()

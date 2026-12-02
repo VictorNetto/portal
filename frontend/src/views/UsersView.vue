@@ -7,6 +7,7 @@ import { fmtDateTime } from '../dates'
 import { t } from '../i18n'
 import { promptDialog } from '../dialog'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import { userMatches } from '../people'
 
 const route = useRoute()
@@ -150,7 +151,7 @@ onMounted(async () => {
       </div>
     </section>
 
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
 
     <div class="usersLayout" :class="{ withDetail: !!selected }">
       <div class="listCol">
@@ -248,7 +249,7 @@ onMounted(async () => {
 
         <section v-if="isAdmin" class="accessBox">
           <h3 class="secTitle">{{ t('users.access') }}</h3>
-          <p v-if="accessError" class="err">{{ accessError }}</p>
+          <FlashMsg v-if="accessError" v-model="accessError" kind="err" />
           <p v-else-if="access && access.scope === 'all'" class="muted">{{ t('users.accessAll') }}</p>
           <p v-else-if="access && access.scope === 'sent'" class="muted">{{ t('users.accessSent') }}</p>
           <p v-else-if="access && access.scope === 'aggregates'" class="muted">{{ t('users.accessAggregates') }}</p>

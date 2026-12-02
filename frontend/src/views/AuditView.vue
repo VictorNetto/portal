@@ -5,6 +5,7 @@ import { searchAudit, auditFacets, ApiError } from '../api'
 import { t } from '../i18n'
 import { useAuthStore } from '../stores/auth'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import FilterBar from '../components/FilterBar.vue'
 import { AUDIT_FILTER_KEYS, parseAuditQuery } from '../auditQuery'
 import { fmtDateTime } from '../dates'
@@ -152,7 +153,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeo
     </div>
     <p v-if="parsed.invalid.length" class="ignored">{{ t('audit.ignored', { tokens: parsed.invalid.join(' ') }) }}</p>
 
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
 
     <div class="pagination top">
       <span class="pageInfo mono">{{ t('hub.showing') }} {{ rangeLabel }}</span>

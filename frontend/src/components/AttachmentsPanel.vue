@@ -3,6 +3,7 @@
 // owns the data and the API calls; this component only renders and emits.
 import { ref } from 'vue'
 import { t } from '../i18n'
+import FlashMsg from './FlashMsg.vue'
 
 defineProps({
   attachments: { type: Array, default: () => [] },
@@ -12,7 +13,7 @@ defineProps({
   // Offer "copy as Markdown" for images (only useful to whoever writes the vuln).
   copyable: { type: Boolean, default: true },
 })
-const emit = defineEmits(['upload', 'remove', 'download', 'copy-markdown'])
+const emit = defineEmits(['upload', 'remove', 'download', 'copy-markdown', 'dismiss-error'])
 
 const picker = ref(null)
 const over = ref(false)
@@ -47,7 +48,7 @@ function size(bytes) {
              accept=".pdf,.png,.jpg,.jpeg,.gif,.webp,.txt,.csv,.zip" @change="onPicked" />
     </div>
 
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg :model-value="error" kind="err" @update:model-value="$emit('dismiss-error')" />
 
     <p class="count muted">{{ t('attach.attached') }} ({{ attachments.length }})</p>
     <p v-if="!attachments.length" class="muted">{{ t('attach.none') }}</p>

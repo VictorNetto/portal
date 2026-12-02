@@ -73,13 +73,13 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   // No RV before accepting.
   await expect(page.locator('.rvForm')).toHaveCount(0)
   await page.click('.pageActions .btn.primary:has-text("Aceitar")')
-  await expect(page.locator('.ok.msg')).toContainText('aceita')
+  await expect(page.locator('.flash.ok .text')).toContainText('aceita')
   await expect(page.locator('.titleBlock p')).toContainText(`aceita por ${blue_team.username}`)
 
   const rv = `RV-e2e-${tag()}`
   await page.fill('.rvForm input', rv)
   await page.click('.rvForm .btn.primary')
-  await expect(page.locator('.ok.msg')).toContainText('RV registrado')
+  await expect(page.locator('.flash.ok .text')).toContainText('RV registrado')
   await expect(page.locator('.titleBlock p')).toContainText('Em correção')
   await expect(page.locator('.rvForm')).toHaveCount(0)
   await expect(page.locator('.timeline .rv')).toHaveText(rv)
@@ -110,7 +110,7 @@ test('the Blue Team assumes the risk instead of fixing, and the red team sees wh
   const box = page.locator('.appDialog .modal')
   await box.locator('input').fill('Sistema será desativado em dezembro')
   await box.locator('.modalActions .btn', { hasText: 'Assumir risco' }).click()
-  await expect(page.locator('.ok.msg')).toContainText('Risco assumido')
+  await expect(page.locator('.flash.ok .text')).toContainText('Risco assumido')
   await expect(page.locator('.pageActions .btn')).toHaveText(['Desfazer risco assumido'])  // the only way back
   await expect(page.locator('.timeline .label')).toHaveText(['Recebida', 'Risco assumido'])
   await expect(page.locator('.riskReason')).toContainText('desativado em dezembro')
@@ -137,7 +137,7 @@ test('batch accept over a filtered selection', async ({ page }) => {
   await page.click('.batchWrap .btn')
   await page.click('.rowMenuInline button:has-text("Aceitar")')
   await page.locator('.appDialog .modal .modalActions .btn').last().click()
-  await expect(page.locator('.ok.msg')).toContainText('2')
+  await expect(page.locator('.flash.ok .text')).toContainText('2')
   // They left "Novas" and wait for their RV.
   await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(0)
   await section(page, 'Aguardando RV')
@@ -216,7 +216,7 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await menu.filter({ hasText: 'Assumir risco' }).click()
   await page.locator('.appDialog .modal input').fill('Sistema em desativação')
   await okDialog()
-  await expect(page.locator('.ok.msg')).toContainText('2')
+  await expect(page.locator('.flash.ok .text')).toContainText('2')
 
   await section(page, 'Risco assumido')
   await filter()
@@ -224,7 +224,7 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await expect(menu).toHaveText(['Desfazer risco assumido'])
   await menu.click()
   await okDialog()
-  await expect(page.locator('.ok.msg')).toContainText('2')
+  await expect(page.locator('.flash.ok .text')).toContainText('2')
 
   // Undone, they were accepted before: back to waiting for their RV, one id each.
   await section(page, 'Aguardando RV')
@@ -289,7 +289,7 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   await expect(page.locator('.pageActions .btn')).toHaveText(['Marcar como corrigida', 'Solicitar reteste'])
   await page.click('.pageActions .btn:has-text("Solicitar reteste")')
   await okDialog()
-  await expect(page.locator('.ok.msg')).toContainText('Reteste solicitado')
+  await expect(page.locator('.flash.ok .text')).toContainText('Reteste solicitado')
   await expect(page.locator('.titleBlock p')).toContainText('Em reteste')
   await expect(page.locator('.pageActions .btn')).toHaveCount(0)                 // the outcome is the red team's
 
@@ -307,6 +307,6 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   await expect(page.locator('.rowMenuInline button')).toHaveText(['Solicitar reteste', 'Marcar como corrigida'])
   await page.click('.rowMenuInline button:has-text("Solicitar reteste")')
   await okDialog()
-  await expect(page.locator('.ok.msg')).toContainText('2')
+  await expect(page.locator('.flash.ok .text')).toContainText('2')
   for (const v of batch) expect((await api(`/vulnerabilities/${v.id}`, { token: admin })).data.status).toBe('retesting')
 })

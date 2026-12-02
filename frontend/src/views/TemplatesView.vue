@@ -16,6 +16,7 @@ import { userName, userMatches } from '../people'
 import { confirmDialog } from '../dialog'
 import { isDiscarding, useUnsaved } from '../session'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 
@@ -187,8 +188,8 @@ onMounted(async () => {
       </div>
     </div>
 
-    <p v-if="error" class="err">{{ error }}</p>
-    <p v-if="notice" class="ok msg">{{ notice }}</p>
+    <FlashMsg v-model="error" kind="err" />
+    <FlashMsg v-model="notice" />
 
     <div class="tplLayout" :class="{ withDetail: !!selectedId, editing }">
       <div class="listCol">
@@ -238,7 +239,7 @@ onMounted(async () => {
       </div>
 
       <aside v-if="selectedId" class="panel detail">
-        <p v-if="detailError" class="err msg">{{ detailError }}</p>
+        <FlashMsg v-model="detailError" kind="err" />
         <template v-if="detail">
           <header class="dHead">
             <h2 v-if="!editing" class="dName">{{ detail.name }}</h2>

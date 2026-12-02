@@ -49,7 +49,7 @@ test.describe('session limits', () => {
 
     await modal.locator('input[type=password]').fill('wrong-password')
     await modal.locator('.btn.primary').click()
-    await expect(modal.locator('.err')).toHaveText('Senha incorreta.')
+    await expect(modal.locator('.flash.err .text')).toHaveText('Senha incorreta.')
     await modal.locator('input[type=password]').fill(writer.password)
     await modal.locator('.btn.primary').click()
     await expect(modal).toHaveCount(0)

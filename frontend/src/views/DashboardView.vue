@@ -11,6 +11,7 @@ import { fmtDateTime } from '../dates'
 import { confirmDialog } from '../dialog'
 import { errorText, fmtSeconds } from '../dashboards'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import DashChart from '../components/DashChart.vue'
 
 const route = useRoute()
@@ -133,7 +134,7 @@ async function revoke(l) {
         <button class="btn danger" @click="remove">{{ t('dash.delete') }}</button>
       </div>
     </div>
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
 
     <section v-if="board?.variables?.length" class="panel vars">
       <div v-for="v in board.variables" :key="v.name" class="field">
@@ -189,7 +190,7 @@ async function revoke(l) {
           <input v-model="linkLabel" :placeholder="t('dash.linkPlaceholder')" @keydown.enter="linkLabel.trim() && createLink()" /></div>
         <button class="btn primary" :disabled="!linkLabel.trim()" @click="createLink">{{ t('dash.createLink') }}</button>
       </div>
-      <p v-if="linkError" class="err">{{ linkError }}</p>
+      <FlashMsg v-model="linkError" kind="err" />
       <table v-if="links.length">
         <thead><tr>
           <th>{{ t('dash.linkLabel') }}</th><th>{{ t('dash.createdBy') }}</th>

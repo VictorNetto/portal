@@ -16,6 +16,7 @@ import { isDiscarding, useUnsaved } from '../session'
 import { vField, vSideColumn } from '../directives'
 import { useAuthStore } from '../stores/auth'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 import ExportToggle from '../components/ExportToggle.vue'
 import CvssInput from '../components/CvssInput.vue'
@@ -581,8 +582,8 @@ watch(() => route.fullPath, () => {
         <template v-else>{{ t('vrep.lockedBy', { user: rLock.holder_name, report: reportCtx.name }) }}</template>
       </p>
 
-      <p v-if="notice" class="ok msg">{{ notice }}</p>
-      <p v-if="error" class="err msg">{{ error }}</p>
+      <FlashMsg v-model="notice" />
+      <FlashMsg v-model="error" kind="err" />
     </div>
 
     <section v-if="showCorrection" class="panel card correction">
@@ -754,7 +755,7 @@ watch(() => route.fullPath, () => {
             <p v-if="attachEditable" class="hint">{{ t('attach.hint') }}</p>
             <AttachmentsPanel :attachments="attachments" :disabled="!attachEditable"
                               :uploading="uploading" :error="attachError"
-                              @upload="onPanelUpload" @remove="removeAttachment"
+                              @upload="onPanelUpload" @remove="removeAttachment" @dismiss-error="attachError = ''"
                               @download="downloadAttachment" @copy-markdown="copyMarkdown" />
           </section>
 

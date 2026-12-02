@@ -226,6 +226,16 @@ Scrollbars use the same console-like style as the rest of the page:
 - rounded thumb;
 - hover state slightly increases accent intensity.
 
+### 3.9 Messages
+
+Feedback after an action (saved, sent, a batch result, an error) is a **temporary message**
+(`components/FlashMsg.vue`, `v-model` = the text): accent colours for a confirmation, danger
+colours for an error, a close button (×) at its right, and a thin bar along its bottom that empties
+as its time runs out. It goes by itself after **6 s** (confirmation) or **15 s** (error, time to
+read it); the countdown pauses while the pointer is over it, and a new message restarts it. No
+message stays on the page for good. Live form validation (a field marked invalid while it is) is
+not a message and stays until fixed.
+
 ---
 
 ## 4. SPA Routes

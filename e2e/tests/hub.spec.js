@@ -120,7 +120,7 @@ test.describe('operations hub', () => {
     // batch send: 2 ready ones go, the draft is skipped (not failed)
     await page.click('.toolbar .batchWrap button')
     await page.click('.batchWrap button:has-text("Enviar")')
-    await expect(page.locator('.ok.msg')).toContainText('2 concluído(s), 1 ignorado(s), 0 com falha')
+    await expect(page.locator('.flash.ok .text')).toContainText('2 concluído(s), 1 ignorado(s), 0 com falha')
     await expect(page.locator(`.vtable tbody tr:has-text("${s1.identifier}") .pill`)).toHaveText('Enviada')
     await expect(page.locator(`.vtable tbody tr:has-text("${s2.identifier}") .pill`)).toHaveText('Enviada')
     await expect(page.locator(`.vtable tbody tr:has-text("${d1.identifier}") .pill`)).toHaveText('Rascunho')
@@ -137,7 +137,7 @@ test.describe('operations hub', () => {
     await page.locator('.tablePanel thead input.check').check()
     await page.click('.toolbar .batchWrap button')
     await page.click('.batchWrap button:has-text("Excluir")')
-    await expect(page.locator('.ok.msg')).toContainText('2 concluído(s)')
+    await expect(page.locator('.flash.ok .text')).toContainText('2 concluído(s)')
     await expect.poll(() => rowCount(page)).toBe(0)
     void trash
   })

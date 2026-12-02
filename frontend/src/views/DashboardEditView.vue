@@ -9,6 +9,7 @@ import { confirmDialog } from '../dialog'
 import { errorText, fmtSeconds, REFRESH_CHOICES, ROTATE_CHOICES } from '../dashboards'
 import { isDiscarding, useUnsaved } from '../session'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import DashChart from '../components/DashChart.vue'
 
 const route = useRoute()
@@ -157,7 +158,7 @@ onMounted(() => { document.documentElement.removeAttribute('data-entity'); load(
         <button class="btn primary" :disabled="saving || !draft.name.trim()" @click="save">{{ t('dash.save') }}</button>
       </div>
     </div>
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
 
     <section class="panel formCard">
       <div class="formRow">

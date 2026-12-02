@@ -60,7 +60,7 @@ test.describe('reports', () => {
     await page.locator('.extra').nth(0).locator('textarea').fill('OWASP')
     await page.locator('.extra').nth(0).locator('button:has-text("Descer")').click()
     await page.click('.pageActions button:text-is("Salvar")')
-    await expect(page.locator('.ok.msg')).toContainText('salvo')
+    await expect(page.locator('.flash.ok .text')).toContainText('salvo')
 
     await page.reload()                          // leaving releases the lock: take it again
     await page.click('.pageActions button:has-text("Editar")')
@@ -224,7 +224,7 @@ test.describe('reports', () => {
     await page.locator('.tablePanel thead input.check').check()
     await page.click('.toolbar .batchWrap button')
     await page.click('.batchWrap .rowMenuInline button:has-text("Enviar")')
-    await expect(page.locator('.ok.msg')).toContainText('2 concluído(s), 1 ignorado(s), 0 com falha')
+    await expect(page.locator('.flash.ok .text')).toContainText('2 concluído(s), 1 ignorado(s), 0 com falha')
     await expect(page.locator('.rtable tbody tr .pill', { hasText: 'Enviado' })).toHaveCount(3)
   })
 
@@ -240,7 +240,7 @@ test.describe('reports', () => {
     const row = page.locator('.rtable tbody tr', { hasText: r.name })
     await row.locator('.rowBtn').click()
     await page.locator('.rowMenuInline button:has-text("Enviar")').click()
-    await expect(page.locator('.ok.msg')).toHaveText('Relatório enviado.')
+    await expect(page.locator('.flash.ok .text')).toHaveText('Relatório enviado.')
     await expect(row.locator('.pill')).toHaveText('Enviado')
   })
 

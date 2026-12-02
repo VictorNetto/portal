@@ -4,6 +4,7 @@ import { listApiKeys, createApiKey, revokeApiKey, ApiError } from '../api'
 import { t } from '../i18n'
 import { confirmDialog } from '../dialog'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import { fmtDateTime } from '../dates'
 
 const keys = ref([])
@@ -119,7 +120,7 @@ onMounted(() => {
       </div>
     </section>
 
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
 
     <section class="panel">
       <table>

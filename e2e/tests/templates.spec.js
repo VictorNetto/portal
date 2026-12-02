@@ -45,7 +45,7 @@ async function saveAsTemplate(page, name) {
   await modal.locator('input').fill(name)
   await modal.locator('.btn.primary').click()
   await expect(modal).toHaveCount(0)
-  await expect(page.locator('.ok.msg')).toContainText(name)
+  await expect(page.locator('.flash.ok .text')).toContainText(name)
 }
 
 test.describe('report templates', () => {
@@ -132,7 +132,7 @@ test.describe('report templates', () => {
     await expect(od.locator('.shareActs .btn')).toHaveText(['Solicitar compartilhamento'])
     await od.locator('.shareActs .btn').click()
     expect(await answerDialog(owner, 'Confirmar')).toContain('não poderá mais editar')
-    await expect(owner.locator('.ok.msg')).toContainText('precisa aprovar')
+    await expect(owner.locator('.flash.ok .text')).toContainText('precisa aprovar')
     await expect(od.locator('.facts .pill')).toHaveText('Aguardando aprovação')
     await expect(od.locator('.btn:has-text("Editar"), .btn:has-text("Excluir")')).toHaveCount(0)   // frozen
     await expect(od.locator('.shareActs .btn')).toHaveText(['Cancelar solicitação'])
@@ -170,7 +170,7 @@ test.describe('report templates', () => {
     const adm = await newPage(browser, { username: 'admin', password: 'admin' })
     await adm.goto(`/templates?template=${t.id}`)
     await adm.click('.detail .shareActs .btn:has-text("Recusar")')
-    await expect(adm.locator('.ok.msg')).toContainText('recusada')
+    await expect(adm.locator('.flash.ok .text')).toContainText('recusada')
     const owner = await newPage(browser, writer)
     await owner.goto(`/templates?template=${t.id}`)
     await expect(owner.locator('.detail .facts .pill')).toHaveText('Privado')
@@ -223,7 +223,7 @@ test.describe('report templates', () => {
     await expect(detail.locator('.nameInput')).toBeVisible()
 
     await detail.locator('.btn.primary:has-text("Salvar")').click()
-    await expect(page.locator('.ok.msg')).toContainText(`e2e-tpledit-${u}-v2`)
+    await expect(page.locator('.flash.ok .text')).toContainText(`e2e-tpledit-${u}-v2`)
     await expect(detail.locator('.dName')).toHaveText(`e2e-tpledit-${u}-v2`)
     await expect(detail.locator('.block:has(h3:text-is("Introdução")) .mdView')).toHaveText('depois')
     await expect(detail.locator('.extraTitle')).toHaveText('Nova seção')
@@ -236,7 +236,7 @@ test.describe('report templates', () => {
     await page.goto(`/templates?template=${t.id}`)
     await page.locator('.detail .btn.danger:has-text("Excluir")').click()
     await answerDialog(page, 'Excluir')
-    await expect(page.locator('.ok.msg')).toContainText(`e2e-tpldel-${u}`)
+    await expect(page.locator('.flash.ok .text')).toContainText(`e2e-tpldel-${u}`)
     await expect(page).toHaveURL(/\/templates$/)
     await expect(page.locator(`.ttable tbody tr:has-text("e2e-tpldel-${u}")`)).toHaveCount(0)
   })

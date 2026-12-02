@@ -8,6 +8,7 @@ import { useAuthStore } from '../stores/auth'
 import { ApiError } from '../api'
 import { hasUnsaved, lastActivity, markActivity, sessionLeft, setDiscarding } from '../session'
 import { t } from '../i18n'
+import FlashMsg from './FlashMsg.vue'
 
 const IDLE_WARN_MS = 2 * 60 * 1000   // "are you there?" before the idle end
 const END_WARN_MS = 5 * 60 * 1000    // "save your work" before the 1 h end
@@ -171,7 +172,7 @@ onUnmounted(() => {
         <label>{{ t('login.password') }}</label>
         <input ref="pwInput" v-model="password" type="password" autocomplete="current-password" />
       </div>
-      <p v-if="reauthError" class="err">{{ reauthError }}</p>
+      <FlashMsg v-model="reauthError" kind="err" />
       <div class="modalActions">
         <button type="button" class="btn danger" @click="discard">{{ t('session.discard') }}</button>
         <button type="submit" class="btn primary" :disabled="busy || !password">{{ t('session.reauth') }}</button>

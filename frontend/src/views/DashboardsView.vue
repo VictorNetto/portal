@@ -6,6 +6,7 @@ import { ApiError, listDashboards } from '../api'
 import { t } from '../i18n'
 import { fmtDateTime } from '../dates'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 
 const router = useRouter()
 const items = ref([])
@@ -29,7 +30,7 @@ onMounted(async () => {
       </div>
       <button class="btn primary" @click="router.push('/dashboards/new')">{{ t('dash.new') }}</button>
     </div>
-    <p v-if="error" class="err">{{ error }}</p>
+    <FlashMsg v-model="error" kind="err" />
     <section class="panel">
       <table>
         <thead><tr>

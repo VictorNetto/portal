@@ -12,6 +12,7 @@ import { t } from '../i18n'
 import { userName } from '../people'
 import { fmtDateTime } from '../dates'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import VulnTimeline from '../components/VulnTimeline.vue'
@@ -145,8 +146,8 @@ watch(() => route.params.id, (id) => { if (id) load() })
         </div>
       </div>
 
-      <p v-if="notice" class="ok msg">{{ notice }}</p>
-      <p v-if="error" class="err msg">{{ error }}</p>
+      <FlashMsg v-model="notice" />
+      <FlashMsg v-model="error" kind="err" />
     </div>
 
     <p v-if="loading" class="muted">{{ t('vuln.loading') }}</p>

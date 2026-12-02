@@ -10,6 +10,7 @@ import { fmtDate, fmtDateTime } from '../dates'
 import { confirmDialog, promptDialog } from '../dialog'
 import { BLUE_TEAM_FILTER_KEYS, parseQuery } from '../filterQuery'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import FilterBar from '../components/FilterBar.vue'
 import { SECTIONS } from '../blueTeamSections'
 
@@ -254,8 +255,8 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <p v-if="notice" class="ok msg">{{ notice }}</p>
-      <p v-if="error" class="err msg">{{ error }}</p>
+      <FlashMsg v-model="notice" />
+      <FlashMsg v-model="error" kind="err" />
 
       <div class="pagination top">
         <span class="pageInfo mono">{{ t('hub.showing') }} {{ rangeLabel }}</span>

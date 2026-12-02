@@ -7,6 +7,7 @@ import { ApiError } from '../api'
 import { t } from '../i18n'
 import { THEMES, setTheme, theme } from '../theme'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -127,8 +128,8 @@ async function submit() {
           <input v-model="displayName" maxlength="60" autocomplete="nickname" @input="namesDone = false" />
           <small class="hint">{{ t('profile.displayHint') }}</small>
         </div>
-        <p v-if="namesError" class="err">{{ namesError }}</p>
-        <p v-if="namesDone" class="ok">{{ t('profile.namesSaved') }}</p>
+        <FlashMsg v-model="namesError" kind="err" />
+        <FlashMsg :model-value="namesDone ? t('profile.namesSaved') : ''" @update:model-value="namesDone = false" />
         <button class="btn primary" :disabled="!namesDirty || namesBusy">
           {{ namesBusy ? t('profile.saving') : t('profile.saveNames') }}
         </button>
@@ -152,9 +153,9 @@ async function submit() {
           <input v-model="confirm" type="password" autocomplete="new-password" />
         </div>
 
-        <p v-if="problem" class="err">{{ problem }}</p>
-        <p v-else-if="error" class="err">{{ error }}</p>
-        <p v-if="done" class="ok">{{ t('profile.success') }}</p>
+        <FlashMsg v-model="problem" kind="err" />
+        <FlashMsg v-if="!problem" v-model="error" kind="err" />
+        <FlashMsg :model-value="done ? t('profile.success') : ''" @update:model-value="done = false" />
 
         <button class="btn primary" :disabled="!canSubmit">
           {{ busy ? t('profile.saving') : t('profile.submit') }}

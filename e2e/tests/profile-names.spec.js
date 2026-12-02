@@ -17,7 +17,7 @@ test.describe('profile names', () => {
     await card.locator('input[autocomplete=name]').fill('Beatriz Alves Costa')
     await card.locator('input[autocomplete=nickname]').fill('Bia')
     await save.click()
-    await expect(card.locator('.ok')).toHaveText('Nome salvo.')
+    await expect(card.locator('.flash.ok .text')).toHaveText('Nome salvo.')
     await expect(save).toBeDisabled()
     await expect(page.locator('.profileBtn')).toHaveText('Bia')
     await page.reload()
@@ -69,4 +69,26 @@ test('the theme is chosen on Perfil and kept in the browser', async ({ page }) =
   await page.goto('/profile')
   await page.locator('.themeOpt', { hasText: 'Claro' }).click()
   await expect(html).toHaveAttribute('data-theme', 'light')
+})
+
+test('messages are temporary: a close button, and they go by themselves', async ({ page }) => {
+  const user = await createUser(await adminToken(), 'write_all')
+  await loginUI(page, user.username, user.password)
+  await page.goto('/profile')
+  const card = page.locator('.namesCard')
+  const name = card.locator('input[autocomplete=nickname]')
+  const flash = card.locator('.flash.ok')
+
+  await name.fill('Um')
+  await card.locator('button.primary').click()
+  await expect(flash).toBeVisible()
+  await expect(flash.locator('.bar')).toHaveCount(1)                       // time left, shown
+  await flash.locator('button.x').click()                                   // closed by hand
+  await expect(flash).toHaveCount(0)
+
+  await name.fill('Dois')
+  await card.locator('button.primary').click()
+  await expect(flash).toBeVisible()
+  await page.mouse.move(5, 5)                                               // (hovering pauses the countdown)
+  await expect(flash).toHaveCount(0, { timeout: 9000 })                     // gone after 6 s
 })

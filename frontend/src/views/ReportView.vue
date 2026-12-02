@@ -23,6 +23,7 @@ import { vField, vSideColumn } from '../directives'
 import { fmtDateTime, fmtTime, fmtPlainDate } from '../dates'
 import { useAuthStore } from '../stores/auth'
 import AppShell from '../components/AppShell.vue'
+import FlashMsg from '../components/FlashMsg.vue'
 import MarkdownEditor from '../components/MarkdownEditor.vue'
 import ExportToggle from '../components/ExportToggle.vue'
 import AttachmentsPanel from '../components/AttachmentsPanel.vue'
@@ -531,8 +532,8 @@ async function saveTemplate() {
           </div>
         </div>
 
-        <p v-if="notice" class="ok msg">{{ notice }}</p>
-        <p v-if="error" class="err msg">{{ error }}</p>
+        <FlashMsg v-model="notice" />
+        <FlashMsg v-model="error" kind="err" />
         <!-- lock banner -->
         <template v-if="report && !loading">
           <p v-if="status === 'draft' && lockMine" class="banner mine">
@@ -549,7 +550,7 @@ async function saveTemplate() {
 
     <!-- ===== Create card ===== -->
     <template v-if="isNew">
-      <p v-if="error" class="err msg">{{ error }}</p>
+      <FlashMsg v-model="error" kind="err" />
       <section class="panel card createCard">
         <div class="f">
           <label>{{ t('rpt.name') }} *</label>
@@ -740,7 +741,7 @@ async function saveTemplate() {
               <h2 class="secTitle">{{ t('rpt.evidence') }}</h2>
               <p v-if="editing" class="hint">{{ t('rpt.evidenceHint') }}</p>
               <AttachmentsPanel :attachments="evidence" :disabled="!editing" :uploading="evUploading" :error="evError"
-                                @upload="onEvidenceUpload" @remove="removeEvidence"
+                                @upload="onEvidenceUpload" @remove="removeEvidence" @dismiss-error="evError = ''"
                                 @download="downloadEvidence" @copy-markdown="copyEvidenceMarkdown" />
             </section>
 
@@ -767,7 +768,7 @@ async function saveTemplate() {
             </label>
           </li>
         </ul>
-        <p v-if="linkModal.error" class="err msg">{{ linkModal.error }}</p>
+        <FlashMsg v-model="linkModal.error" kind="err" />
         <div class="modalActions">
           <button class="btn" @click="linkModal.open = false">{{ t('vform.cancel') }}</button>
           <button class="btn primary" :disabled="linkModal.saving || !linkModal.picked.size" @click="doLink">
@@ -786,7 +787,7 @@ async function saveTemplate() {
           <label>{{ t('tpl.name') }}</label>
           <input ref="tplNameInput" v-model="tplModal.name" maxlength="120" @keydown.enter="saveTemplate" />
         </div>
-        <p v-if="tplModal.error" class="err msg">{{ tplModal.error }}</p>
+        <FlashMsg v-model="tplModal.error" kind="err" />
         <div class="modalActions">
           <button class="btn" @click="tplModal.open = false">{{ t('vform.cancel') }}</button>
           <button class="btn primary" :disabled="tplModal.saving || !tplModal.name.trim()" @click="saveTemplate">
