@@ -25,7 +25,7 @@ class ExtVulnSummary(BaseModel):
     cwe: str | None
     cvss_score: float | None          # a JSON number, not a string
     source: str | None
-    rvs_id: str | None
+    rv_id: str | None
     report: ExtReportRef | None
     batch_id: str | None = None       # BATCH-0001: created in the same tool run
     imported_at: datetime | None = None   # brought in with its history (vulns:import)
@@ -44,7 +44,7 @@ class ExtVuln(ExtVulnSummary):
     metadata: dict
     ready_at: datetime | None
     sent_at: datetime | None
-    accepted_at: datetime | None   # by the defense team (D17)
+    accepted_at: datetime | None   # by the Blue Team (D17)
     risk_accepted_at: datetime | None  # or it assumed the risk instead, and why
     risk_reason: str | None
     fixing_at: datetime | None
@@ -102,5 +102,5 @@ class Page[T](BaseModel):
     next_cursor: str | None = Field(description="Pass as ?cursor= for the next page; null at the end")
 
 
-class RvsBody(BaseModel):
-    rvs_id: str = Field(min_length=1, max_length=200)
+class RvBody(BaseModel):
+    rv_id: str = Field(min_length=1, max_length=200)

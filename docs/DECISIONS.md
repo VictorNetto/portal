@@ -67,9 +67,9 @@ While a report is `dispatching` it is **locked from editing**. Nothing ever read
 
 ## D6 — Correcting mistaken transitions ✅
 
-**Question:** The lifecycle is forward-only (except the retest loop), and RVS ID is immutable once set. What about human mistakes — an accidental dispatch, a wrong RVS ID?
+**Question:** The lifecycle is forward-only (except the retest loop), and RV ID is immutable once set. What about human mistakes — an accidental dispatch, a wrong RV ID?
 
-**Decision:** Provide an **`admin` correction path**: admins can reset a record's status and clear an incorrectly entered RVS ID. **Every correction is written to the audit log** (via a `correction` / `status_change` entry capturing from→to and the admin actor).
+**Decision:** Provide an **`admin` correction path**: admins can reset a record's status and clear an incorrectly entered RV ID. **Every correction is written to the audit log** (via a `correction` / `status_change` entry capturing from→to and the admin actor).
 
 **Why:** Real-world use produces mistakes; requiring manual DB surgery is brittle and dangerous. Scoping corrections to admin + full audit keeps it controlled.
 
@@ -139,7 +139,7 @@ Files are never exposed directly: the API proxies every read, so authentication 
 
 **Consequences / open points**
 - Restricted writers can list user names (needed to pick operators); restricted readers cannot.
-- Dispatch, RVS acknowledgment and the post-acknowledgment transitions follow "may edit this record". Tighten them in the constraints catalogue if needed.
+- Dispatch, RV acknowledgment and the post-acknowledgment transitions follow "may edit this record". Tighten them in the constraints catalogue if needed.
 - Not covered by this decision: groups/teams, sharing requests, read-only sharing for `write_*` roles.
 
 ---
@@ -205,7 +205,7 @@ close stays native: browsers allow nothing else there.
 ## D13 — Integration API with scoped keys ✅
 
 **Decision:** other systems integrate through `/api/v1`, authenticated by API keys that carry
-**scopes** (`vulns:read`, `vulns:write`, `rvs:write`, `reports:read`, `exports`) instead of a user
+**scopes** (`vulns:read`, `vulns:write`, `rv:write`, `reports:read`, `exports`) instead of a user
 role. An admin picks the scopes and an optional expiry per key.
 
 - Keys read every record their scope allows (per-user access is for people). They never reach the
@@ -232,7 +232,7 @@ used in D1–D13 and the specs.**
 |---|---|---|
 | Rascunho | `draft` | Concluir (`POST .../complete`), assigns `VULN-xxxx` |
 | Pronta | `ready` | Enviar (`POST .../send`) |
-| Enviada | `sent` | Registrar RVS (`POST .../rvs`) |
+| Enviada | `sent` | Registrar RV (`POST .../rv`) |
 | Em correção | `fixing` | Solicitar reteste (`transition` to `retesting`) |
 | Em reteste | `retesting` | Aprovar reteste (to `fixed`) or Reprovar reteste (back to `fixing`) |
 | Corrigida | `fixed` | none |
@@ -259,7 +259,7 @@ Old to new: `saved_local` → `ready`, `dispatched` → `sent`, `acknowledged` a
 |---|---|---|---|
 | Identificador | `identifier` (vuln), `name` (report) | the author | on creation; editable while content is open |
 | ID interno | `internal_id` (`VULN-xxxx`, `OP-xxxx`) | the portal | vuln: Concluir, or Enviar for a report's vuln; report: Enviar |
-| RVS | `rvs_id` | the Blue Team | after sending; vulnerabilities only |
+| RV | `rv_id` | the Blue Team | after sending; vulnerabilities only |
 
 The UUID `id` is the database key; it stays out of the screens and appears in URLs and the API.
 
@@ -286,43 +286,43 @@ The UUID `id` is the database key; it stays out of the screens and appears in UR
 
 ---
 
-## D17 — Defense-team accounts
+## D17 — Blue Team accounts
 
-- **Role `defense`:** an account of the defense team. It sees only vulnerabilities that were sent
+- **Role `blue_team`:** an account of the Blue Team. It sees only vulnerabilities that were sent
   (sent, fixing, retesting, fixed), and only what the red team sends: no internal notes, operators,
   sharing, creator, or report beyond its name. Report files are not shown, only the vuln's own.
-- **Its own API:** `/defense/*`. The rest of the API refuses a defense account outright
+- **Its own API:** `/blue-team/*`. The rest of the API refuses a Blue Team account outright
   (`get_current_user`), so no red-team route can leak to it by a missed role check.
 - **Two steps:** *accept* the sent vuln (`accepted_at`, `accepted_by`, audited as `accept`), then
-  record the RVS ID, which moves it to fixing as before. The red team, and API keys with `rvs:write`,
-  can still record the RVS without an acceptance.
+  record the RV ID, which moves it to fixing as before. The red team, and API keys with `rv:write`,
+  can still record the RV without an acceptance.
 - **Not a status:** acceptance is a field, so D14 is unchanged. An admin correction back before
   *sent* clears it.
-- A defense account cannot be an operator or be shared with.
-- **RVS implies acceptance:** an RVS ID recorded without an acceptance (red team, API key) sets
+- A Blue Team account cannot be an operator or be shared with.
+- **RV implies acceptance:** an RV ID recorded without an acceptance (red team, API key) sets
   `accepted_at` at the same moment. Existing records were backfilled with `fixing_at`. The
   timeline has no *Aceita* step: *Em correção* or *Risco assumido* already says the vuln was taken.
-- **Risk accepted (`risk_accepted`):** instead of fixing, the defense team may assume the risk of a
+- **Risk accepted (`risk_accepted`):** instead of fixing, the Blue Team may assume the risk of a
   sent vuln, accepted or not, with a reason (5+ characters). It ends the flow like *fixed*: a report
   is done when every vuln is fixed or risk-accepted (`closed_count`). An admin correction back to
   *sent* undoes the decision and its reason.
-- **The defense team's rail** has one page per section, each with its icon: Novas, Aguardando RVS,
-  Em andamento, Corrigidas, Risco assumido (`frontend/src/defenseSections.js`). There is no "all"
+- **The Blue Team's rail** has one page per section, each with its icon: Novas, Aguardando RV,
+  Em andamento, Corrigidas, Risco assumido (`frontend/src/blueTeamSections.js`). There is no "all"
   page. Each page works like the Hub: the filter bar with its own keys (status, cvss, id, report),
   pagination, and a batch menu with what the section allows: Novas — Aceitar, Assumir risco;
-  Aguardando RVS — Registrar RVS (a form with one field per vuln), Assumir risco; Em andamento —
+  Aguardando RV — Registrar RV (a form with one field per vuln), Assumir risco; Em andamento —
   Solicitar reteste, Marcar como corrigida; Risco assumido — Desfazer. Corrigidas has no actions
   and no selection. Where
   there are actions, a report name selects that report's vulns (a second click clears them). A
   vulnerability page keeps the section it was opened from lit, and its breadcrumb leads back there.
 - **Filter values end at the first space;** a value with spaces is quoted: `report:"Rede do Data
-  Center"`. Applies to every key and to free text, in the Hub and the defense list.
-- **Only the defense team records RVS IDs** (from its pages, or a defense tool through the
-  integration API with an `rvs:write` key). The red team's *Fila RVS* page and its endpoints
-  (`GET /rvs-queue`, `POST /vulnerabilities/{id}/rvs`) are gone; the red team sees the RVS on each
+  Center"`. Applies to every key and to free text, in the Hub and the Blue Team list.
+- **Only the Blue Team records RV IDs** (from its pages, or a Blue Team tool through the
+  integration API with an `rv:write` key). The red team's *Fila RV* page and its endpoints
+  (`GET /rv-queue`, `POST /vulnerabilities/{id}/rv`) are gone; the red team sees the RV on each
   vuln's timeline, finds those waiting with the Hub filter `status:sent`, and an admin correction
-  still removes a wrong RVS.
-- **The defense team ends the fix:** on a vuln in *Em correção* it uses *Solicitar reteste*
+  still removes a wrong RV.
+- **The Blue Team ends the fix:** on a vuln in *Em correção* it uses *Solicitar reteste*
   (→ *Em reteste*) or *Marcar como corrigida* (→ *Corrigida* with no retest; audited with
   `retest: skipped`, and the timeline leaves *Em reteste* empty). The retest's outcome (approve /
   fail) stays with the red team, which can also still request a retest.
@@ -334,7 +334,7 @@ Decided 2026-11-13. Spec and examples: `docs/specs/DASHBOARDS.md`.
 - **One line per chart:** `<measure> [by …] [over …] [where <Hub filter>] [top N] [as …] [title "…"]`,
   parsed and computed in the API (`services/dashboard_query.py`, `services/dashboard_engine.py`).
   Results are aggregates only: no identifier, description or host ever leaves a chart.
-- **Role `dashboard`:** builds dashboards and TV links and reaches nothing else (like `defense`, it is
+- **Role `dashboard`:** builds dashboards and TV links and reaches nothing else (like `blue_team`, it is
   refused by `get_current_user`; `/dashboards` uses `get_dashboard_user`). Admins have the same
   access. Every dashboard is shared by those accounts; counts cover every finding.
 - **Explicit statuses, no `status:open`:** the user prefers to write `status:sent,fixing,retesting`.

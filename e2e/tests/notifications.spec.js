@@ -8,12 +8,12 @@ test('a retest to do: the bell counts it, opens the retests waiting, and marks i
   const admin = await adminToken()
   const author = await createUser(admin, 'write_all')
   const colleague = await createUser(admin, 'write_all')
-  const team = await createUser(admin, 'defense')
+  const team = await createUser(admin, 'blue_team')
   const authorTok = await login(author.username, author.password)
   const teamTok = await login(team.username, team.password)
 
   const v = await fixingVuln(authorTok, { operator_ids: [author.id, colleague.id] })
-  await api(`/defense/vulnerabilities/${v.id}/transition`, { token: teamTok, body: { to: 'retesting' } })
+  await api(`/blue-team/vulnerabilities/${v.id}/transition`, { token: teamTok, body: { to: 'retesting' } })
 
   await loginUI(page, colleague.username, colleague.password)
   const badge = page.locator('.bell .badge')
@@ -53,12 +53,12 @@ test('notices of the same kind are one line that opens the list of that work', a
   const author = await createUser(admin, 'write_all')
   const colleague = await createUser(admin, 'write_all')
   const authorTok = await login(author.username, author.password)
-  const defense = await createUser(admin, 'defense')
-  const defenseTok = await login(defense.username, defense.password)
+  const blue_team = await createUser(admin, 'blue_team')
+  const blueTeamTok = await login(blue_team.username, blue_team.password)
   const vs = []
   for (let i = 0; i < 3; i++) {
     const v = await fixingVuln(authorTok, { operator_ids: [author.id, colleague.id] })
-    await api(`/defense/vulnerabilities/${v.id}/transition`, { token: defenseTok, body: { to: 'retesting' } })
+    await api(`/blue-team/vulnerabilities/${v.id}/transition`, { token: blueTeamTok, body: { to: 'retesting' } })
     vs.push(v)
   }
   await loginUI(page, colleague.username, colleague.password)
@@ -85,10 +85,10 @@ test('nobody gets a to-do for what they just did', async ({ page }) => {
   await expect(page.locator('.bell .badge')).toHaveCount(0)
 })
 
-test("the defense team's to-do opens its queue, filtered by the report", async ({ page }) => {
+test("the Blue Team's to-do opens its queue, filtered by the report", async ({ page }) => {
   const admin = await adminToken()
   const author = await createUser(admin, 'write_all')
-  const team = await createUser(admin, 'defense')
+  const team = await createUser(admin, 'blue_team')
   const tok = await login(author.username, author.password)
   const rep = await newReport(tok)
   const a = await reportVuln(tok, rep.id, { finding_detail: 'f' })
@@ -106,7 +106,7 @@ test("the defense team's to-do opens its queue, filtered by the report", async (
   await page.click('.bell')
   await page.locator('.bellWrap .item', { hasText: rep.name }).click()
   await expect(page.locator('.filterbar input')).toHaveValue(`report:${sent.internal_id}`)
-  await expect(page).toHaveURL(/\/defense\/new$/)
+  await expect(page).toHaveURL(/\/blue-team\/new$/)
   await expect(page.locator('tbody tr', { hasText: a.identifier })).toHaveCount(1)
   await expect(page.locator('tbody tr', { hasText: b.identifier })).toHaveCount(1)
   await expect(page.locator('tbody tr', { hasText: other.identifier })).toHaveCount(0)

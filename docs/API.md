@@ -1,6 +1,6 @@
 # Integration API
 
-Lets other systems read vulnerabilities and reports, download exports, record RVS IDs and push
+Lets other systems read vulnerabilities and reports, download exports, record RV IDs and push
 vulnerabilities into the portal (SPEC §11, D13). The user-facing documentation, with examples, is
 the **API** chapter of the in-app guide (`frontend/src/docs/`, *A API de integração*); this file is the
 developer summary.
@@ -18,17 +18,17 @@ X-API-Key: <key>
 |---|---|
 | `vulns:read` | read vulnerabilities and their evidence |
 | `vulns:write` | create vulnerabilities |
-| `vulns:import` | with `vulns:write`: create past vulnerabilities with their status, dates, number and RVS ID ([Import](#import-past-vulnerabilities)) |
-| `rvs:write` | see the RVS queue and record RVS IDs |
+| `vulns:import` | with `vulns:write`: create past vulnerabilities with their status, dates, number and RV ID ([Import](#import-past-vulnerabilities)) |
+| `rv:write` | see the RV queue and record RV IDs |
 | `reports:read` | read reports and their evidence |
 | `exports` | download PDF / Word / Excel |
 
 - Keys work **only** on `/v1/*` (public path `/api/v1/*`). They
   cannot reach the UI endpoints, users, keys or the audit log (`401`).
 - Missing / unknown / revoked / expired key: the same `401`. Missing scope: `403`
-  (`"This API key lacks the scope 'rvs:write'"`).
+  (`"This API key lacks the scope 'rv:write'"`).
 - Keys read every record their scope allows: per-user access (D10) is for people, not systems.
-- Creations, RVS records, exports and evidence downloads are audited with the key as the actor
+- Creations, RV records, exports and evidence downloads are audited with the key as the actor
   (`api:<prefix>`). Records created by a key belong to the admin who issued it.
 
 Code: scopes in `backend/app/scopes.py`, the dependency `require_scope()` in `deps.py`, the endpoints
@@ -44,8 +44,8 @@ schemas so integrations don't follow UI changes).
 | `GET /v1/vulnerabilities/{ref}/attachments` | `vulns:read` | evidence metadata |
 | `GET /v1/attachments/{id}/content` | `vulns:read` / `reports:read` | evidence file; needs the scope of its owner (404 otherwise) |
 | `GET /v1/vulnerabilities/{ref}/export?format=pdf\|docx` | `exports` | same file as the UI export |
-| `GET /v1/rvs-queue` | `rvs:write` or `vulns:read` | sent, no RVS ID yet, oldest first |
-| `POST /v1/vulnerabilities/{ref}/rvs` `{"rvs_id"}` | `rvs:write` | sent → fixing; 409 otherwise or when already set |
+| `GET /v1/rv-queue` | `rv:write` or `vulns:read` | sent, no RV ID yet, oldest first |
+| `POST /v1/vulnerabilities/{ref}/rv` `{"rv_id"}` | `rv:write` | sent → fixing; 409 otherwise or when already set |
 | `POST /v1/vulnerabilities` | `vulns:write` | create (below) |
 | `PATCH /v1/vulnerabilities/{ref}` | `vulns:write` | edit a draft or ready vulnerability, its batch included (below) |
 | `POST /v1/batches` | `vulns:write` | a new batch id for the vulns of one run (below) |
@@ -103,7 +103,7 @@ Without that scope, any of these fields is a `403`.
 | `internal_id` | its original number (`VULN-0042`, any case); the counter moves past it, so new numbers never collide. Omitted: the next number. A draft has none. `409` if it exists |
 | `created_at`, `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at`, `risk_accepted_at` | ISO 8601 (a `Z`/offset is converted to UTC); none in the future |
 | `updated_at` | defaults to the last of its dates; not before it |
-| `rvs_id` | required for `fixing`, `retesting`, `fixed`; `409` if another vulnerability has it |
+| `rv_id` | required for `fixing`, `retesting`, `fixed`; `409` if another vulnerability has it |
 | `accepted_by`, `risk_accepted_by` | usernames of existing accounts (optional) |
 | `risk_reason` | required for `risk_accepted` |
 
@@ -115,9 +115,9 @@ Each status needs the dates of the steps that lead to it, and nothing later:
 | `ready` | + `ready_at` | |
 | `sent` | + `sent_at` | `accepted_at` |
 | `risk_accepted` | `created_at`, `ready_at`, `sent_at`, `risk_accepted_at`, `risk_reason` | `accepted_at` |
-| `fixing` | `created_at`, `ready_at`, `sent_at`, `fixing_at`, `rvs_id` | `accepted_at` (default `fixing_at`) |
+| `fixing` | `created_at`, `ready_at`, `sent_at`, `fixing_at`, `rv_id` | `accepted_at` (default `fixing_at`) |
 | `retesting` | + `retesting_at` | `accepted_at` |
-| `fixed` | `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at`, `rvs_id` | `accepted_at`, `retesting_at` |
+| `fixed` | `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at`, `rv_id` | `accepted_at`, `retesting_at` |
 
 Dates must follow each other (created ≤ ready ≤ sent ≤ accepted ≤ fixing ≤ retesting ≤ fixed, and
 sent ≤ risk accepted); the `422` lists every problem at once. The content rules are the usual ones
@@ -131,7 +131,7 @@ em …*). The response says `"imported": true`. Imports are standalone vulnerabi
 ```json
 {
   "identifier": "SQL injection em Portal do Cliente", "description": "…", "finding_detail": "…",
-  "status": "fixed", "internal_id": "VULN-0042", "rvs_id": "RVS-2025-00017",
+  "status": "fixed", "internal_id": "VULN-0042", "rv_id": "RV-2025-00017",
   "created_at": "2025-03-03T14:00:00-03:00", "ready_at": "2025-03-04T10:00:00-03:00",
   "sent_at": "2025-03-05T09:00:00-03:00", "fixing_at": "2025-03-12T16:00:00-03:00",
   "retesting_at": "2025-04-01T10:00:00-03:00", "fixed_at": "2025-04-02T11:00:00-03:00",
@@ -193,7 +193,7 @@ curl -s -H "X-API-Key: $KEY" "https://portal/api/v1/vulnerabilities?batch=BATCH-
 | 401 | missing / invalid / revoked / expired key |
 | 403 | the key lacks the endpoint's scope |
 | 404 | record not found (or deleted) |
-| 409 | not allowed in the current status (e.g. RVS on a vuln not sent, or already set; editing a sent vuln), or `if_updated_at` is stale |
+| 409 | not allowed in the current status (e.g. RV on a vuln not sent, or already set; editing a sent vuln), or `if_updated_at` is stale |
 | 413 | body over 1 MB |
 | 422 | validation failed, including an invalid `cursor` (the `detail` says what) |
 

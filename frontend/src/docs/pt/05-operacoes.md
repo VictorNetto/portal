@@ -39,7 +39,7 @@ Um filtro de data tem uma chave, que diz qual data olhar, e um valor, que diz o 
 | `created` | Criação |
 | `updated` | Última alteração |
 | `sent` | Envio |
-| `accepted` | Aceitação pelo time de defesa |
+| `accepted` | Aceitação pelo Blue Team |
 | `fixing` | Início da correção |
 | `retesting` | Pedido de reteste |
 | `fixed` | Correção confirmada |
@@ -57,7 +57,7 @@ Para um intervalo, ponha dois pontos entre o começo e o fim. `fixed:01-09-2026.
 
 ## Invertendo o período
 
-Com um `-` na frente, o período se inverte: `-updated:30d` mostra o que *não* foi alterado nos últimos trinta dias. Há um detalhe: uma vulnerabilidade que nem tem aquela data também entra no resultado, já que ela não está dentro do período. Por isso, filtros invertidos funcionam melhor combinados com um status. Este filtro mostra as vulnerabilidades enviadas há mais de quinze dias que ainda esperam resposta do time de defesa:
+Com um `-` na frente, o período se inverte: `-updated:30d` mostra o que *não* foi alterado nos últimos trinta dias. Há um detalhe: uma vulnerabilidade que nem tem aquela data também entra no resultado, já que ela não está dentro do período. Por isso, filtros invertidos funcionam melhor combinados com um status. Este filtro mostra as vulnerabilidades enviadas há mais de quinze dias que ainda esperam resposta do Blue Team:
 
 ```
 status:sent -sent:15d

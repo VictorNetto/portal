@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test'
-import { adminToken, api, cleanup, createUser, fixingVuln, newReport, pngBuffer, recordRvs, reportVuln, savedVuln, tag } from '../support/api.js'
+import { adminToken, api, cleanup, createUser, fixingVuln, newReport, pngBuffer, recordRv, reportVuln, savedVuln, tag } from '../support/api.js'
 
 let admin
-let defense
+let blue_team
 const vulns = []
 
 test.beforeAll(async () => {
   admin = await adminToken()
-  defense = await createUser(admin, 'defense')
+  blue_team = await createUser(admin, 'blue_team')
 })
 test.afterAll(async () => cleanup(admin, { vulns }))
 
@@ -29,33 +29,33 @@ async function sentWithEvidence(identifier) {
   return v
 }
 
-// A vuln in fixing, for an RVS id that is already taken.
-async function fixingRvs() {
+// A vuln in fixing, for an RV id that is already taken.
+async function fixingRv() {
   const v = await savedVuln(admin, { identifier: `e2e-used-${tag()}` })
   vulns.push(v.id)
   await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
-  return (await recordRvs(v.id)).data
+  return (await recordRv(v.id)).data
 }
 
 // Opens a section from the left rail.
 const section = (page, label) => page.click(`.sidebar .navItem[aria-label="${label}"]`)
 
-async function loginDefense(page) {
+async function loginBlueTeam(page) {
   await page.goto('/login')
-  await page.fill('input[autocomplete=username]', defense.username)
-  await page.fill('input[type=password]', defense.password)
+  await page.fill('input[autocomplete=username]', blue_team.username)
+  await page.fill('input[type=password]', blue_team.password)
   await page.click('button')
-  await expect(page).toHaveURL(/\/defense\/new$/)
+  await expect(page).toHaveURL(/\/blue-team\/new$/)
 }
 
-test('the defense team accepts a received vuln and records its RVS id', async ({ page }) => {
+test('the Blue Team accepts a received vuln and records its RV id', async ({ page }) => {
   const id = `e2e-def-${tag()}`
   await sentWithEvidence(id)
-  await loginDefense(page)
+  await loginBlueTeam(page)
 
   // Its own rail, nothing of the red team's.
   // Its own rail: one item per section, nothing of the red team's.
-  await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Novas', 'Aguardando RVS', 'Em andamento', 'Corrigidas', 'Risco assumido'])
+  await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Novas', 'Aguardando RV', 'Em andamento', 'Corrigidas', 'Risco assumido'])
   await page.click('.profileBtn')
   await expect(page.locator('.menuItem', { hasText: 'Documentação' })).toHaveCount(1)       // its own guide
   await page.click('.profileBtn')
@@ -63,49 +63,49 @@ test('the defense team accepts a received vuln and records its RVS id', async ({
   const row = page.locator('tbody tr', { hasText: id })
   await expect(row).toContainText('Nova')
   await row.click()
-  await expect(page).toHaveURL(/\/defense\/vulnerabilities\//)
+  await expect(page).toHaveURL(/\/blue-team\/vulnerabilities\//)
   await expect(page.locator('h1')).toHaveText(id)
   await expect(page.locator('body')).not.toContainText(`segredo-${id}`)
   const img = page.locator('.mdView img')
   // The image is fetched with the token and swapped in; until then it has no src (yet "complete").
   await expect.poll(() => img.evaluate((el) => el.naturalWidth)).toBeGreaterThan(0)
 
-  // No RVS before accepting.
-  await expect(page.locator('.rvsForm')).toHaveCount(0)
+  // No RV before accepting.
+  await expect(page.locator('.rvForm')).toHaveCount(0)
   await page.click('.pageActions .btn.primary:has-text("Aceitar")')
   await expect(page.locator('.ok.msg')).toContainText('aceita')
-  await expect(page.locator('.titleBlock p')).toContainText(`aceita por ${defense.username}`)
+  await expect(page.locator('.titleBlock p')).toContainText(`aceita por ${blue_team.username}`)
 
-  const rvs = `RVS-e2e-${tag()}`
-  await page.fill('.rvsForm input', rvs)
-  await page.click('.rvsForm .btn.primary')
-  await expect(page.locator('.ok.msg')).toContainText('RVS registrado')
+  const rv = `RV-e2e-${tag()}`
+  await page.fill('.rvForm input', rv)
+  await page.click('.rvForm .btn.primary')
+  await expect(page.locator('.ok.msg')).toContainText('RV registrado')
   await expect(page.locator('.titleBlock p')).toContainText('Em correção')
-  await expect(page.locator('.rvsForm')).toHaveCount(0)
-  await expect(page.locator('.timeline .rvs')).toHaveText(rvs)
+  await expect(page.locator('.rvForm')).toHaveCount(0)
+  await expect(page.locator('.timeline .rv')).toHaveText(rv)
 
   // The breadcrumb leads back to Novas, where it was opened; it now lives in "Em andamento".
   await expect(page.locator('.crumbs a')).toHaveText('Novas')
   await expect(page.locator('.sidebar .navItem.active')).toHaveAttribute('aria-label', 'Novas')
   await page.click('.crumbs a')
-  await expect(page).toHaveURL(/\/defense\/new$/)
+  await expect(page).toHaveURL(/\/blue-team\/new$/)
   await section(page, 'Em andamento')
-  await expect(page.locator('tbody tr', { hasText: id })).toContainText(rvs)
+  await expect(page.locator('tbody tr', { hasText: id })).toContainText(rv)
 })
 
-test('red-team pages are out of reach for a defense account', async ({ page }) => {
-  await loginDefense(page)
+test('red-team pages are out of reach for a Blue Team account', async ({ page }) => {
+  await loginBlueTeam(page)
   for (const path of ['/hub', '/users', '/reports/new']) {
     await page.goto(path)
-    await expect(page).toHaveURL(/\/defense\/new$/)
+    await expect(page).toHaveURL(/\/blue-team\/new$/)
   }
 })
 
-test('the defense team assumes the risk instead of fixing, and the red team sees why', async ({ page }) => {
+test('the Blue Team assumes the risk instead of fixing, and the red team sees why', async ({ page }) => {
   const id = `e2e-risk-${tag()}`
   const v = await sentWithEvidence(id)
-  await loginDefense(page)
-  await page.goto(`/defense/vulnerabilities/${v.id}`)
+  await loginBlueTeam(page)
+  await page.goto(`/blue-team/vulnerabilities/${v.id}`)
   await page.click('.pageActions .btn:has-text("Assumir risco")')
   const box = page.locator('.appDialog .modal')
   await box.locator('input').fill('Sistema será desativado em dezembro')
@@ -129,7 +129,7 @@ test('batch accept over a filtered selection', async ({ page }) => {
     vulns.push(v.id); made.push(v)
     await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
   }
-  await loginDefense(page)
+  await loginBlueTeam(page)
   await page.fill('.filterbar input', `e2e-batch-${u}`)
   await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(2)
   await page.click('thead .check')
@@ -138,9 +138,9 @@ test('batch accept over a filtered selection', async ({ page }) => {
   await page.click('.rowMenuInline button:has-text("Aceitar")')
   await page.locator('.appDialog .modal .modalActions .btn').last().click()
   await expect(page.locator('.ok.msg')).toContainText('2')
-  // They left "Novas" and wait for their RVS.
+  // They left "Novas" and wait for their RV.
   await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(0)
-  await section(page, 'Aguardando RVS')
+  await section(page, 'Aguardando RV')
   await expect(page.locator('.filterbar input')).toHaveValue('')                 // each section starts clean
   await page.fill('.filterbar input', `e2e-batch-${u}`)
   await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(2)
@@ -163,7 +163,7 @@ test('a report name selects its vulns, and a quoted filter keeps spaces', async 
   vulns.push(other.id)
   await api(`/vulnerabilities/${other.id}/send`, { token: admin, method: 'POST' })
 
-  await loginDefense(page)
+  await loginBlueTeam(page)
   const rowsShown = page.locator('tbody tr:not(:has(td.empty))')
   await page.fill('.filterbar input', `report:"Rede ${u} Data"`)
   await page.keyboard.press('Escape')
@@ -179,7 +179,7 @@ test('a report name selects its vulns, and a quoted filter keeps spaces', async 
   await expect(rowsShown).toHaveCount(3)
   await page.locator('tbody .repLink', { hasText: name }).first().click()
   await expect(page.locator('.selectionHint')).toContainText('2')
-  await expect(page).toHaveURL(/\/defense\/new$/)                           // it selects, it does not open
+  await expect(page).toHaveURL(/\/blue-team\/new$/)                           // it selects, it does not open
   await expect(page.locator('tbody tr.selected')).toHaveCount(2)
   await page.locator('tbody .repLink', { hasText: name }).first().click()
   await expect(page.locator('.selectionHint')).toHaveCount(0)
@@ -197,7 +197,7 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
     vulns.push(v.id); made.push(v)
     await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
   }
-  await loginDefense(page)
+  await loginBlueTeam(page)
   const menu = page.locator('.rowMenuInline button')
   const openMenu = async () => { await page.click('thead .check'); await page.click('.batchWrap .btn') }
   const filter = async () => { await page.fill('.filterbar input', `e2e-tabs-${u}`); await page.keyboard.press('Escape') }
@@ -209,10 +209,10 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await menu.filter({ hasText: 'Aceitar' }).click()
   await okDialog()
 
-  await section(page, 'Aguardando RVS')
+  await section(page, 'Aguardando RV')
   await filter()
   await openMenu()
-  await expect(menu).toHaveText(['Registrar RVS', 'Assumir risco'])
+  await expect(menu).toHaveText(['Registrar RV', 'Assumir risco'])
   await menu.filter({ hasText: 'Assumir risco' }).click()
   await page.locator('.appDialog .modal input').fill('Sistema em desativação')
   await okDialog()
@@ -226,46 +226,46 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await okDialog()
   await expect(page.locator('.ok.msg')).toContainText('2')
 
-  // Undone, they were accepted before: back to waiting for their RVS, one id each.
-  await section(page, 'Aguardando RVS')
+  // Undone, they were accepted before: back to waiting for their RV, one id each.
+  await section(page, 'Aguardando RV')
   await filter()
   await openMenu()
-  await menu.filter({ hasText: 'Registrar RVS' }).click()
-  const form = page.locator('.rvsModal')
-  const fields = form.locator('.rvsRow input')
-  await expect(form.locator('.rvsRow .who')).toHaveText([new RegExp(`e2e-tabs-${u}-[ab]`), new RegExp(`e2e-tabs-${u}-[ab]`)])
-  const used = (await fixingRvs()).rvs_id                                        // an id another vuln already has
-  const rvsA = `RVS-e2e-${tag()}`
-  await fields.nth(0).fill(rvsA)
-  await fields.nth(1).fill(` ${rvsA.toLowerCase()}`)
+  await menu.filter({ hasText: 'Registrar RV' }).click()
+  const form = page.locator('.rvModal')
+  const fields = form.locator('.rvRow input')
+  await expect(form.locator('.rvRow .who')).toHaveText([new RegExp(`e2e-tabs-${u}-[ab]`), new RegExp(`e2e-tabs-${u}-[ab]`)])
+  const used = (await fixingRv()).rv_id                                        // an id another vuln already has
+  const rvA = `RV-e2e-${tag()}`
+  await fields.nth(0).fill(rvA)
+  await fields.nth(1).fill(` ${rvA.toLowerCase()}`)
   await form.locator('.btn.primary').click()
   await expect(form.locator('.fieldErr')).toHaveText(['ID repetido nesta lista.', 'ID repetido nesta lista.'])
   await fields.nth(1).fill(used)
   await form.locator('.btn.primary').click()
-  await expect(form.locator('.rvsRow')).toHaveCount(1)                            // the first was recorded
+  await expect(form.locator('.rvRow')).toHaveCount(1)                            // the first was recorded
   await expect(form.locator('.fieldErr')).toContainText('already used')
-  const rvsB = `RVS-e2e-${tag()}`
-  await fields.nth(0).fill(rvsB)
+  const rvB = `RV-e2e-${tag()}`
+  await fields.nth(0).fill(rvB)
   await form.locator('.btn.primary').click()
   await expect(form).toHaveCount(0)
 
   await section(page, 'Em andamento')
   await filter()
-  await expect(page.locator('tbody tr', { hasText: rvsA })).toHaveCount(1)
-  await expect(page.locator('tbody tr', { hasText: rvsB })).toHaveCount(1)
+  await expect(page.locator('tbody tr', { hasText: rvA })).toHaveCount(1)
+  await expect(page.locator('tbody tr', { hasText: rvB })).toHaveCount(1)
   await section(page, 'Corrigidas')
   await expect(page.locator('tbody .check, thead .check')).toHaveCount(0)       // nothing to do here
 })
 
-test('the documentation shows the defense team only its own guide', async ({ page }) => {
-  await loginDefense(page)
+test('the documentation shows the Blue Team only its own guide', async ({ page }) => {
+  await loginBlueTeam(page)
   await page.click('.profileBtn')
   await page.click('.profileMenu .menuItem:has-text("Documentação")')
-  await expect(page).toHaveURL(/\/docs\/defesa$/)                         // its guide is the whole book
-  await expect(page.locator('.toc .chapterLink')).toHaveText(['1.O time de defesa no portal'])
+  await expect(page).toHaveURL(/\/docs\/blue-team$/)                         // its guide is the whole book
+  await expect(page.locator('.toc .chapterLink')).toHaveText(['1.O Blue Team no portal'])
   await expect(page.locator('.toc .sections .tocLink')).toHaveText([
-    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar e registrar o RVS', '1.5.Assumir o risco',
-    '1.6.Várias vulnerabilidades de uma vez', '1.7.Filtros', '1.8.Depois do RVS',
+    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar e registrar o RV', '1.5.Assumir o risco',
+    '1.6.Várias vulnerabilidades de uma vez', '1.7.Filtros', '1.8.Depois do RV',
   ])
   await page.click('.toc .tocLink:has-text("Filtros")')
   await expect(page).toHaveURL(/\/docs\/def-filtros$/)
@@ -273,7 +273,7 @@ test('the documentation shows the defense team only its own guide', async ({ pag
   await page.click('.pager .prev')
   await expect(page.locator('.page h1')).toHaveText('Várias vulnerabilidades de uma vez')
   await page.goto('/docs/api')                                               // the red team's pages are not there
-  await expect(page).toHaveURL(/\/docs\/defesa$/)
+  await expect(page).toHaveURL(/\/docs\/blue-team$/)
 })
 
 test('a fix is handed back: retest requested, or closed without one', async ({ page }) => {
@@ -283,9 +283,9 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   const batch = [await fixingVuln(admin, { identifier: `e2e-fix-${u}-b1` }), await fixingVuln(admin, { identifier: `e2e-fix-${u}-b2` })]
   vulns.push(retest.id, direct.id, ...batch.map((v) => v.id))
   const okDialog = () => page.locator('.appDialog .modal .modalActions .btn').last().click()
-  await loginDefense(page)
+  await loginBlueTeam(page)
 
-  await page.goto(`/defense/vulnerabilities/${retest.id}`)
+  await page.goto(`/blue-team/vulnerabilities/${retest.id}`)
   await expect(page.locator('.pageActions .btn')).toHaveText(['Marcar como corrigida', 'Solicitar reteste'])
   await page.click('.pageActions .btn:has-text("Solicitar reteste")')
   await okDialog()
@@ -293,7 +293,7 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   await expect(page.locator('.titleBlock p')).toContainText('Em reteste')
   await expect(page.locator('.pageActions .btn')).toHaveCount(0)                 // the outcome is the red team's
 
-  await page.goto(`/defense/vulnerabilities/${direct.id}`)
+  await page.goto(`/blue-team/vulnerabilities/${direct.id}`)
   await page.click('.pageActions .btn:has-text("Marcar como corrigida")')
   await okDialog()
   await expect(page.locator('.titleBlock p')).toContainText('Corrigida')

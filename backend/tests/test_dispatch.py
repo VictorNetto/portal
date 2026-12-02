@@ -5,7 +5,7 @@ from conftest import (
     admin_client,
     new_report,
     png_bytes,
-    record_rvs,
+    record_rv,
     report_vuln,
     send_report,
     tag,
@@ -67,10 +67,10 @@ def test_dispatch_releases_the_vulns_in_severity_order(writer, reader):
     n = lambda v: int(v["internal_id"].split("-")[1])
     assert n(vulns[high["id"]]) < n(vulns[low["id"]])                          # high severity first
 
-    # they now live in the normal list, reach the defense team, and follow the normal lifecycle
+    # they now live in the normal list, reach the Blue Team, and follow the normal lifecycle
     listed = [x["id"] for x in reader.get("/vulnerabilities").json()]
     assert high["id"] in listed
-    ack = record_rvs(high["id"])
+    ack = record_rv(high["id"])
     assert ack.status_code == 200 and ack.json()["status"] == "fixing"
     move = lambda to: writer.post(f"/vulnerabilities/{high['id']}/transition", {"to": to})
     assert move("retesting").status_code == 200                    # released: it moves on its own
@@ -82,7 +82,7 @@ def test_report_progress_counts_its_fixed_vulnerabilities(writer):
     rep = send_report(writer, rid).json()
     assert (rep["vuln_count"], rep["fixed_count"]) == (2, 0)
     for v in (low, high):
-        record_rvs(v["id"])
+        record_rv(v["id"])
         writer.post(f"/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
         writer.post(f"/vulnerabilities/{v['id']}/transition", {"to": "fixed"})
     rep = writer.get(f"/reports/{rid}").json()

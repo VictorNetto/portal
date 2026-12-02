@@ -18,7 +18,7 @@ const users = ref([])
 const loading = ref(true)
 const error = ref('')
 
-const ROLES = ['admin', 'write_all', 'read_all', 'write_restricted', 'read_restricted', 'auditor', 'defense', 'dashboard']
+const ROLES = ['admin', 'write_all', 'read_all', 'write_restricted', 'read_restricted', 'auditor', 'blue_team', 'dashboard']
 const RESTRICTED = ['write_restricted', 'read_restricted']
 
 // --- list: search + filters ---------------------------------------------------

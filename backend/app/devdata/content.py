@@ -107,7 +107,7 @@ STANDALONE = [
     ("Intranet", "risk_accepted", 40),
 ]
 
-# Why the defense team assumed a risk instead of fixing it (D17).
+# Why the Blue Team assumed a risk instead of fixing it (D17).
 RISK_REASONS = [
     "O sistema será descontinuado no próximo trimestre e o acesso já está restrito à rede interna.",
     "Há controle compensatório em vigor (monitoramento e bloqueio na borda); a correção exige troca do fornecedor.",

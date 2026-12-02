@@ -1,7 +1,7 @@
 """The signed-in user's notifications: their to-dos (services/notifications.py decides who
 gets what, and resolves them when the action is taken).
 
-Every role has them, the defense team included, so the gate is get_any_user. The UI polls
+Every role has them, the Blue Team included, so the gate is get_any_user. The UI polls
 `/notifications/unread-count` and opens the list on demand: pending to-dos first, then the
 recently done ones.
 """
@@ -22,7 +22,7 @@ from app.models.notification import Notification
 from app.models.report import Report
 from app.models.user import User
 from app.models.vulnerability import VulnBatch, Vulnerability
-from app.services import defense as defense_svc
+from app.services import blue_team as blue_team_svc
 
 router = APIRouter(prefix="/notifications", tags=["notifications"])
 
@@ -30,8 +30,8 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 def _alive(user: User):
     """The record a notice is about still exists, isn't deleted and the reader may still open
     it: a notice must never lead to a page that says "not found"."""
-    if user.role == UserRole.defense:  # the team's pages show released vulns; a report is a count
-        vuln_ok = [*defense_svc._released()]
+    if user.role == UserRole.blue_team:  # the team's pages show released vulns; a report is a count
+        vuln_ok = [*blue_team_svc._released()]
         report_ok = []
     else:
         vuln_ok = [c for c in [access.vuln_visible_clause(user)] if c is not None]

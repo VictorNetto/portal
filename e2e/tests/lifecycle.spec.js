@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { adminToken, api, cleanup, createUser, fixingVuln, newReport, recordRvs, reportVuln, tag } from '../support/api.js'
+import { adminToken, api, cleanup, createUser, fixingVuln, newReport, recordRv, reportVuln, tag } from '../support/api.js'
 import { autoDialogs, loginUI } from '../support/ui.js'
 
 let admin
@@ -24,7 +24,7 @@ test.describe('vulnerability lifecycle', () => {
     const sent = await api(`/reports/${r.id}/send`, { token: admin, method: 'POST' })
     expect(sent.status).toBe(200)
     const fix = async (v) => {
-      await recordRvs(v.id)
+      await recordRv(v.id)
       await api(`/vulnerabilities/${v.id}/transition`, { token: admin, body: { to: 'retesting' } })
       await api(`/vulnerabilities/${v.id}/transition`, { token: admin, body: { to: 'fixed' } })
     }
@@ -60,7 +60,7 @@ test.describe('vulnerability lifecycle', () => {
     await expect(page.locator('button:has-text("reteste")')).toHaveCount(0)    // nothing left to do
   })
 
-  test('an admin can correct a mistaken status, which also clears the RVS id', async ({ page }) => {
+  test('an admin can correct a mistaken status, which also clears the RV id', async ({ page }) => {
     const v = await fixingVuln(admin, { identifier: `e2e-corr-${tag()}` })
     vulns.push(v.id)
     autoDialogs(page)
@@ -70,14 +70,14 @@ test.describe('vulnerability lifecycle', () => {
     await page.click('button:has-text("Ajustar status")')
     await expect(page.locator('.correction .btn.primary')).toBeDisabled()       // a reason is mandatory
     await page.selectOption('.correction select', 'sent')
-    await page.fill('.correction input', 'RVS id was entered wrongly')
+    await page.fill('.correction input', 'RV id was entered wrongly')
     await page.click('.correction .btn.primary')
 
     await expect(status(page)).toContainText('Enviada')
-    await expect(page.locator('.timeline .rvs')).toHaveCount(0)
+    await expect(page.locator('.timeline .rv')).toHaveCount(0)
     await expect(page.locator('.timeline .step.reached')).toHaveCount(3)
 
-    // it is back with the defense team, waiting for its RVS id
-    expect((await recordRvs(v.id)).status).toBe(200)
+    // it is back with the Blue Team, waiting for its RV id
+    expect((await recordRv(v.id)).status).toBe(200)
   })
 })

@@ -7,7 +7,7 @@ import { canCreate } from '../access'
 import { userName } from '../people'
 import { confirmDialog } from '../dialog'
 import { hasUnsaved, mmss, sessionLeft, setDiscarding } from '../session'
-import { SECTIONS } from '../defenseSections'
+import { SECTIONS } from '../blueTeamSections'
 import NotificationBell from './NotificationBell.vue'
 
 const router = useRouter()
@@ -38,13 +38,13 @@ const allNavItems = [
     children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
   },
 ]
-// D17: the defense team's rail, one item per section.
-const defenseItems = SECTIONS.map((s) => ({ icon: s.icon, label: 'defense.tabs.' + s.key, to: s.path, section: s.key }))
-const isDefense = computed(() => auth.user?.role === 'defense')
+// D17: the Blue Team's rail, one item per section.
+const blueTeamItems = SECTIONS.map((s) => ({ icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }))
+const isBlueTeam = computed(() => auth.user?.role === 'blue_team')
 // D18: a dashboard account has only the dashboards.
 const dashboardItems = [{ icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', label: 'nav.dashboards', to: '/dashboards' }]
 const navItems = computed(() =>
-  isDefense.value ? defenseItems : auth.user?.role === 'dashboard' ? dashboardItems : allNavItems.filter((i) => {
+  isBlueTeam.value ? blueTeamItems : auth.user?.role === 'dashboard' ? dashboardItems : allNavItems.filter((i) => {
     const role = auth.user?.role
     if (i.adminOnly && role !== 'admin') return false
     if (i.roles && !i.roles.includes(role)) return false

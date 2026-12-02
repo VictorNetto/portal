@@ -60,7 +60,7 @@ test.describe('operations hub', () => {
     expect(await rowCount(page)).toBe(0)
   })
 
-  test('the details drawer shows the vulnerability, its RVS id and its timeline', async ({ page }) => {
+  test('the details drawer shows the vulnerability, its RV id and its timeline', async ({ page }) => {
     const v = await mk(fixingVuln, admin, { identifier: `e2e-d-${tag()}`, cvss_score: 6.4, cvss_vector: 'AV:N/AC:L', source: 'zap' })
     await loginUI(page, writer.username, writer.password)
     await filterHub(page, v.identifier)
@@ -70,8 +70,8 @@ test.describe('operations hub', () => {
     await expect(drawer).toBeVisible()
     await expect(drawer.locator('.detailsId')).toHaveText(v.identifier)           // the title is the identifier
     await expect(drawer.locator('.statusPill')).toHaveText('Em correção')
-    await expect(drawer.locator('.metaLine .k')).toHaveText(['ID interno', 'CVSS', 'Vetor CVSS', 'Fonte', 'RVS'])
-    await expect(drawer.locator('.metaLine')).toContainText(v.rvs_id)
+    await expect(drawer.locator('.metaLine .k')).toHaveText(['ID interno', 'CVSS', 'Vetor CVSS', 'Fonte', 'RV'])
+    await expect(drawer.locator('.metaLine')).toContainText(v.rv_id)
     await expect(drawer.locator('.opsLine .k')).toHaveText('Operadores')
     await expect(drawer.locator('.step.reached')).toHaveCount(4)                   // created, ready, sent, fixing
     await expect(drawer.locator('.step.current .label')).toHaveText('Em correção')

@@ -50,11 +50,11 @@ Cada pessoa no portal tem um **papel**, definido por um administrador, e é o pa
 | **Editor restrito** | O que criou, aquilo de que é operador e o que foi compartilhado com ele | Criar vulnerabilidades e relatórios, alterar o que criou ou de que é operador, excluir só o que criou |
 | **Leitor restrito** | O que criou, aquilo de que é operador e o que foi compartilhado com ele | Apenas consultar |
 | **Dashboards** | Apenas contagens, nunca as vulnerabilidades | Montar dashboards e links de TV |
-| **Defesa** | Apenas as vulnerabilidades enviadas, sem notas internas, operadores ou relatórios | Aceitar cada uma, registrar o RVS ou assumir o risco |
+| **Blue Team** | Apenas as vulnerabilidades enviadas, sem notas internas, operadores ou relatórios | Aceitar cada uma, registrar o RV ou assumir o risco |
 
 Os papéis restritos dependem de dois campos de cada registro. **Operadores** são as pessoas que trabalham no achado ou na operação. **Compartilhado com** é uma lista de quem pode acompanhar o registro sem trabalhar nele. Para que um Leitor restrito veja uma vulnerabilidade, por exemplo, basta adicioná-lo em *Compartilhado com*. As vulnerabilidades de um relatório seguem o acesso do relatório: quem vê o relatório vê todas elas.
 
-As contas de Defesa e de Dashboards são diferentes das outras. Elas não entram nas áreas do Red Team, e cada uma tem a sua própria parte deste guia, que só ela e os administradores veem.
+As contas de Blue Team e de Dashboards são diferentes das outras. Elas não entram nas áreas do Red Team, e cada uma tem a sua própria parte deste guia, que só ela e os administradores veem.
 
 <!-- page: notificacoes -->
 # Notificações
@@ -73,7 +73,7 @@ Você não precisa dispensar uma notificação. Quando alguém faz o que ela ped
 
 As pendências do Red Team vão para os operadores da vulnerabilidade, ou, se ela não tiver operadores, para os do relatório, ou para quem a criou. Quem só acompanha um registro, pelo *Compartilhado com*, não recebe pendências.
 
-O pedido mais comum é **retestar**: o time de defesa avisa que a correção está pronta, e a pendência dura até alguém aprovar ou reprovar o reteste. Quando uma ferramenta registra achados pela API, eles precisam de **revisão**: uma vulnerabilidade criada como rascunho pede que você a revise e conclua, e uma execução inteira, agrupada num lote, vira uma única pendência com o número de vulnerabilidades, que se resolve quando nenhuma delas está mais em rascunho ou pronta. Quando um administrador **devolve** uma vulnerabilidade para rascunho ou reteste, você recebe o motivo e o que fazer de novo.
+O pedido mais comum é **retestar**: o Blue Team avisa que a correção está pronta, e a pendência dura até alguém aprovar ou reprovar o reteste. Quando uma ferramenta registra achados pela API, eles precisam de **revisão**: uma vulnerabilidade criada como rascunho pede que você a revise e conclua, e uma execução inteira, agrupada num lote, vira uma única pendência com o número de vulnerabilidades, que se resolve quando nenhuma delas está mais em rascunho ou pronta. Quando um administrador **devolve** uma vulnerabilidade para rascunho ou reteste, você recebe o motivo e o que fazer de novo.
 
 Como só os administradores enviam, as pendências de envio são deles: cada vulnerabilidade que fica **pronta**, concluída por alguém ou criada já pronta por uma ferramenta, ou devolvida para pronta, pede a um administrador que a envie. Os administradores também são avisados quando **um e-mail não pode ser entregue**: é uma linha só, *Falha no envio de e-mail*, que conta as falhas seguidas, mostra o assunto do último e-mail e, ao passar o mouse, o erro; ela some quando um e-mail volta a ser entregue. Um relatório cujo envio falhou continua com o aviso e o botão para tentar de novo na sua página.
 

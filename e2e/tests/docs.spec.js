@@ -10,7 +10,7 @@ const sectionsOf = (page, chapter) =>
 const ADMIN_CHAPTERS = [
   'Introdução', '1.Primeiros passos', '2.Vulnerabilidades', '3.Relatórios', '4.Templates',
   '5.Operações: encontrar e exportar', '6.Logs de auditoria', '7.A API de integração', '8.Dashboards',
-  '9.Administração', '10.O time de defesa no portal',
+  '9.Administração', '10.O Blue Team no portal',
 ]
 
 test.describe('documentation', () => {
@@ -23,7 +23,7 @@ test.describe('documentation', () => {
     await expect(chapterTitles(page)).toHaveText(ADMIN_CHAPTERS)
     await expect(sectionsOf(page, 'Vulnerabilidades')).toHaveText([
       '2.1.Criar uma vulnerabilidade', '2.2.Textos, imagens e anexos', '2.3.O ciclo de vida',
-      '2.4.Depois do envio: o RVS e os ajustes', '2.5.Edições simultâneas',
+      '2.4.Depois do envio: o RV e os ajustes', '2.5.Edições simultâneas',
     ])
 
     await page.click('.pager .next')                                          // a chapter opens with its own page
@@ -42,7 +42,7 @@ test.describe('documentation', () => {
     await page.click('.toc .tocLink:has-text("O ciclo de vida")')
     await expect(page).toHaveURL(/\/docs\/vuln-ciclo$/)
     await expect(page.locator('.pager .prev .where')).toHaveText('2.2. Textos, imagens e anexos')
-    await expect(page.locator('.pager .next .where')).toHaveText('2.4. Depois do envio: o RVS e os ajustes')
+    await expect(page.locator('.pager .next .where')).toHaveText('2.4. Depois do envio: o RV e os ajustes')
   })
 
   test('links between pages stay in the tab, old anchors land on their page, tables render, search finds text', async ({ page, context }) => {
@@ -53,7 +53,7 @@ test.describe('documentation', () => {
     expect(context.pages()).toHaveLength(1)
     await expect(page.locator('.prose table tbody tr')).toHaveCount(8)       // one row per role
 
-    await page.goto('/docs#rvs')                                              // the one-page guide's anchors
+    await page.goto('/docs#rv')                                              // the one-page guide's anchors
     await expect(page).toHaveURL(/\/docs\/vuln-apos$/)
     await page.goto('/docs/nao-existe')
     await expect(page).toHaveURL(/\/docs\/introducao$/)
@@ -73,14 +73,14 @@ test.describe('documentation', () => {
     await expect(page.locator('.prose table tbody tr')).toHaveCount(14)
     await expect(sectionsOf(page, 'A API de integração')).toHaveText([
       /Chaves, escopos e autenticação/, /Formatos, paginação e sincronização/, /Lendo vulnerabilidades/,
-      /Criar e editar vulnerabilidades/, /Lotes/, /Importar vulnerabilidades antigas/, /A fila de RVS/,
+      /Criar e editar vulnerabilidades/, /Lotes/, /Importar vulnerabilidades antigas/, /A fila de RV/,
       /Lendo relatórios/, /Erros, monitoração e boas práticas/,
     ])
     await page.goto('/docs/api-chaves')
     await expect(page.locator('.prose pre').first()).toContainText('X-API-Key')
     await page.goto('/docs/api-convencoes')
     await expect(page.locator('.prose pre').last()).toContainText('def changed_since')
-    for (const id of ['api-ler', 'api-criar', 'api-lotes', 'api-importar', 'api-rvs', 'api-relatorios']) {
+    for (const id of ['api-ler', 'api-criar', 'api-lotes', 'api-importar', 'api-rv', 'api-relatorios']) {
       await page.goto(`/docs/${id}`)
       await expect(page.locator('.prose pre', { hasText: 'curl -sS' }).first()).toBeVisible()
     }

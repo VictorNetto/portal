@@ -20,7 +20,7 @@ const open = ref(false)
 const unread = ref(0)
 const items = ref([])
 const loading = ref(false)
-const isDefense = computed(() => auth.user?.role === 'defense')
+const isBlueTeam = computed(() => auth.user?.role === 'blue_team')
 
 const POLL_MS = 60_000
 const ACTIVE_MS = 10 * 60_000
@@ -53,19 +53,19 @@ const RED_WORK = {                                   // the status the work wait
 }
 function record(n) {
   if (n.entity_type === 'email') return null             // about no record: the line informs, nothing to open
-  if (isDefense.value) return n.entity_type === 'vulnerability' ? `/defense/vulnerabilities/${n.entity_id}` : '/defense/new'
+  if (isBlueTeam.value) return n.entity_type === 'vulnerability' ? `/blue-team/vulnerabilities/${n.entity_id}` : '/blue-team/new'
   if (n.entity_type === 'batch') return hub(`batch:${n.params?.batch}`)
   return n.entity_type === 'vulnerability' ? `/vulnerabilities/${n.entity_id}` : `/reports/${n.entity_id}`
 }
 function work(n, { single = true } = {}) {
   const p = n.params || {}
-  if (isDefense.value) {
-    if (n.kind === 'defense.new_vulns') {
-      return n.entity_type === 'report' && p.internal_id ? { path: '/defense/new', query: { q: `report:${p.internal_id}` } } : '/defense/new'
+  if (isBlueTeam.value) {
+    if (n.kind === 'blue_team.new_vulns') {
+      return n.entity_type === 'report' && p.internal_id ? { path: '/blue-team/new', query: { q: `report:${p.internal_id}` } } : '/blue-team/new'
     }
-    if (n.kind === 'vuln.risk_undone') return '/defense/new'
+    if (n.kind === 'vuln.risk_undone') return '/blue-team/new'
     if (n.kind === 'vuln.retest_failed' || (n.kind === 'vuln.corrected' && p.to === 'fixing')) {
-      return { path: '/defense/in-progress', query: { q: 'status:fixing' } }
+      return { path: '/blue-team/in-progress', query: { q: 'status:fixing' } }
     }
     return null
   }
@@ -79,7 +79,7 @@ function work(n, { single = true } = {}) {
 const target = (n) => (!n.resolved_at && work(n)) || record(n)
 
 // The text is the fact only; the record's title goes below it, then the time.
-const kindKey = (n) => (n.kind === 'defense.new_vulns' && n.entity_type === 'vulnerability' ? 'defense_new_vuln' : n.kind.replace('.', '_'))
+const kindKey = (n) => (n.kind === 'blue_team.new_vulns' && n.entity_type === 'vulnerability' ? 'blue_team_new_vuln' : n.kind.replace('.', '_'))
 const vars = (p) => ({ ...p, to: p.to ? t(`status.${p.to}`) : '' })
 const titleOf = (n) => n.params?.identifier || n.params?.name || n.params?.internal_id || ''
 
@@ -88,7 +88,7 @@ const titleOf = (n) => n.params?.identifier || n.params?.name || n.params?.inter
 // work, a done one its newest record. Batches and reports keep a line each: each has its own
 // target.
 const GROUPED = new Set(['vuln.to_complete', 'vuln.to_send', 'vuln.retest_requested', 'vuln.corrected',
-  'defense.new_vulns', 'vuln.risk_undone', 'vuln.retest_failed'])
+  'blue_team.new_vulns', 'vuln.risk_undone', 'vuln.retest_failed'])
 const groupKey = (n) => (n.entity_type === 'vulnerability' && GROUPED.has(n.kind) ? `${n.kind}:${n.params?.to || ''}` : null)
 function grouped(list) {
   const out = []

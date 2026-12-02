@@ -10,13 +10,13 @@ import ProfileView from './views/ProfileView.vue'
 import TemplatesView from './views/TemplatesView.vue'
 import ReportView from './views/ReportView.vue'
 import DocsView from './views/DocsView.vue'
-import DefenseInboxView from './views/DefenseInboxView.vue'
-import DefenseVulnView from './views/DefenseVulnView.vue'
+import BlueTeamInboxView from './views/BlueTeamInboxView.vue'
+import BlueTeamVulnView from './views/BlueTeamVulnView.vue'
 import DashboardsView from './views/DashboardsView.vue'
 import DashboardView from './views/DashboardView.vue'
 import DashboardEditView from './views/DashboardEditView.vue'
 import TvView from './views/TvView.vue'
-import { SECTIONS } from './defenseSections'
+import { SECTIONS } from './blueTeamSections'
 
 // D18: who builds and sees dashboards.
 const DASH = ['admin', 'dashboard']
@@ -37,10 +37,10 @@ const routes = [
   { path: '/docs/:page?', name: 'docs', component: DocsView },
   { path: '/templates', name: 'templates', component: TemplatesView, meta: { roles: ['admin', 'write_all', 'write_restricted'] } },
   { path: '/audit-logs', name: 'audit', component: AuditView, meta: { roles: ['admin', 'auditor'] } },
-  // D17: one page per section of the defense team's work; /defense opens the first.
-  { path: '/defense', name: 'defense', redirect: SECTIONS[0].path },
+  // D17: one page per section of the Blue Team's work; /blue-team opens the first.
+  { path: '/blue-team', name: 'blue_team', redirect: SECTIONS[0].path },
   ...SECTIONS.map((s) => ({
-    path: s.path, name: `defense-${s.key}`, component: DefenseInboxView, meta: { roles: ['defense'], section: s.key },
+    path: s.path, name: `blue-team-${s.key}`, component: BlueTeamInboxView, meta: { roles: ['blue_team'], section: s.key },
   })),
   { path: '/dashboards', name: 'dashboards', component: DashboardsView, meta: { roles: DASH } },
   { path: '/dashboards/new', name: 'dashboard-new', component: DashboardEditView, meta: { roles: DASH } },
@@ -48,16 +48,16 @@ const routes = [
   { path: '/dashboards/:id/edit', name: 'dashboard-edit', component: DashboardEditView, meta: { roles: DASH } },
   // A TV link (D18): no sign-in, no app shell.
   { path: '/tv/:token', name: 'tv', component: TvView, meta: { public: true, bare: true } },
-  { path: '/defense/vulnerabilities/:id', name: 'defense-vuln', component: DefenseVulnView, meta: { roles: ['defense'] } },
+  { path: '/blue-team/vulnerabilities/:id', name: 'blue-team-vuln', component: BlueTeamVulnView, meta: { roles: ['blue_team'] } },
 ]
 
-// D17: a defense account has its own pages and the profile, nothing else.
-const DEFENSE_ROUTES = ['defense', 'defense-vuln', 'profile', 'docs', ...SECTIONS.map((s) => `defense-${s.key}`)]
+// D17: a Blue Team account has its own pages and the profile, nothing else.
+const BLUE_TEAM_ROUTES = ['blue_team', 'blue-team-vuln', 'profile', 'docs', ...SECTIONS.map((s) => `blue-team-${s.key}`)]
 // D18: a dashboard account has the dashboards and the profile, nothing else.
 const DASHBOARD_ROUTES = ['dashboards', 'dashboard-new', 'dashboard', 'dashboard-edit', 'profile', 'docs']
 /** Where an account starts. */
 export const homeOf = (user) =>
-  user?.role === 'defense' ? '/defense' : user?.role === 'dashboard' ? '/dashboards' : '/hub'
+  user?.role === 'blue_team' ? '/blue-team' : user?.role === 'dashboard' ? '/dashboards' : '/hub'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -73,7 +73,7 @@ router.beforeEach((to) => {
   if (auth.isAuthenticated && auth.user?.must_change_password && to.name !== 'profile') {
     return { name: 'profile' }
   }
-  if (auth.user?.role === 'defense' && !to.meta.public && !DEFENSE_ROUTES.includes(to.name)) return { name: 'defense' }
+  if (auth.user?.role === 'blue_team' && !to.meta.public && !BLUE_TEAM_ROUTES.includes(to.name)) return { name: 'blue_team' }
   if (auth.user?.role === 'dashboard' && !to.meta.public && !DASHBOARD_ROUTES.includes(to.name)) return { name: 'dashboards' }
   if (to.name === 'login' && auth.isAuthenticated) return homeOf(auth.user)
   if (to.meta.adminOnly && auth.user?.role !== 'admin') return homeOf(auth.user)

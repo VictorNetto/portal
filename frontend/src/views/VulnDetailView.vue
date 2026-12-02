@@ -188,7 +188,7 @@ async function load() {
   // A new form is reset before anything is awaited, so text typed meanwhile is never wiped.
   if (isNew.value) resetForNew()
   // users for the operator picker, regardless of new/edit
-  try { allUsers.value = (await listUsers()).filter((u) => u.role !== 'defense') } catch { /* non-fatal */ }
+  try { allUsers.value = (await listUsers()).filter((u) => u.role !== 'blue_team') } catch { /* non-fatal */ }
   if (isNew.value) { await loadReportCtx(); return }
   // Don't flash the loading state when we just created this very record.
   if (vuln.value?.id !== id.value) loading.value = true
@@ -348,7 +348,7 @@ async function doSend() {
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.send') }
 }
 
-// --- Lifecycle after the RVS ID (fixing -> retesting -> fixed) -----------------
+// --- Lifecycle after the RV ID (fixing -> retesting -> fixed) -----------------
 const NEXT_ACTIONS = {
   fixing: [{ to: 'retesting', label: 'transitions.toRetest' }],
   retesting: [
@@ -615,7 +615,7 @@ watch(() => route.fullPath, () => {
         <h2 class="secTitle">{{ t('timeline.title') }}</h2>
         <VulnTimeline :vuln="vuln" />
         <p v-if="vuln.risk_reason" class="riskReason">
-          <span class="k">{{ t('defense.riskBy', { user: userName(vuln.risk_accepter) || '—' }) }}</span><span>{{ vuln.risk_reason }}</span>
+          <span class="k">{{ t('blue_team.riskBy', { user: userName(vuln.risk_accepter) || '—' }) }}</span><span>{{ vuln.risk_reason }}</span>
         </p>
       </section>
 

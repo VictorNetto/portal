@@ -39,7 +39,7 @@ A date filter has a key, which says which date to look at, and a value, which sa
 | `created` | Creation |
 | `updated` | Last change |
 | `sent` | Sending |
-| `accepted` | Acceptance by the defense team |
+| `accepted` | Acceptance by the Blue Team |
 | `fixing` | Start of the fix |
 | `retesting` | Retest request |
 | `fixed` | Fix confirmed |
@@ -57,7 +57,7 @@ For a range, put two dots between the start and the end. `fixed:01-09-2026..30-0
 
 ## Inverting the period
 
-With a `-` in front, the period is inverted: `-updated:30d` shows what has *not* changed in the last thirty days. One detail: a vulnerability that doesn't have that date at all is included too, since it isn't inside the period. So inverted filters work best combined with a status. This filter shows the vulnerabilities sent more than fifteen days ago that are still waiting for an answer from the defense team:
+With a `-` in front, the period is inverted: `-updated:30d` shows what has *not* changed in the last thirty days. One detail: a vulnerability that doesn't have that date at all is included too, since it isn't inside the period. So inverted filters work best combined with a status. This filter shows the vulnerabilities sent more than fifteen days ago that are still waiting for an answer from the Blue Team:
 
 ```
 status:sent -sent:15d

@@ -8,15 +8,15 @@ A self-hosted web platform for a professional red team to **manage, document, an
 
 | Area | Highlights |
 |---|---|
-| **Vulnerabilities** | Draft → ready → sent → fixing (RVS id) ⇄ retesting → fixed (D14); field locks per status; optimistic concurrency; admin status adjustment with audit; operators; targets (the assets it was found on: IPs, hostnames, URLs…, several per vuln, `target:` in the Hub); timeline; a creation date chosen by hand (for findings recorded later) |
+| **Vulnerabilities** | Draft → ready → sent → fixing (RV id) ⇄ retesting → fixed (D14); field locks per status; optimistic concurrency; admin status adjustment with audit; operators; targets (the assets it was found on: IPs, hostnames, URLs…, several per vuln, `target:` in the Hub); timeline; a creation date chosen by hand (for findings recorded later) |
 | **Reports** | OP-xxxx ids, write lock (10 min idle, admin force-release), Markdown sections, free-form extra sections, vulnerabilities inside the report, evidence files, two-phase send with retry (sending, of a report or a vuln, is for administrators only), progress after sending |
 | **Editor** | Markdown editor with preview, line gutter, image paste/drop (stored as attachments), safe renderer |
 | **Attachments** | Pluggable storage (local volume or S3/MinIO), type/content validation, 50 MB cap, proxied + audited reads |
 | **Exports** | PDF, Excel and Word for reports; PDF/Word for a vulnerability; batch ZIP/Excel from the Hub. Internal notes are never exported |
 | **Dispatch** | Decoupled dispatcher: `stub` (default, logs only) or `smtp` (real email with PDF + Excel + non-image files) |
-| **Integration API** | `/api/v1` with scoped API keys: read vulnerabilities/reports, exports, RVS IDs, create and edit vulnerabilities (grouped in batches, `batch:` in the Hub), import past ones with their status, dates and numbers (`vulns:import`) — see [docs/API.md](docs/API.md) |
+| **Integration API** | `/api/v1` with scoped API keys: read vulnerabilities/reports, exports, RV IDs, create and edit vulnerabilities (grouped in batches, `batch:` in the Hub), import past ones with their status, dates and numbers (`vulns:import`) — see [docs/API.md](docs/API.md) |
 | **Dashboards** | Charts written as one-line queries (counts and durations only), variables, live previews, read-only TV links — see [docs/specs/DASHBOARDS.md](docs/specs/DASHBOARDS.md), D18 |
-| **Administration** | Users and roles (admin · write_all · read_all · write_restricted · read_restricted · auditor · defense · dashboard; see D10, D17, D18), forced password change on first login, API keys, audit log viewer |
+| **Administration** | Users and roles (admin · write_all · read_all · write_restricted · read_restricted · auditor · blue_team · dashboard; see D10, D17, D18), forced password change on first login, API keys, audit log viewer |
 | **Notifications** | A bell in the header with your to-dos: retests to do, tool findings to review, vulns to accept or decide on, fixes to redo, email that could not be delivered (admins); each clears itself when someone does it (SPEC §20) |
 | **Hub** | Vulnerabilities / Reports tabs, filter language, details drawer with timeline, row and batch actions |
 | **i18n** | PT-BR and EN (language selector in the profile menu) |
@@ -114,7 +114,7 @@ prototypes/       Original HTML prototypes of the screens
 - **Vulnerability** — a finding; standalone (`report_id = NULL`) or owned by a report. Inside a draft report it has no life of its own and is edited under the report's lock; once the report is sent it joins the normal list.
 - **Report** — an operation: metadata, narrative sections, its vulnerabilities and an evidence bundle, sent as a unit.
 - **Send** — two phases (decision D2): the report is frozen (`sending`) in one transaction, then the package is rendered and delivered; a delivery failure leaves it a frozen draft so it can be retried.
-- **RVS** — the blue team's own tracking id, entered after sending to move a vulnerability to `fixing`.
+- **RV** — the Blue Team's own tracking id, entered after sending to move a vulnerability to `fixing`.
 - **Operator** — a platform user assigned to vulnerabilities/reports.
 
 ## Which file is "the" spec?

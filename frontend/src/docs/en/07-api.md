@@ -1,7 +1,7 @@
 <!-- page: api -->
 # The integration API
 
-The portal doesn't live on its own. Scanners find vulnerabilities, ticketing systems follow fixes, spreadsheets from past semesters hold history. The **integration API** is the door for those systems. Through it, a program can read vulnerabilities and reports, download evidence and documents, record RVS IDs, create and edit vulnerabilities, group them in batches and import past vulnerabilities with their history.
+The portal doesn't live on its own. Scanners find vulnerabilities, ticketing systems follow fixes, spreadsheets from past semesters hold history. The **integration API** is the door for those systems. Through it, a program can read vulnerabilities and reports, download evidence and documents, record RV IDs, create and edit vulnerabilities, group them in batches and import past vulnerabilities with their history.
 
 The API lives at `/api/v1` and is separate from the one the portal itself uses. A program doesn't sign in with a username and password, but with an **API key**, created by an administrator and limited to the **scopes** that program needs. A key only works on `/api/v1`; no other part of the portal accepts it.
 
@@ -17,8 +17,8 @@ This chapter starts with what applies to the whole API (keys, authentication, fo
 | `POST /api/v1/vulnerabilities` | `vulns:write` | [Create and edit](#api-criar), [Import](#api-importar) |
 | `PATCH /api/v1/vulnerabilities/{ref}` | `vulns:write` | [Create and edit](#api-criar) |
 | `POST /api/v1/batches` | `vulns:write` | [Batches](#api-lotes) |
-| `GET /api/v1/rvs-queue` | `rvs:write` or `vulns:read` | [The RVS queue](#api-rvs) |
-| `POST /api/v1/vulnerabilities/{ref}/rvs` | `rvs:write` | [The RVS queue](#api-rvs) |
+| `GET /api/v1/rv-queue` | `rv:write` or `vulns:read` | [The RV queue](#api-rv) |
+| `POST /api/v1/vulnerabilities/{ref}/rv` | `rv:write` | [The RV queue](#api-rv) |
 | `GET /api/v1/reports` | `reports:read` | [Reading reports](#api-relatorios) |
 | `GET /api/v1/reports/{ref}` | `reports:read` | [Reading reports](#api-relatorios) |
 | `GET /api/v1/reports/{ref}/export` | `exports` | [Reading reports](#api-relatorios) |
@@ -37,12 +37,12 @@ A scope is a permission. Each endpoint requires one, and a key only does what it
 |---|---|
 | `vulns:read` | Reading vulnerabilities and their evidence |
 | `vulns:write` | Creating and editing vulnerabilities and creating batches |
-| `vulns:import` | Together with `vulns:write`, importing past vulnerabilities with their status, dates, number and RVS ID |
-| `rvs:write` | Seeing the RVS queue and recording RVS IDs |
+| `vulns:import` | Together with `vulns:write`, importing past vulnerabilities with their status, dates, number and RV ID |
+| `rv:write` | Seeing the RV queue and recording RV IDs |
 | `reports:read` | Reading reports and their evidence |
 | `exports` | Downloading documents as PDF, Word and Excel |
 
-The rule is to give each system only what it uses. A ticketing system that only records RVS IDs needs only `rvs:write`; a scanner that creates findings needs only `vulns:write`. The `vulns:import` scope calls for extra care, because it allows creating vulnerabilities with past dates and numbers: give it only to the import script's key, and revoke that key when the import is done.
+The rule is to give each system only what it uses. A ticketing system that only records RV IDs needs only `rv:write`; a scanner that creates findings needs only `vulns:write`. The `vulns:import` scope calls for extra care, because it allows creating vulnerabilities with past dates and numbers: give it only to the import script's key, and revoke that key when the import is done.
 
 A key reads every record its scope allows. The per-person restrictions of the Restricted editor and reader roles apply to people, not to systems.
 
@@ -59,7 +59,7 @@ A missing, unknown, revoked or expired key always gets the same answer, `401`, s
 
 ## What is recorded
 
-A key's actions go into the audit logs like a person's, with the actor `api:<prefix>`: creations, edits, RVS IDs recorded, exports and evidence downloads. Vulnerabilities created through the API belong to the administrator who issued the key.
+A key's actions go into the audit logs like a person's, with the actor `api:<prefix>`: creations, edits, RV IDs recorded, exports and evidence downloads. Vulnerabilities created through the API belong to the administrator who issued the key.
 
 <!-- page: api-convencoes -->
 # Formats, paging and syncing
@@ -126,7 +126,7 @@ Four endpoints, all with the `vulns:read` scope, read vulnerabilities and their 
 | `updated_since` | Created or changed from that moment on |
 | `limit`, `cursor` | Paging, as in [Formats, paging and syncing](#api-convencoes) |
 
-Each item of the response is a summary of the vulnerability. The possible statuses are `draft`, `ready`, `sent`, `fixing`, `retesting`, `fixed` and `risk_accepted`. The `internal_id` is null while the vulnerability is a draft, and the `rvs_id` until the RVS ID is recorded. The `report` field carries the report it belongs to, or null; `batch_id`, the batch it came in; and `imported_at`, when it was imported with its history.
+Each item of the response is a summary of the vulnerability. The possible statuses are `draft`, `ready`, `sent`, `fixing`, `retesting`, `fixed` and `risk_accepted`. The `internal_id` is null while the vulnerability is a draft, and the `rv_id` until the RV ID is recorded. The `report` field carries the report it belongs to, or null; `batch_id`, the batch it came in; and `imported_at`, when it was imported with its history.
 
 ```
 curl -sS "https://<portal>/api/v1/vulnerabilities?status=fixing&limit=1" \
@@ -144,7 +144,7 @@ curl -sS "https://<portal>/api/v1/vulnerabilities?status=fixing&limit=1" \
       "cwe": "CWE-79",
       "cvss_score": 10,
       "source": "nuclei",
-      "rvs_id": "RVS-2026-1005",
+      "rv_id": "RV-2026-1005",
       "report": null,
       "batch_id": null,
       "imported_at": null,
@@ -160,7 +160,7 @@ An invalid status, date or cursor gets `422`, and a report in `report` that does
 
 ## Reading a vulnerability
 
-`GET /api/v1/vulnerabilities/{ref}` returns the full vulnerability. Besides the summary fields, it carries the Markdown texts (`description`, `finding_detail` and `mitigation`), the `references`, the `targets`, the `cvss_vector`, the `operators` by username, the `metadata` sent by the tool that created it and the date it entered each status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` and `risk_accepted_at`. If the defense team accepted the risk, the reason comes in `risk_reason`. A vulnerability that doesn't exist gets `404`.
+`GET /api/v1/vulnerabilities/{ref}` returns the full vulnerability. Besides the summary fields, it carries the Markdown texts (`description`, `finding_detail` and `mitigation`), the `references`, the `targets`, the `cvss_vector`, the `operators` by username, the `metadata` sent by the tool that created it and the date it entered each status: `ready_at`, `sent_at`, `accepted_at`, `fixing_at`, `retesting_at`, `fixed_at` and `risk_accepted_at`. If the Blue Team accepted the risk, the reason comes in `risk_reason`. A vulnerability that doesn't exist gets `404`.
 
 ```
 curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTAL_KEY"
@@ -175,7 +175,7 @@ curl -sS https://<portal>/api/v1/vulnerabilities/VULN-0003 -H "X-API-Key: $PORTA
   "cwe": "CWE-79",
   "cvss_score": 10,
   "source": "nuclei",
-  "rvs_id": "RVS-2026-1005",
+  "rv_id": "RV-2026-1005",
   "report": null,
   "batch_id": null,
   "imported_at": null,
@@ -335,7 +335,7 @@ curl -sS "https://<portal>/api/v1/vulnerabilities?batch=BATCH-0003&limit=200" -H
 <!-- page: api-importar -->
 # Importing past vulnerabilities
 
-When the portal arrives, the work of earlier semesters already exists somewhere else, in a spreadsheet or an old system. For the dashboards and timelines to tell the whole story, those vulnerabilities can be **imported** as they ended up: with their final status, the date of each stage, their original number and their RVS ID.
+When the portal arrives, the work of earlier semesters already exists somewhere else, in a spreadsheet or an old system. For the dashboards and timelines to tell the whole story, those vulnerabilities can be **imported** as they ended up: with their final status, the date of each stage, their original number and their RV ID.
 
 The import uses the same endpoint and the same body as [creation](#api-criar), `POST /api/v1/vulnerabilities`, with a few more fields. Those fields require the key to have, besides `vulns:write`, the `vulns:import` scope; without it, any of them gets `403`.
 
@@ -344,11 +344,11 @@ The import uses the same endpoint and the same body as [creation](#api-criar), `
 | `status` | Any status: `draft`, `ready`, `sent`, `fixing`, `retesting`, `fixed` or `risk_accepted` |
 | `internal_id` | The original number, such as `VULN-0042`; without it, the vulnerability gets the next number, and a draft has no number |
 | `created_at`, `ready_at`, `sent_at` | The dates of creation, completion and sending |
-| `accepted_at`, `fixing_at` | Acceptance by the defense team and the start of the fix |
+| `accepted_at`, `fixing_at` | Acceptance by the Blue Team and the start of the fix |
 | `retesting_at`, `fixed_at` | The retest request and the fix |
-| `risk_accepted_at` | When the defense team accepted the risk |
+| `risk_accepted_at` | When the Blue Team accepted the risk |
 | `updated_at` | The last change; by default, the latest of the dates |
-| `rvs_id` | The RVS ID, required for `fixing`, `retesting` and `fixed` |
+| `rv_id` | The RV ID, required for `fixing`, `retesting` and `fixed` |
 | `accepted_by`, `risk_accepted_by` | The usernames of who accepted or took the risk, if they are portal users |
 | `risk_reason` | The reason, required for `risk_accepted` |
 
@@ -356,13 +356,13 @@ Dates use ISO 8601, with a `Z` or an offset, and are converted to UTC. None may 
 
 ## The dates must tell a coherent story
 
-The portal checks that the dates make sense for the status. Each status needs the dates of the stages leading to it, and none of the stages that would come after. A `sent` vulnerability needs `created_at`, `ready_at` and `sent_at`, and may have `accepted_at`. One in `fixing` also needs `fixing_at` and the `rvs_id`; `accepted_at`, if not sent, is set to `fixing_at`. In `retesting`, it needs `retesting_at` too. A `fixed` one needs `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` and `rvs_id`, and the retest is optional. A `risk_accepted` one needs `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` and the `risk_reason`.
+The portal checks that the dates make sense for the status. Each status needs the dates of the stages leading to it, and none of the stages that would come after. A `sent` vulnerability needs `created_at`, `ready_at` and `sent_at`, and may have `accepted_at`. One in `fixing` also needs `fixing_at` and the `rv_id`; `accepted_at`, if not sent, is set to `fixing_at`. In `retesting`, it needs `retesting_at` too. A `fixed` one needs `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` and `rv_id`, and the retest is optional. A `risk_accepted` one needs `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` and the `risk_reason`.
 
 The dates must also follow the lifecycle's order: created, ready, sent, accepted, fixing, retesting, fixed, with the risk accepted after sending. When something doesn't fit, the `422` answer lists every problem at once, so you can fix the spreadsheet in a single pass. Beyond draft, the usual required fields apply too: `identifier`, `description` and `finding_detail`.
 
 ## The original number
 
-With `internal_id`, the vulnerability keeps the number it had, and the portal's next numbers come after the highest number imported, so there are never two alike. A number that already exists gets `409`, and so does an RVS ID that already belongs to another vulnerability.
+With `internal_id`, the vulnerability keeps the number it had, and the portal's next numbers come after the highest number imported, so there are never two alike. A number that already exists gets `409`, and so does an RV ID that already belongs to another vulnerability.
 
 ## What the import doesn't do
 
@@ -372,7 +372,7 @@ The import delivers nothing to anyone: no email is sent. Nor does it invent hist
 curl -sS -X POST https://<portal>/api/v1/vulnerabilities \
   -H "X-API-Key: $IMPORT_KEY" -H "Content-Type: application/json" \
   -d '{"identifier": "SQL injection in the Customer Portal", "description": "…", "finding_detail": "…",
-       "status": "fixed", "internal_id": "VULN-0042", "rvs_id": "RVS-2025-00017",
+       "status": "fixed", "internal_id": "VULN-0042", "rv_id": "RV-2025-00017",
        "created_at": "2025-03-03T14:00:00-03:00", "ready_at": "2025-03-04T10:00:00-03:00",
        "sent_at": "2025-03-05T09:00:00-03:00", "fixing_at": "2025-03-12T16:00:00-03:00",
        "retesting_at": "2025-04-01T10:00:00-03:00", "fixed_at": "2025-04-02T11:00:00-03:00",
@@ -385,15 +385,15 @@ curl -sS -X POST https://<portal>/api/v1/vulnerabilities \
 
 Before importing a whole semester, try a few vulnerabilities first. Use a key just for the import, with an expiry date, and revoke it when you are done.
 
-<!-- page: api-rvs -->
-# The RVS queue
+<!-- page: api-rv -->
+# The RV queue
 
-When the organisation follows fixes in a ticketing system, that system is the one that knows the RVS ID opened for each vulnerability. Two endpoints let it record the RVS ID straight into the portal, without anyone on the defense team typing it.
+When the organisation follows fixes in a ticketing system, that system is the one that knows the RV ID opened for each vulnerability. Two endpoints let it record the RV ID straight into the portal, without anyone on the Blue Team typing it.
 
-`GET /api/v1/rvs-queue`, with the `rvs:write` or `vulns:read` scope, lists the sent vulnerabilities that don't have an RVS ID yet, from the longest-waiting to the most recent. The list isn't paged, and each item has the summary fields from [Reading vulnerabilities](#api-ler).
+`GET /api/v1/rv-queue`, with the `rv:write` or `vulns:read` scope, lists the sent vulnerabilities that don't have an RV ID yet, from the longest-waiting to the most recent. The list isn't paged, and each item has the summary fields from [Reading vulnerabilities](#api-ler).
 
 ```
-curl -sS https://<portal>/api/v1/rvs-queue -H "X-API-Key: $PORTAL_KEY"
+curl -sS https://<portal>/api/v1/rv-queue -H "X-API-Key: $PORTAL_KEY"
 ```
 
 ```
@@ -406,7 +406,7 @@ curl -sS https://<portal>/api/v1/rvs-queue -H "X-API-Key: $PORTAL_KEY"
     "cwe": "CWE-502",
     "cvss_score": 3.3,
     "source": "nessus",
-    "rvs_id": null,
+    "rv_id": null,
     "report": null,
     "batch_id": null,
     "imported_at": null,
@@ -416,17 +416,17 @@ curl -sS https://<portal>/api/v1/rvs-queue -H "X-API-Key: $PORTAL_KEY"
 ]
 ```
 
-Once the RVS is open, `POST /api/v1/vulnerabilities/{ref}/rvs`, with the `rvs:write` scope, records it. The body carries the ID, 1 to 200 characters long:
+Once the RV is open, `POST /api/v1/vulnerabilities/{ref}/rv`, with the `rv:write` scope, records it. The body carries the ID, 1 to 200 characters long:
 
 ```
-curl -sS -X POST https://<portal>/api/v1/vulnerabilities/VULN-0001/rvs \
+curl -sS -X POST https://<portal>/api/v1/vulnerabilities/VULN-0001/rv \
   -H "X-API-Key: $PORTAL_KEY" -H "Content-Type: application/json" \
-  -d '{"rvs_id": "RVS-2026-001"}'
+  -d '{"rv_id": "RV-2026-001"}'
 ```
 
-The vulnerability moves to *Fixing*, and the response is the full vulnerability, with `"status": "fixing"` and the `rvs_id`. Recording the RVS ID also counts as accepting the vulnerability, as when the defense team does it in the portal. It is kept in the audit logs, and the ID can't be changed afterwards.
+The vulnerability moves to *Fixing*, and the response is the full vulnerability, with `"status": "fixing"` and the `rv_id`. Recording the RV ID also counts as accepting the vulnerability, as when the Blue Team does it in the portal. It is kept in the audit logs, and the ID can't be changed afterwards.
 
-Since an RVS ID can only be recorded once, and only on a sent vulnerability, attempts outside those conditions get `409`: on a vulnerability that isn't sent, on one that already has an RVS ID, or with an ID that already belongs to another vulnerability. An empty `rvs_id` gets `422`.
+Since an RV ID can only be recorded once, and only on a sent vulnerability, attempts outside those conditions get `409`: on a vulnerability that isn't sent, on one that already has an RV ID, or with an ID that already belongs to another vulnerability. An empty `rv_id` gets `422`.
 
 <!-- page: api-relatorios -->
 # Reading reports
@@ -523,7 +523,7 @@ When something goes wrong, the response has an HTTP code, which says the kind of
 | `413` | The body is over 1 MB |
 | `422` | Invalid data or parameters, an invalid `cursor` included |
 
-A `409` comes up in cases like recording the RVS ID of a vulnerability that isn't sent, editing one that was already sent, sending an outdated `if_updated_at` or importing a number or an RVS ID that already exists. These are a few examples of `detail` in a `422`:
+A `409` comes up in cases like recording the RV ID of a vulnerability that isn't sent, editing one that was already sent, sending an outdated `if_updated_at` or importing a number or an RV ID that already exists. These are a few examples of `detail` in a `422`:
 
 ```
 {"detail": "Required for status 'ready': description, finding_detail"}

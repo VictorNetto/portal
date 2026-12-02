@@ -1,17 +1,17 @@
 <script setup>
-// One section of the defense team's work (D17), laid out like the Hub: the filter bar,
+// One section of the Blue Team's work (D17), laid out like the Hub: the filter bar,
 // pagination, and a batch menu with the actions that fit the section's vulns.
-// Each section is its own page in the left rail (defenseSections.js).
+// Each section is its own page in the left rail (blueTeamSections.js).
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { defenseVulns, defenseAccept, defenseAcceptRisk, defenseSetRvs, defenseTransition, defenseUndoRisk, ApiError } from '../api'
+import { blueTeamVulns, blueTeamAccept, blueTeamAcceptRisk, blueTeamSetRv, blueTeamTransition, blueTeamUndoRisk, ApiError } from '../api'
 import { t } from '../i18n'
 import { fmtDate, fmtDateTime } from '../dates'
 import { confirmDialog, promptDialog } from '../dialog'
-import { DEFENSE_FILTER_KEYS, parseQuery } from '../filterQuery'
+import { BLUE_TEAM_FILTER_KEYS, parseQuery } from '../filterQuery'
 import AppShell from '../components/AppShell.vue'
 import FilterBar from '../components/FilterBar.vue'
-import { SECTIONS } from '../defenseSections'
+import { SECTIONS } from '../blueTeamSections'
 
 const router = useRouter()
 const route = useRoute()
@@ -22,13 +22,13 @@ const notice = ref('')
 
 const byKey = Object.fromEntries(SECTIONS.map((s) => [s.key, s]))
 const isNew = byKey.new.test
-const awaitingRvs = byKey.awaitingRvs.test
+const awaitingRv = byKey.awaitingRv.test
 const riskAccepted = byKey.riskAccepted.test
 // Each section offers only what its vulns allow. A retest and its outcome belong to the red
 // team, and fixed is the end, so only "being fixed" has actions in Em andamento.
 const SECTION_ACTIONS = {
   new: ['accept', 'acceptRisk'],
-  awaitingRvs: ['rvs', 'acceptRisk'],
+  awaitingRv: ['rv', 'acceptRisk'],
   inProgress: ['retest', 'markFixed'],
   fixed: [],
   riskAccepted: ['undoRisk'],
@@ -97,13 +97,13 @@ function pickReport(report) {
 }
 
 const sevClass = (s) => { const n = Number(s); return n >= 7 ? 'hi' : n >= 4 ? 'me' : 'lo' }
-// Where the vuln stands for the defense team; "sent" is split by acceptance.
-const stateLabel = (v) => (v.status === 'sent' ? t(v.accepted_at ? 'defense.awaitingRvs' : 'defense.new') : t('status.' + v.status))
+// Where the vuln stands for the Blue Team; "sent" is split by acceptance.
+const stateLabel = (v) => (v.status === 'sent' ? t(v.accepted_at ? 'blue_team.awaitingRv' : 'blue_team.new') : t('status.' + v.status))
 const stateClass = (v) => (isNew(v) ? 's-ready' : 's-' + v.status)
 
 async function load() {
   loading.value = true; error.value = ''
-  try { items.value = await defenseVulns() }
+  try { items.value = await blueTeamVulns() }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
   finally { loading.value = false }
 }
@@ -142,32 +142,32 @@ async function runBatch(list, fn, label) {
 // `invalid`: an error message key when the value typed can't be used.
 const ACTIONS = {
   accept: {
-    label: 'defense.accept', fits: isNew,
-    ask: (n) => confirmDialog(t('defense.confirmBatchAccept', { n })),
-    run: (v) => defenseAccept(v.id),
+    label: 'blue_team.accept', fits: isNew,
+    ask: (n) => confirmDialog(t('blue_team.confirmBatchAccept', { n })),
+    run: (v) => blueTeamAccept(v.id),
   },
-  // Each vuln gets its own RVS ID, so this one opens a form instead of a single question.
-  rvs: { label: 'rvs.enter', fits: awaitingRvs, form: true },
+  // Each vuln gets its own RV ID, so this one opens a form instead of a single question.
+  rv: { label: 'rv.enter', fits: awaitingRv, form: true },
   acceptRisk: {
-    label: 'defense.acceptRisk', fits: (v) => v.status === 'sent',
-    ask: (n) => promptDialog(t('defense.riskPromptBatch', { n }), { ok: t('defense.acceptRisk') }),
-    invalid: (reason) => (reason.trim().length >= 5 ? '' : 'defense.riskShort'),
-    run: (v, reason) => defenseAcceptRisk(v.id, reason.trim()),
+    label: 'blue_team.acceptRisk', fits: (v) => v.status === 'sent',
+    ask: (n) => promptDialog(t('blue_team.riskPromptBatch', { n }), { ok: t('blue_team.acceptRisk') }),
+    invalid: (reason) => (reason.trim().length >= 5 ? '' : 'blue_team.riskShort'),
+    run: (v, reason) => blueTeamAcceptRisk(v.id, reason.trim()),
   },
   retest: {
-    label: 'defense.requestRetest', fits: (v) => v.status === 'fixing',
-    ask: (n) => confirmDialog(t('defense.confirmBatchRetest', { n })),
-    run: (v) => defenseTransition(v.id, 'retesting'),
+    label: 'blue_team.requestRetest', fits: (v) => v.status === 'fixing',
+    ask: (n) => confirmDialog(t('blue_team.confirmBatchRetest', { n })),
+    run: (v) => blueTeamTransition(v.id, 'retesting'),
   },
   markFixed: {
-    label: 'defense.markFixed', fits: (v) => v.status === 'fixing',
-    ask: (n) => confirmDialog(t('defense.confirmBatchFixed', { n })),
-    run: (v) => defenseTransition(v.id, 'fixed'),
+    label: 'blue_team.markFixed', fits: (v) => v.status === 'fixing',
+    ask: (n) => confirmDialog(t('blue_team.confirmBatchFixed', { n })),
+    run: (v) => blueTeamTransition(v.id, 'fixed'),
   },
   undoRisk: {
-    label: 'defense.undoRisk', fits: riskAccepted,
-    ask: (n) => confirmDialog(t('defense.confirmBatchUndoRisk', { n })),
-    run: (v) => defenseUndoRisk(v.id),
+    label: 'blue_team.undoRisk', fits: riskAccepted,
+    ask: (n) => confirmDialog(t('blue_team.confirmBatchUndoRisk', { n })),
+    run: (v) => blueTeamUndoRisk(v.id),
   },
 }
 
@@ -176,8 +176,8 @@ async function runAction(key) {
   batchOpen.value = false
   error.value = ''; notice.value = ''
   const list = selectedRows.value.filter(action.fits)
-  if (!list.length) { error.value = t('defense.nothingFor', { action: t(action.label) }); return }
-  if (action.form) { openRvsForm(list); return }
+  if (!list.length) { error.value = t('blue_team.nothingFor', { action: t(action.label) }); return }
+  if (action.form) { openRvForm(list); return }
   const value = await action.ask(list.length)
   if (value === null || value === false) return
   const invalid = action.invalid?.(value)
@@ -185,38 +185,38 @@ async function runAction(key) {
   await runBatch(list, (v) => action.run(v, value), t(action.label))
 }
 
-// --- Batch RVS: one field per vuln --------------------------------------------------
+// --- Batch RV: one field per vuln --------------------------------------------------
 // A blank field is left for later. Each ID may be used once (the server checks against every
 // vuln; the form catches repeats within itself first). Recorded rows leave the form; rows that
 // failed stay with their reason.
-const rvsForm = ref(null)  // { rows: [{ v, value, error }], busy }
-function openRvsForm(list) {
-  rvsForm.value = { rows: list.map((v) => ({ v, value: '', error: '' })), busy: false }
+const rvForm = ref(null)  // { rows: [{ v, value, error }], busy }
+function openRvForm(list) {
+  rvForm.value = { rows: list.map((v) => ({ v, value: '', error: '' })), busy: false }
 }
-const rvsKey = (s) => s.trim().toLowerCase()
-async function submitRvsForm() {
-  const form = rvsForm.value
+const rvKey = (s) => s.trim().toLowerCase()
+async function submitRvForm() {
+  const form = rvForm.value
   const filled = form.rows.filter((r) => r.value.trim())
   if (!filled.length) return
   const seen = new Map()
   for (const r of form.rows) r.error = ''
   for (const r of filled) {
-    const k = rvsKey(r.value)
-    if (seen.has(k)) { r.error = seen.get(k).error = t('defense.rvsRepeated') } else seen.set(k, r)
+    const k = rvKey(r.value)
+    if (seen.has(k)) { r.error = seen.get(k).error = t('blue_team.rvRepeated') } else seen.set(k, r)
   }
   if (filled.some((r) => r.error)) return
   form.busy = true
   let done = 0
   for (const r of filled) {
-    try { await defenseSetRvs(r.v.id, r.value.trim()); done++; r.done = true }
+    try { await blueTeamSetRv(r.v.id, r.value.trim()); done++; r.done = true }
     catch (e) { r.error = e instanceof ApiError ? e.detail : t('errors.register') }
   }
   form.rows = form.rows.filter((r) => !r.done)
   form.busy = false
-  notice.value = t('defense.rvsFormResult', { done })
+  notice.value = t('blue_team.rvFormResult', { done })
   selected.value = new Set()
   await load()
-  if (!form.rows.some((r) => r.error)) rvsForm.value = null
+  if (!form.rows.some((r) => r.error)) rvForm.value = null
 }
 
 onMounted(() => {
@@ -236,12 +236,12 @@ onUnmounted(() => {
     <div class="page">
       <div class="pageTop">
         <div class="titleBlock">
-          <h1>{{ t('defense.tabs.' + tab) }}</h1>
-          <p>{{ t('defense.hints.' + tab) }}</p>
+          <h1>{{ t('blue_team.tabs.' + tab) }}</h1>
+          <p>{{ t('blue_team.hints.' + tab) }}</p>
         </div>
       </div>
       <div class="top">
-        <FilterBar ref="filterBar" v-model="query" class="filter" :keys="DEFENSE_FILTER_KEYS" help="filter.defenseHelp" />
+        <FilterBar ref="filterBar" v-model="query" class="filter" :keys="BLUE_TEAM_FILTER_KEYS" help="filter.blueTeamHelp" />
         <!-- Only while something is selected, so the filter reaches the right edge otherwise. -->
         <div v-if="selected.size" class="toolbar">
           <span class="selectionHint mono">{{ selected.size }} {{ t('hub.selected') }}</span>
@@ -270,16 +270,16 @@ onUnmounted(() => {
             <tr>
               <th><input v-if="selectable" type="checkbox" class="check" :checked="allChecked" :indeterminate.prop="someChecked" @change="toggleAll" /></th>
               <th>{{ t('cols.identifier') }}</th>
-              <th>{{ t('defense.state') }}</th>
+              <th>{{ t('blue_team.state') }}</th>
               <th>{{ t('cols.cvss') }}</th>
-              <th>{{ t('defense.report') }}</th>
-              <th>{{ t('defense.receivedAt') }}</th>
-              <th>{{ t('rvs.rvsId') }}</th>
+              <th>{{ t('blue_team.report') }}</th>
+              <th>{{ t('blue_team.receivedAt') }}</th>
+              <th>{{ t('rv.rvId') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="v in pageRows" :key="v.id" :class="{ selected: selected.has(v.id) }"
-                @click="router.push({ path: `/defense/vulnerabilities/${v.id}`, query: { from: tab } })">
+                @click="router.push({ path: `/blue-team/vulnerabilities/${v.id}`, query: { from: tab } })">
               <td @click.stop><input v-if="selectable" type="checkbox" class="check" :checked="selected.has(v.id)" @change="toggleRow(v.id)" /></td>
               <td class="val idcell" :title="v.identifier">{{ v.identifier || '—' }}</td>
               <td><span class="pill" :class="stateClass(v)">{{ stateLabel(v) }}</span></td>
@@ -292,33 +292,33 @@ onUnmounted(() => {
                 <template v-else>{{ v.report?.name || '—' }}</template>
               </td>
               <td class="dateCell" :title="fmtDateTime(v.sent_at)">{{ fmtDate(v.sent_at) }}</td>
-              <td class="val mono">{{ v.rvs_id || '—' }}</td>
+              <td class="val mono">{{ v.rv_id || '—' }}</td>
             </tr>
-            <tr v-if="!loading && !pageRows.length"><td colspan="7" class="empty">{{ t('defense.empty') }}</td></tr>
+            <tr v-if="!loading && !pageRows.length"><td colspan="7" class="empty">{{ t('blue_team.empty') }}</td></tr>
           </tbody>
         </table>
       </section>
     </div>
 
-    <div v-if="rvsForm" class="modalBack" @click.self="rvsForm = null" @keydown.esc="rvsForm = null">
-      <form class="panel modal rvsModal" role="dialog" aria-modal="true" :aria-label="t('rvs.enter')"
-            @submit.prevent="submitRvsForm">
-        <h2 class="secTitle">{{ t('rvs.enter') }}</h2>
-        <p class="hint">{{ t('defense.rvsFormHint') }}</p>
-        <div class="rvsRows">
-          <label v-for="(r, i) in rvsForm.rows" :key="r.v.id" class="rvsRow">
+    <div v-if="rvForm" class="modalBack" @click.self="rvForm = null" @keydown.esc="rvForm = null">
+      <form class="panel modal rvModal" role="dialog" aria-modal="true" :aria-label="t('rv.enter')"
+            @submit.prevent="submitRvForm">
+        <h2 class="secTitle">{{ t('rv.enter') }}</h2>
+        <p class="hint">{{ t('blue_team.rvFormHint') }}</p>
+        <div class="rvRows">
+          <label v-for="(r, i) in rvForm.rows" :key="r.v.id" class="rvRow">
             <span class="who" :title="r.v.identifier">
               <span class="mono">{{ r.v.internal_id }}</span>{{ r.v.identifier || '—' }}
             </span>
-            <input v-model="r.value" :placeholder="t('rvs.placeholder')" maxlength="200" :class="{ invalid: r.error }"
+            <input v-model="r.value" :placeholder="t('rv.placeholder')" maxlength="200" :class="{ invalid: r.error }"
                    :autofocus="i === 0" />
             <small v-if="r.error" class="fieldErr">{{ r.error }}</small>
           </label>
         </div>
         <div class="modalActions">
-          <button type="button" class="btn" @click="rvsForm = null">{{ t('dialog.cancel') }}</button>
-          <button class="btn primary" :disabled="rvsForm.busy || !rvsForm.rows.some((r) => r.value.trim())">
-            {{ t('rvs.enter') }}
+          <button type="button" class="btn" @click="rvForm = null">{{ t('dialog.cancel') }}</button>
+          <button class="btn primary" :disabled="rvForm.busy || !rvForm.rows.some((r) => r.value.trim())">
+            {{ t('rv.enter') }}
           </button>
         </div>
       </form>
@@ -365,12 +365,12 @@ tr.selected td { background: var(--accent-soft); }
 .rowMenuInline button { width: 100%; height: 30px; border: 0; background: transparent; color: var(--text-2); text-align: left; border-radius: var(--radius-sm); padding: 0 10px; font-size: 13px; }
 .rowMenuInline button:hover { background: var(--hover); }
 
-.rvsModal { width: min(720px, 100%); }
-.rvsRows { display: grid; gap: 10px; max-height: 55vh; overflow: auto; padding-right: 4px; }
-.rvsRow { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 4px 12px; align-items: center; }
-.rvsRow .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
-.rvsRow .who .mono { margin-right: 8px; color: var(--accent); }
-.rvsRow input { font-family: var(--mono); font-size: 13px; }
-.rvsRow input.invalid { border-color: var(--danger); }
-.rvsRow .fieldErr { grid-column: 2; color: var(--danger); font-size: 12px; }
+.rvModal { width: min(720px, 100%); }
+.rvRows { display: grid; gap: 10px; max-height: 55vh; overflow: auto; padding-right: 4px; }
+.rvRow { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 4px 12px; align-items: center; }
+.rvRow .who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--text); }
+.rvRow .who .mono { margin-right: 8px; color: var(--accent); }
+.rvRow input { font-family: var(--mono); font-size: 13px; }
+.rvRow input.invalid { border-color: var(--danger); }
+.rvRow .fieldErr { grid-column: 2; color: var(--danger); font-size: 12px; }
 </style>

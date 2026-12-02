@@ -82,18 +82,18 @@ export const correctVuln = (id, to, reason) =>
   api(`/vulnerabilities/${id}/correction`, { method: 'POST', body: { to, reason } })
 export const deleteVuln = (id) => api(`/vulnerabilities/${id}`, { method: 'DELETE' })
 
-// --- Defense team (D17) ---
-export const defenseVulns = () => api('/defense/vulnerabilities')
-export const defenseVuln = (id) => api(`/defense/vulnerabilities/${id}`)
-export const defenseAttachments = (id) => api(`/defense/vulnerabilities/${id}/attachments`)
-export const defenseAccept = (id) => api(`/defense/vulnerabilities/${id}/accept`, { method: 'POST' })
-export const defenseAcceptRisk = (id, reason) =>
-  api(`/defense/vulnerabilities/${id}/risk-accept`, { method: 'POST', body: { reason } })
-export const defenseUndoRisk = (id) => api(`/defense/vulnerabilities/${id}/risk-undo`, { method: 'POST' })
-export const defenseTransition = (id, to) =>
-  api(`/defense/vulnerabilities/${id}/transition`, { method: 'POST', body: { to } })
-export const defenseSetRvs = (id, rvsId) =>
-  api(`/defense/vulnerabilities/${id}/rvs`, { method: 'POST', body: { rvs_id: rvsId } })
+// --- Blue Team (D17) ---
+export const blueTeamVulns = () => api('/blue-team/vulnerabilities')
+export const blueTeamVuln = (id) => api(`/blue-team/vulnerabilities/${id}`)
+export const blueTeamAttachments = (id) => api(`/blue-team/vulnerabilities/${id}/attachments`)
+export const blueTeamAccept = (id) => api(`/blue-team/vulnerabilities/${id}/accept`, { method: 'POST' })
+export const blueTeamAcceptRisk = (id, reason) =>
+  api(`/blue-team/vulnerabilities/${id}/risk-accept`, { method: 'POST', body: { reason } })
+export const blueTeamUndoRisk = (id) => api(`/blue-team/vulnerabilities/${id}/risk-undo`, { method: 'POST' })
+export const blueTeamTransition = (id, to) =>
+  api(`/blue-team/vulnerabilities/${id}/transition`, { method: 'POST', body: { to } })
+export const blueTeamSetRv = (id, rvId) =>
+  api(`/blue-team/vulnerabilities/${id}/rv`, { method: 'POST', body: { rv_id: rvId } })
 
 // --- User management ---
 export const listUsers = () => api('/users')
@@ -125,7 +125,7 @@ export const deleteAttachment = (id) => api(`/attachments/${id}`, { method: 'DEL
 
 // File content needs the bearer token, so <img src> / <a href> can't point at
 // it directly. Fetch it as a Blob and hand out object URLs instead.
-// Defense accounts read files through their own routes (D17).
+// BlueTeam accounts read files through their own routes (D17).
 let filesRoot = '/attachments'
 export function setFilesRoot(root) { filesRoot = root }
 export async function fetchAttachmentBlob(id) {

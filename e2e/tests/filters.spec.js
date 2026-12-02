@@ -126,13 +126,13 @@ test.describe('date filters', () => {
     expect(await rowCount(page)).toBe(1)
   })
 
-  test('the defense team gets the short menu with its own dates', async ({ page }) => {
-    const defense = await createUser(admin, 'defense')
+  test('the Blue Team gets the short menu with its own dates', async ({ page }) => {
+    const blue_team = await createUser(admin, 'blue_team')
     await page.goto('/login')
-    await page.fill('input[autocomplete=username]', defense.username)
-    await page.fill('input[type=password]', defense.password)
+    await page.fill('input[autocomplete=username]', blue_team.username)
+    await page.fill('input[type=password]', blue_team.password)
     await page.click('button')
-    await expect(page).toHaveURL(/\/defense\/new$/)
+    await expect(page).toHaveURL(/\/blue-team\/new$/)
 
     const input = page.locator('.filterbar input')
     await input.fill('/')

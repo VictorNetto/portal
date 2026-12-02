@@ -50,11 +50,11 @@ Everyone in the portal has a **role**, set by an administrator, and the role dec
 | **Restricted editor** | What they created, what they are an operator of and what was shared with them | Create vulnerabilities and reports, change what they created or operate, delete only what they created |
 | **Restricted reader** | What they created, what they are an operator of and what was shared with them | Only look |
 | **Dashboards** | Only counts, never the vulnerabilities | Build dashboards and TV links |
-| **Defense** | Only sent vulnerabilities, without internal notes, operators or reports | Accept each one, record the RVS ID or accept the risk |
+| **Blue Team** | Only sent vulnerabilities, without internal notes, operators or reports | Accept each one, record the RV ID or accept the risk |
 
 The restricted roles depend on two fields of each record. **Operators** are the people who work on the finding or the operation. **Shared with** is a list of people who may follow the record without working on it. For a Restricted reader to see a vulnerability, for example, add them to *Shared with*. A report's vulnerabilities follow the report's access: whoever sees the report sees all of them.
 
-Defense and Dashboards accounts are different from the others. They don't enter the Red Team's areas, and each has its own part of this guide, which only they and administrators see.
+Blue Team and Dashboards accounts are different from the others. They don't enter the Red Team's areas, and each has its own part of this guide, which only they and administrators see.
 
 <!-- page: notificacoes -->
 # Notifications
@@ -73,7 +73,7 @@ You don't have to dismiss a notification. When someone does what it asked for, i
 
 The Red Team's to-dos go to the vulnerability's operators, or, if it has none, to its report's operators, or to whoever created it. People who only follow a record, through *Shared with*, don't get to-dos.
 
-The most common request is to **retest**: the defense team says the fix is ready, and the to-do lasts until someone passes or fails the retest. When a tool records findings through the API, they need a **review**: a vulnerability created as a draft asks you to review and complete it, and a whole run, grouped in a batch, becomes a single to-do with the number of vulnerabilities, resolved when none of them is a draft or ready any more. When an administrator **moves a vulnerability back** to draft or retesting, you get the reason and what to do again.
+The most common request is to **retest**: the Blue Team says the fix is ready, and the to-do lasts until someone passes or fails the retest. When a tool records findings through the API, they need a **review**: a vulnerability created as a draft asks you to review and complete it, and a whole run, grouped in a batch, becomes a single to-do with the number of vulnerabilities, resolved when none of them is a draft or ready any more. When an administrator **moves a vulnerability back** to draft or retesting, you get the reason and what to do again.
 
 Since only administrators send, the sending to-dos are theirs: each vulnerability that becomes **ready**, completed by someone or created ready by a tool, or moved back to ready, asks an administrator to send it. Administrators are also told when **an email cannot be delivered**: it is a single line, *Email delivery failed*, that counts the failures in a row, shows the last email's subject and, on hover, the error; it goes away when an email is delivered again. A report whose sending failed keeps its notice and the button to try again on its own page.
 

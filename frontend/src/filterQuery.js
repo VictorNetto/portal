@@ -62,8 +62,8 @@ export const FILTER_KEYS = [
   ...Object.keys(DATE_KEYS).map(dateKey),
 ]
 
-// The defense team's list (D17): only released statuses and their dates; no operator or source.
-export const DEFENSE_FILTER_KEYS = [
+// The Blue Team's list (D17): only released statuses and their dates; no operator or source.
+export const BLUE_TEAM_FILTER_KEYS = [
   { key: 'status', enumerable: true, values: ['sent', 'fixing', 'retesting', 'fixed', 'risk_accepted'] },
   { key: 'cvss', enumerable: true, values: CVSS_VALUES },
   { key: 'report', enumerable: false, values: [] },

@@ -51,7 +51,7 @@ Request these early; some take days.
 | A **TLS server certificate** from the organization's PKI, with that name in its **SAN** | HTTPS without browser warnings. Without one, the portal can start with a self-signed certificate (section 7.2) | `fullchain.pem` + `privkey.pem` |
 | **Port 443** (and 80) open from the user networks, including VPN | Users reach the portal | — |
 | **Port 22** open from the administrators' network only | SSH administration | — |
-| An **SMTP account** that may send to the defense team | Sending reports | `smtp.my-organization.com:587` |
+| An **SMTP account** that may send to the Blue Team | Sending reports | `smtp.my-organization.com:587` |
 | A place for **backups** outside the VM | Recovery if the VM is lost | NAS share, second server |
 | The organization's **NTP server**, if the VM can't reach a public one | Correct times in the audit log | `ntp.my-organization.com` |
 | The **HTTP proxy**, if the VM has no direct internet access | Downloading system updates and Docker images | `http://proxy.my-organization.com:3128` |
@@ -153,7 +153,7 @@ Edit the file (`nano .env.production`) and set:
 | `FIRST_ADMIN_PASSWORD` | Optional. If empty, a random one is printed once in the logs (section 8). Either way it must be changed at the first login |
 | `STORAGE_BACKEND` | Leave `local` (files are kept in a Docker volume on this server) |
 | `DISPATCH_TRANSPORT` | `smtp` to send email; `stub` to only log sends while you test |
-| `DISPATCH_TO` | The defense team's address |
+| `DISPATCH_TO` | The Blue Team's address |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | From IT. With port 587 keep `SMTP_STARTTLS=true` and `SMTP_SSL=false`; with port 465 set `SMTP_STARTTLS=false` and `SMTP_SSL=true` |
 
 Leave the other lines as they are. Don't put quotes around the values.
@@ -290,8 +290,8 @@ If the name doesn't resolve on the server itself, test with `curl -fsS --resolve
 ### 9.3 In the portal
 
 1. Log in as `admin` with the first password. You are taken to the profile page to set a new one; store it in the password manager.
-2. In **Administração → Usuários**, create the team's accounts. Each person sets their own password at the first login. Accounts for the defense team use the **Defesa** role.
-3. Send a test: create a vulnerability, *Concluir*, *Enviar*. With `DISPATCH_TRANSPORT=smtp` the defense team's mailbox receives it; if delivery fails, the error is shown on the record (fix the `SMTP_*` settings, then `dc up -d api`).
+2. In **Administração → Usuários**, create the team's accounts. Each person sets their own password at the first login. Accounts for the Blue Team use the **Blue Team** role.
+3. Send a test: create a vulnerability, *Concluir*, *Enviar*. With `DISPATCH_TRANSPORT=smtp` the Blue Team's mailbox receives it; if delivery fails, the error is shown on the record (fix the `SMTP_*` settings, then `dc up -d api`).
 4. Delete the test vulnerability.
 
 The portal's own help is in the profile menu → **Documentação**.
@@ -337,7 +337,7 @@ Set them up **before** the portal holds real findings. The full procedure, inclu
 - [ ] Self-signed only: users' machines trust `ca.crt` (ideally by group policy), and `/root/portal-ca` is in the VM's backups.
 - [ ] `dc ps` shows four services up; `/api/health` answers from the office and from the VPN, without browser warnings.
 - [ ] The first admin password was changed; team accounts exist.
-- [ ] A test email reached the defense team.
+- [ ] A test email reached the Blue Team.
 - [ ] The nightly backup runs, goes outside the VM, and a restore was tested.
 - [ ] The passphrase, secrets and admin password are in the password manager.
 

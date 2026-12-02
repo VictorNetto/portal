@@ -15,7 +15,7 @@ from conftest import (
     upload,
 )
 
-ALL = ["vulns:read", "vulns:write", "rvs:write", "reports:read", "exports"]
+ALL = ["vulns:read", "vulns:write", "rv:write", "reports:read", "exports"]
 
 
 def make_key(admin, scopes):
@@ -55,10 +55,10 @@ def test_every_endpoint_needs_its_scope(admin, writer):
     for method, path in [
         ("GET", "/vulnerabilities"), ("GET", f"/vulnerabilities/{v['id']}"),
         ("GET", f"/vulnerabilities/{v['id']}/attachments"), ("GET", f"/vulnerabilities/{v['id']}/export"),
-        ("POST", f"/vulnerabilities/{v['id']}/rvs"), ("GET", "/rvs-queue"),
+        ("POST", f"/vulnerabilities/{v['id']}/rv"), ("GET", "/rv-queue"),
         ("GET", "/reports"), ("GET", f"/reports/{rep['id']}"), ("GET", f"/reports/{rep['id']}/export"),
     ]:
-        r = call(none, method, path, json={"rvs_id": "x"} if method == "POST" else None)
+        r = call(none, method, path, json={"rv_id": "x"} if method == "POST" else None)
         assert r.status_code == 403, (path, r.status_code)
         assert "lacks the scope" in r.json()["detail"]
     assert call("wrong", "GET", "/vulnerabilities").status_code == 401
@@ -117,21 +117,21 @@ def test_updated_since_returns_what_changed(full, writer):
     assert [x["id"] for x in with_z] == [changed["id"]]                  # an ISO time in UTC with "Z" works too
 
 
-def test_set_rvs_through_the_queue(admin, full, writer):
+def test_set_rv_through_the_queue(admin, full, writer):
     v = sent_vuln(writer)
-    queue = [x["id"] for x in call(full, "GET", "/rvs-queue").json()]
+    queue = [x["id"] for x in call(full, "GET", "/rv-queue").json()]
     assert v["id"] in queue
-    rvs_only = make_key(admin, ["rvs:write"])                      # a ticketing system needs nothing else
-    rvs = f"RVS-pytest-{tag()}"
-    r = call(rvs_only, "POST", f"/vulnerabilities/{v['internal_id']}/rvs", json={"rvs_id": rvs})
+    rv_only = make_key(admin, ["rv:write"])                      # a ticketing system needs nothing else
+    rv = f"RV-pytest-{tag()}"
+    r = call(rv_only, "POST", f"/vulnerabilities/{v['internal_id']}/rv", json={"rv_id": rv})
     assert r.status_code == 200, r.text
-    assert r.json()["status"] == "fixing" and r.json()["rvs_id"] == rvs
+    assert r.json()["status"] == "fixing" and r.json()["rv_id"] == rv
     assert r.json()["accepted_at"]                                   # recording it counts as accepting (D17)
-    assert v["id"] not in [x["id"] for x in call(rvs_only, "GET", "/rvs-queue").json()]
-    again = call(rvs_only, "POST", f"/vulnerabilities/{v['id']}/rvs", json={"rvs_id": f"RVS-2-{tag()}"})
+    assert v["id"] not in [x["id"] for x in call(rv_only, "GET", "/rv-queue").json()]
+    again = call(rv_only, "POST", f"/vulnerabilities/{v['id']}/rv", json={"rv_id": f"RV-2-{tag()}"})
     assert again.status_code == 409                                  # immutable once set
     draft = new_vuln(writer)
-    assert call(rvs_only, "POST", f"/vulnerabilities/{draft['id']}/rvs", json={"rvs_id": "x"}).status_code == 409
+    assert call(rv_only, "POST", f"/vulnerabilities/{draft['id']}/rv", json={"rv_id": "x"}).status_code == 409
     rows = admin.get("/audit-logs", params={"action": "status_change", "page_size": 200}).json()["items"]
     assert any(x["entity_id"] == v["id"] and x["actor"].startswith("api:") for x in rows)   # the key is the actor
 
@@ -317,27 +317,27 @@ def test_history_needs_the_import_scope(full):
         assert r.status_code == 403 and "vulns:import" in r.json()["detail"], (extra, r.text)
 
 
-def test_import_a_fixed_vuln_keeps_its_dates_number_and_rvs(importer, admin):
-    number, rvs = free_number(admin), f"RVS-PYTEST-{tag()}"
+def test_import_a_fixed_vuln_keeps_its_dates_number_and_rv(importer, admin):
+    number, rv = free_number(admin), f"RV-PYTEST-{tag()}"
     r = call(importer, "POST", "/vulnerabilities", json=past(
-        status="fixed", internal_id=number.lower(), rvs_id=rvs, internal_notes="from the old tracker",
+        status="fixed", internal_id=number.lower(), rv_id=rv, internal_notes="from the old tracker",
         fixing_at="2025-02-10T10:00:00-03:00", retesting_at="2025-03-01T10:00:00Z",
         fixed_at="2025-03-02T10:00:00Z", accepted_by="admin"))
     assert r.status_code == 201, r.text
     assert r.json()["internal_id"] == number and r.json()["imported"] is True
     v = admin.get(f"/vulnerabilities/{r.json()['id']}").json()
-    assert v["status"] == "fixed" and v["rvs_id"] == rvs and v["imported_at"]
+    assert v["status"] == "fixed" and v["rv_id"] == rv and v["imported_at"]
     assert v["created_at"].startswith("2025-02-03T10:00") and v["fixing_at"].startswith("2025-02-10T13:00")
-    assert v["accepted_at"] == v["fixing_at"]           # recording the RVS ID accepted it
+    assert v["accepted_at"] == v["fixing_at"]           # recording the RV ID accepted it
     assert v["updated_at"].startswith("2025-03-02T10:00")   # its last date, not now
     assert v["internal_notes"] == "from the old tracker"
     # The counter moved past it: the next number is after the imported one.
     nxt = call(importer, "POST", "/vulnerabilities", json={**past(status="ready"), "sent_at": None,
                                                            "identifier": f"pytest-{tag()}"}).json()
     assert int(nxt["internal_id"].split("-")[1]) > int(number.split("-")[1])
-    # The same number or RVS ID cannot come twice.
+    # The same number or RV ID cannot come twice.
     assert call(importer, "POST", "/vulnerabilities", json=past(internal_id=number)).status_code == 409
-    again = past(status="fixing", rvs_id=rvs.lower(), fixing_at="2025-02-10T10:00:00Z")
+    again = past(status="fixing", rv_id=rv.lower(), fixing_at="2025-02-10T10:00:00Z")
     assert call(importer, "POST", "/vulnerabilities", json=again).status_code == 409
 
 
@@ -346,15 +346,15 @@ def test_import_a_risk_accepted_vuln(importer, admin):
         status="risk_accepted", risk_accepted_at="2025-02-20T10:00:00Z", risk_reason="legacy system"))
     assert r.status_code == 201, r.text
     v = admin.get(f"/vulnerabilities/{r.json()['id']}").json()
-    assert v["status"] == "risk_accepted" and v["risk_reason"] == "legacy system" and v["rvs_id"] is None
+    assert v["status"] == "risk_accepted" and v["risk_reason"] == "legacy system" and v["rv_id"] is None
 
 
 def test_import_checks_the_dates_against_the_status(importer):
     cases = [
-        (past(status="fixing", rvs_id="X-1"), "fixing_at"),                     # a step's date missing
+        (past(status="fixing", rv_id="X-1"), "fixing_at"),                     # a step's date missing
         (past(status="sent", fixed_at="2025-03-01T00:00:00Z"), "not part"),      # a later step's date
         (past(status="sent", ready_at="2025-02-06T10:00:00Z"), "after"),         # out of order
-        (past(status="fixing", fixing_at="2025-02-10T10:00:00Z"), "rvs_id"),     # no RVS ID
+        (past(status="fixing", fixing_at="2025-02-10T10:00:00Z"), "rv_id"),     # no RV ID
         (past(status="risk_accepted", risk_accepted_at="2025-02-20T10:00:00Z"), "risk_reason"),
         (past(created_at="2099-01-01T00:00:00Z"), "future"),
         (past(status="sent", updated_at="2025-01-01T00:00:00Z"), "updated_at"),

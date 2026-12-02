@@ -15,15 +15,15 @@ class UserRole(str, enum.Enum):
     # Restricted roles (D10): see/touch only records they created, operate or were shared.
     write_restricted = "write_restricted"
     read_restricted = "read_restricted"
-    # D17: the defense team. Reads sent vulns only, accepts them and records their RVS ID.
-    defense = "defense"
+    # D17: the Blue Team. Reads sent vulns only, accepts them and records their RV ID.
+    blue_team = "blue_team"
     # D18: builds dashboards and TV links; reads aggregates of every finding, nothing else.
     dashboard = "dashboard"
 
 
 class VulnStatus(str, enum.Enum):
-    """D14. draft -complete-> ready -send-> sent -RVS ID-> fixing <-> retesting -> fixed
-    D17: sent -> risk_accepted when the defense team assumes the risk instead of fixing."""
+    """D14. draft -complete-> ready -send-> sent -RV ID-> fixing <-> retesting -> fixed
+    D17: sent -> risk_accepted when the Blue Team assumes the risk instead of fixing."""
     draft = "draft"          # Rascunho
     ready = "ready"          # Pronta
     sent = "sent"            # Enviada
@@ -55,4 +55,4 @@ class AuditAction(str, enum.Enum):
     permission_change = "permission_change"
     lock_override = "lock_override"  # D4
     correction = "correction"  # D6
-    accept = "accept"  # D17: the defense team took a sent vuln
+    accept = "accept"  # D17: the Blue Team took a sent vuln

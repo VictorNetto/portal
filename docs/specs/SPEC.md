@@ -9,7 +9,7 @@
 ## Overview
 
 A self-hosted web platform for a red team (~20 operators) to manage, document and report security
-vulnerabilities and assessment operations, and for the defense team to receive and track them. A
+vulnerabilities and assessment operations, and for the Blue Team to receive and track them. A
 modular monolith.
 
 **Stack:** Python 3.12 (FastAPI, SQLAlchemy 2, Alembic) · PostgreSQL 16 · Vue 3 (Vite, Pinia) ·
@@ -22,8 +22,8 @@ attachments on a local volume or any S3-compatible store.
 
 | Term | Definition |
 |---|---|
-| **RVS** | *Reporte de Vulnerabilidade de Segurança* — the defense team's own tracking record for a vulnerability. After a finding is sent, the defense team registers it in their system and records its RVS ID on the portal. |
-| **Defense team** (blue team) | Receives sent vulnerabilities and reports and runs remediation. Has its own accounts and pages in the portal (§17). |
+| **RV** | *Registro de Vulnerabilidade* — the Blue Team's own tracking record for a vulnerability. After a finding is sent, the Blue Team registers it in their system and records its RV ID on the portal. |
+| **Blue Team** (Blue Team) | Receives sent vulnerabilities and reports and runs remediation. Has its own accounts and pages in the portal (§17). |
 | **Send** (*Enviar*) | Delivering a vuln or report through the dispatcher (§12); moves it to `sent`. Administrators only. |
 | **Dispatcher** | The single egress module (§12). SMTP today (or a stub that only logs); callers know nothing of the transport. |
 | **Standalone vuln** | A vulnerability with `report_id = NULL`: managed and sent on its own. |
@@ -33,7 +33,7 @@ attachments on a local volume or any S3-compatible store.
 | **Import** | A past vulnerability brought in through the integration API with its status, dates and number (§11). |
 
 **Flow:** the red team writes a finding → completes it (`ready`, gets `VULN-xxxx`) → an
-administrator sends it, alone or in a report (`sent`) → the defense team accepts it and records the RVS ID (`fixing`), or
+administrator sends it, alone or in a report (`sent`) → the Blue Team accepts it and records the RV ID (`fixing`), or
 assumes the risk (`risk_accepted`) → when the fix is done, a retest (`retesting`) → `fixed`.
 
 ---
@@ -56,7 +56,7 @@ assumes the risk (`risk_accepted`) → when the fix is done, a retest (`retestin
 - [§14 Not Yet / Post-MVP](#14-not-yet--post-mvp)
 - [§15 Data Model](#15-data-model)
 - [§16 Technical Decisions](#16-technical-decisions)
-- [§17 Defense Team](#17-defense-team)
+- [§17 Blue Team](#17-blue-team)
 - [§18 Dashboards](#18-dashboards)
 - [§19 Report Templates](#19-report-templates)
 
@@ -91,11 +91,11 @@ Statuses and their names on screen (D14, D17):
 |---|---|---|
 | Rascunho | `draft` | *Concluir* (`POST /vulnerabilities/{id}/complete`): needs identifier, description and finding detail; assigns `VULN-xxxx` |
 | Pronta | `ready` | *Enviar* (`POST /vulnerabilities/{id}/send`) |
-| Enviada | `sent` | the defense team accepts it and records the RVS ID → `fixing`; or assumes the risk → `risk_accepted` |
-| Em correção | `fixing` | *Solicitar reteste* → `retesting`; or the defense team's *Marcar como corrigida* → `fixed` |
+| Enviada | `sent` | the Blue Team accepts it and records the RV ID → `fixing`; or assumes the risk → `risk_accepted` |
+| Em correção | `fixing` | *Solicitar reteste* → `retesting`; or the Blue Team's *Marcar como corrigida* → `fixed` |
 | Em reteste | `retesting` | *Aprovar reteste* → `fixed`; *Reprovar reteste* → `fixing` |
 | Corrigida | `fixed` | end |
-| Risco assumido | `risk_accepted` | end (the defense team may undo it → `sent`) |
+| Risco assumido | `risk_accepted` | end (the Blue Team may undo it → `sent`) |
 
 ### 2.1 Standalone Vulnerability
 
@@ -103,11 +103,11 @@ Statuses and their names on screen (D14, D17):
 draft ──[Concluir]──────────► ready        (VULN-xxxx assigned, ready_at)
 ready ──[Enviar]────────────► sent         (delivered through the dispatcher, sent_at)
 sent  ──[Aceitar]───────────► sent         (accepted_at / accepted_by; a field, not a status)
-sent  ──[RVS ID]────────────► fixing       (rvs_id, fixing_at; implies acceptance if none yet)
+sent  ──[RV ID]────────────► fixing       (rv_id, fixing_at; implies acceptance if none yet)
 sent  ──[Assumir risco]─────► risk_accepted (risk_accepted_at / _by, risk_reason ≥ 5 chars)
 risk_accepted ──[Desfazer]──► sent
 fixing ──[Solicitar reteste]► retesting    (retesting_at)
-fixing ──[Marcar corrigida]─► fixed        (defense team; retest skipped)
+fixing ──[Marcar corrigida]─► fixed        (Blue Team; retest skipped)
 retesting ──[Reprovar]──────► fixing       (retesting_at cleared)
 retesting ──[Aprovar]───────► fixed        (fixed_at)
 ```
@@ -146,7 +146,7 @@ progress.
 
 An admin may move a vuln back to an earlier status (*Ajustar status*, `POST
 /vulnerabilities/{id}/correction`, reason ≥ 5 chars). The dates of the undone stages are cleared;
-going back before `fixing` also removes the RVS ID (the vuln waits for one again); going back
+going back before `fixing` also removes the RV ID (the vuln waits for one again); going back
 before `sent` clears the acceptance; undoing a risk acceptance clears its reason. Always audited as
 `correction` with the reason.
 
@@ -205,9 +205,9 @@ section's `exported`) follow the same rule as the vuln's: changeable at any time
 |---|---|---|
 | **Identifier** | Text | CVE or free-text name; what lists and titles show (D15) |
 | **Internal ID** | `VULN-xxxx` | Assigned on *Concluir* (standalone) or when its report is sent; never changes. An import may bring its original number (§11) |
-| **RVS ID** | Text, nullable | The defense team's id; recorded after sending; unique across live vulns (case-insensitive) |
+| **RV ID** | Text, nullable | The Blue Team's id; recorded after sending; unique across live vulns (case-insensitive) |
 | **CWE** | Text | Normalised to `CWE-79` |
-| **Targets** (*Alvos*) | List of free text | The assets it was found on: IP, range, hostname, URL, application… one per item, in the order given. Trimmed; blanks and repeats (ignoring case) dropped; single line, ≤ 500 characters each, up to 1000. Optional. In the documents (after the summary table; a column of the spreadsheet), the defense team's view, the Hub's `target:` filter and free text, and the API (`?target=`) |
+| **Targets** (*Alvos*) | List of free text | The assets it was found on: IP, range, hostname, URL, application… one per item, in the order given. Trimmed; blanks and repeats (ignoring case) dropped; single line, ≤ 500 characters each, up to 1000. Optional. In the documents (after the summary table; a column of the spreadsheet), the Blue Team's view, the Hub's `target:` filter and free text, and the API (`?target=`) |
 | **Description** | Markdown | |
 | **Finding Detail** | Markdown | Technical write-up |
 | **Mitigation / Solution** | Markdown | May stay blank |
@@ -220,8 +220,8 @@ section's `exported`) follow the same rule as the vuln's: changeable at any time
 | **Creation date** | Timestamp | Now by default; may be set by hand on the form or through the API (§4) |
 | **Batch** | `BATCH-xxxx`, nullable | The integration-API run it was created in; set and changed only through the API (§11) |
 | **Imported at** | Timestamp, nullable | Set when brought in with its history (§11); its dates are another system's |
-| **Acceptance** | Timestamp + user | When and by whom the defense team accepted it (D17) |
-| **Risk acceptance** | Timestamp + user + reason | When the defense team assumed the risk, and why (D17) |
+| **Acceptance** | Timestamp + user | When and by whom the Blue Team accepted it (D17) |
+| **Risk acceptance** | Timestamp + user + reason | When the Blue Team assumed the risk, and why (D17) |
 | **Extra Metadata** | JSON | Free data from the tool that created it (§11) |
 | **Internal Notes** | Markdown | Red team only; never exported, never sent, not in the integration API |
 | **No documento** | List | Sections left out of its documents (`export_hidden`) |
@@ -366,14 +366,14 @@ non-image file of the report and its vulns.
 | `auditor` | everything | nothing; plus the audit log |
 | `write_restricted` | what it created, operates or was shared | creates; edits what it created or operates; deletes what it created |
 | `read_restricted` | what it created, operates or was shared | nothing |
-| `defense` | sent vulns only, without red-team-only fields (§17) | accepts, records RVS IDs, assumes risk, ends the fix |
+| `blue_team` | sent vulns only, without red-team-only fields (§17) | accepts, records RV IDs, assumes risk, ends the fix |
 | `dashboard` | dashboards (aggregates of every finding) and TV links (§18) | dashboards |
 
 - Enforcement lives in `backend/app/access.py`; lists filter in SQL. A record the user may not read
   answers **404**; a readable one they may not change, **403**. The UI mirrors the rules
   (`frontend/src/access.js`) but the server never trusts it.
 - A report's vulns follow the report's access. The creator always keeps access.
-- `defense` and `dashboard` accounts are refused by every other route (`get_current_user`).
+- `blue_team` and `dashboard` accounts are refused by every other route (`get_current_user`).
 
 ### 10.3 Audit Log
 
@@ -399,7 +399,7 @@ Other systems use `/api/v1` with **scoped API keys** (D13); full reference in
 | `vulns:read` | read vulnerabilities and their evidence |
 | `vulns:write` | create and edit vulnerabilities, create batches |
 | `vulns:import` | with `vulns:write`: create past vulnerabilities with their history |
-| `rvs:write` | the RVS queue and recording RVS IDs |
+| `rv:write` | the RV queue and recording RV IDs |
 | `reports:read` | read reports and their evidence |
 | `exports` | PDF / Word / Excel downloads |
 
@@ -421,7 +421,7 @@ Other systems use `/api/v1` with **scoped API keys** (D13); full reference in
   No change, no new version or audit entry; each change is audited with the key (`batch` as
   `{from, to}`) and bumps `version` (D5).
 - **Imports** (`vulns:import`): the same endpoint and body may carry any status, each step's date,
-  the original `VULN-` number (the counter moves past it), the RVS ID, who accepted and the risk
+  the original `VULN-` number (the counter moves past it), the RV ID, who accepted and the risk
   reason. Each status needs the dates leading to it and none after, in lifecycle order, none in
   the future; `updated_at` defaults to the last of them. Nothing is delivered and no history is
   invented: one audit `create` with `"import": true`, and the record keeps `imported_at`. Without
@@ -495,7 +495,7 @@ keeps their keys and metadata. Timestamps are stored in UTC without a zone.
 
 | Enum | Values |
 |---|---|
-| `user_role` | `admin` · `write_all` · `read_all` · `auditor` · `write_restricted` · `read_restricted` · `defense` · `dashboard` |
+| `user_role` | `admin` · `write_all` · `read_all` · `auditor` · `write_restricted` · `read_restricted` · `blue_team` · `dashboard` |
 | `vuln_status` | `draft` · `ready` · `sent` · `fixing` · `retesting` · `fixed` · `risk_accepted` |
 | `report_status` | `draft` · `sent` |
 | `audit_action` | `login` · `login_failed` · `logout` · `create` · `read` · `update` · `delete` · `status_change` · `export` · `send` · `api_key_create` · `api_key_revoke` · `permission_change` · `lock_override` · `correction` · `accept` |
@@ -602,7 +602,7 @@ Extra sections only; the typed ones are columns on `reports`.
 | `report_id` | uuid | FK reports ON DELETE CASCADE NULL | NULL = standalone; cascade only reaches draft reports' vulns (D1) |
 | `status` | vuln_status | NOT NULL default `draft` | |
 | `version` | int | NOT NULL default 1 | optimistic concurrency (D5) |
-| `rvs_id` | text | NULL; UNIQUE on `lower(btrim(rvs_id))` | |
+| `rv_id` | text | NULL; UNIQUE on `lower(btrim(rv_id))` | |
 | `identifier`, `cwe` | text | NULL | |
 | `description`, `finding_detail`, `mitigation` | text | NULL | Markdown |
 | `references` | jsonb | NOT NULL default `[]` | URLs |
@@ -665,7 +665,7 @@ Append-only.
 | `action` | audit_action | NOT NULL | |
 | `entity_type` | text | NULL | `vulnerability`, `report`, `user`, `api_key`, `report_template`, `dashboard`, `vuln_batch`, … |
 | `entity_id` | uuid | NULL | |
-| `detail` | jsonb | NULL | e.g. `{"from": "sent", "to": "fixing", "rvs_id": "RVS-2026-0001"}` |
+| `detail` | jsonb | NULL | e.g. `{"from": "sent", "to": "fixing", "rv_id": "RV-2026-0001"}` |
 | `ip_address` | inet | NULL | |
 | `created_at` | timestamp | NOT NULL default now() | |
 
@@ -691,11 +691,11 @@ entry, which may have no user and never a key (D16).
 | Table | Index | Rationale |
 |---|---|---|
 | `vulnerabilities` | `(report_id)` | a report's vulns |
-| `vulnerabilities` | `(status)`, `(status, sent_at)` | lists; the RVS queue |
+| `vulnerabilities` | `(status)`, `(status, sent_at)` | lists; the RV queue |
 | `vulnerabilities` | `(cvss_score DESC)` | document ordering |
 | `vulnerabilities` | `(deleted_at)` | soft-delete filter |
 | `vulnerabilities` | `(batch_id)` | a batch's vulns |
-| `vulnerabilities` | UNIQUE `lower(btrim(rvs_id))` | one RVS ID per vuln |
+| `vulnerabilities` | UNIQUE `lower(btrim(rv_id))` | one RV ID per vuln |
 | `reports` | `(status)`, `(lock_last_activity_at)` | lists; idle locks |
 | `audit_logs` | `(entity_type, entity_id)`, `(created_at)`, `(action, created_at)` | history; time ranges; login limits |
 | `attachments` | `(vulnerability_id)`, `(report_id)` | a record's files |
@@ -737,21 +737,21 @@ audit_logs ◄── (user_id or api_key_id) + entity reference
 
 ---
 
-## 17. Defense Team
+## 17. Blue Team
 
-Role `defense` (D17), with its own API (`/defense/*`) and pages:
+Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
 
 - Sees only sent vulnerabilities (`sent`, `fixing`, `retesting`, `fixed`, `risk_accepted`) and only
   what the red team sends: no internal notes, operators, sharing or creator, and of the report only
   its name. Report files are not shown, only the vuln's own.
-- Pages per section: *Novas*, *Aguardando RVS*, *Em andamento*, *Corrigidas*, *Risco assumido*,
+- Pages per section: *Novas*, *Aguardando RV*, *Em andamento*, *Corrigidas*, *Risco assumido*,
   each with the Hub's filter bar (status, cvss, id, report keys), pagination and the batch actions
   that section allows.
-- Actions: **accept** a sent vuln; **record the RVS ID** (→ `fixing`); **assume the risk** with a
+- Actions: **accept** a sent vuln; **record the RV ID** (→ `fixing`); **assume the risk** with a
   reason (→ `risk_accepted`), and undo it; on a vuln being fixed, **request a retest** or **mark it
   fixed** without one. The retest's outcome stays with the red team.
-- Only the defense team (or a defense tool through an `rvs:write` key) records RVS IDs.
-- A defense account cannot be an operator or be shared with.
+- Only the Blue Team (or a Blue Team tool through an `rv:write` key) records RV IDs.
+- A Blue Team account cannot be an operator or be shared with.
 
 ---
 
@@ -793,12 +793,12 @@ have no access to templates.
 Notifications are **to-dos**: a notice is created when a status change leaves an action to
 someone, and it is resolved by itself when that action is taken, by whoever takes it
 (`services/notifications.py`, called inside the transaction that makes the change). News that
-asks nothing of the reader (an acceptance, an RVS ID recorded, a retest passed, a report sent or
+asks nothing of the reader (an acceptance, an RV ID recorded, a retest passed, a report sent or
 completed) is not notified: it is on the record's timeline.
 
 **Who acts.** On the red team, a vuln's operators, else its report's operators, else its creator,
 among the roles that can write (viewers only follow). Sending is for administrators only, so
-"send it" goes to every active admin, and so does a failed email. On the defense team, every active defense
+"send it" goes to every active admin, and so does a failed email. On the Blue Team, every active Blue Team
 account: the team shares one queue, and its notices carry no red team names. Nobody gets a to-do
 for what they have just done. Imports (`vulns:import`) notify nobody. Dashboard accounts receive nothing.
 
@@ -808,11 +808,11 @@ for what they have just done. Imports (`vulns:import`) notify nobody. Dashboard 
 | `vuln.to_send` | it is ready (completed by a person, or created ready by a tool): send it | admins | the vuln moves on |
 | `batch.review` | a tool run left drafts / ready vulns (one notice per batch, counting) | red team | none of the batch is draft or ready |
 | `vuln.retest_requested` | the fix is ready: retest it | red team | the retest passes or fails |
-| `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft or retesting; admins if in ready; defense if in sent or fixing | the vuln moves on |
+| `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft or retesting; admins if in ready; the Blue Team if in sent or fixing | the vuln moves on |
 | `email.failed` | an email could not be delivered (any email the dispatcher sends: today a report's or a vuln's package; later the scheduled ones). Not about a record (`entity_type` `email`, a fixed id): one open notice per admin, counting the failures, with the latest subject (as its title) and error (as its tooltip); opens nothing | admins, the sender too | an email is delivered again |
-| `defense.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | defense | all of them are decided |
-| `vuln.risk_undone` | an accepted risk was undone: decide again | defense | the vuln moves on |
-| `vuln.retest_failed` | the retest failed: get it fixed again | defense | the vuln moves on |
+| `blue_team.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | Blue Team | all of them are decided |
+| `vuln.risk_undone` | an accepted risk was undone: decide again | Blue Team | the vuln moves on |
+| `vuln.retest_failed` | the retest failed: get it fixed again | Blue Team | the vuln moves on |
 
 "The vuln moves on" means any later status change or acceptance of it. A vuln sent within its
 report also settles its own and its batch's to-dos.
@@ -837,17 +837,17 @@ reader sees it with everything else waiting for the same action; a done one open
 | `vuln.retest_requested`, `vuln.to_complete`, `vuln.to_send`, `vuln.corrected` (red team) | Hub, `status:<retesting / draft / ready / where it landed>`, plus `operator:<reader>` except for ready (sending is the admins', whoever operates it), the vuln itself open in the details panel (`?open=<id>`) |
 | `batch.review` | Hub, `batch:<id> status:draft,ready` |
 | `email.failed` | nothing: it informs (a frozen report shows *Falha no envio* and *Tentar novamente* on its page) |
-| `defense.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
+| `blue_team.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
 | `vuln.risk_undone` | *Novas* |
-| `vuln.retest_failed`, `vuln.corrected` to fixing (defense) | *Em correção*, `status:fixing` |
-| `vuln.corrected` to sent (defense) | the vulnerability (it may be in *Novas* or *Aguardando RVS*) |
+| `vuln.retest_failed`, `vuln.corrected` to fixing (Blue Team) | *Em correção*, `status:fixing` |
+| `vuln.corrected` to sent (Blue Team) | the vulnerability (it may be in *Novas* or *Aguardando RV*) |
 
-Done: `/vulnerabilities/:id`, `/reports/:id`, the Hub filtered by `batch:`; for the defense team
-`/defense/vulnerabilities/:id`, or *Novas* for a report.
+Done: `/vulnerabilities/:id`, `/reports/:id`, the Hub filtered by `batch:`; for the Blue Team
+`/blue-team/vulnerabilities/:id`, or *Novas* for a report.
 
 **Records that are gone.** A notice must never lead to a page that says "not found": a notice
 whose vuln, report or batch no longer exists, was deleted, or that its reader may no longer open
-(a restricted user taken off the record; for the defense team, a vuln corrected back to before
+(a restricted user taken off the record; for the Blue Team, a vuln corrected back to before
 sent) is neither listed nor counted, and is dropped when the list is read. The dev reset
 (`scripts/dev_reset.sh`) wipes the table and writes the to-dos the sample state leaves open, plus
 the last month's done ones.
@@ -869,13 +869,13 @@ change without touching the rest.
 
 | Choice | As built | Alternatives considered |
 |---|---|---|
-| What is notified | Only what asks the reader to act (the 9 kinds above) | News too: acceptances, RVS IDs, retests passed, reports sent or completed (the first version) |
+| What is notified | Only what asks the reader to act (the 9 kinds above) | News too: acceptances, RV IDs, retests passed, reports sent or completed (the first version) |
 | Resolution | Automatic: the record moving on resolves its to-dos, for everyone | Each person dismisses their own; resolve only for whoever acted |
 | Red team recipients | Operators, else the report's operators, else the creator; writers only | Operators and viewers; the whole team |
-| Defense recipients | Every active defense account, except whoever acted | Only the account that accepted the vuln; a team inbox |
+| Blue Team recipients | Every active Blue Team account, except whoever acted | Only the account that accepted the vuln; a team inbox |
 | Own actions | No to-do for what you just did; a failed email reaches the sender too | — |
-| Grouping | One to-do per report (defense) and per tool batch (red team), with a count | One per vuln |
-| Left out | Vulns waiting for an RVS ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
+| Grouping | One to-do per report (Blue Team) and per tool batch (red team), with a count | One per vuln |
+| Left out | Vulns waiting for an RV ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |

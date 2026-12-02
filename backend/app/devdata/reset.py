@@ -51,7 +51,7 @@ TEAM = [
     ("samantha", UserRole.write_restricted, True, False),
     ("theodore", UserRole.write_restricted, True, False),
     ("victoria", UserRole.auditor, True, False),
-    ("defesa", UserRole.defense, True, False),
+    ("blueteam", UserRole.blue_team, True, False),
     ("painel", UserRole.dashboard, True, False),
 ]
 OPERATORS = ["jonathan", "michelle", "benjamin", "samantha", "theodore"]
@@ -106,7 +106,7 @@ class Builder:
         self.rng = random.Random(20261102)
         self.now = utcnow().replace(microsecond=0)
         self.topic = 0
-        self.vuln_n = self.report_n = self.rvs_n = 0
+        self.vuln_n = self.report_n = self.rv_n = 0
 
     def ago(self, days: float) -> datetime:
         return self.now - timedelta(days=days, minutes=self.rng.randint(0, 600))
@@ -157,12 +157,12 @@ class Builder:
 
     def advance(self, v, sent, final, actor) -> None:
         """Walk a sent vulnerability through its dates up to its status."""
-        if v.status == VulnStatus.risk_accepted:  # the defense team chose not to fix it
+        if v.status == VulnStatus.risk_accepted:  # the Blue Team chose not to fix it
             v.sent_at = sent
             v.risk_accepted_at = v.updated_at = sent + (final - sent) * self.rng.uniform(0.1, 0.6)
-            v.risk_accepted_by = self.users["defesa"].id
+            v.risk_accepted_by = self.users["blueteam"].id
             v.risk_reason = self.rng.choice(c.RISK_REASONS)
-            self.audit(self.users["defesa"], AuditAction.status_change, "vulnerability", v.id,
+            self.audit(self.users["blueteam"], AuditAction.status_change, "vulnerability", v.id,
                        v.risk_accepted_at, to="risk_accepted")
             return
         steps = ORDER[ORDER.index(VulnStatus.sent):ORDER.index(v.status) + 1]
@@ -172,13 +172,13 @@ class Builder:
             setattr(v, f"{step.value}_at", at)
             self.audit(actor, AuditAction.status_change, "vulnerability", v.id, at, to=step.value)
         if v.status not in (VulnStatus.draft, VulnStatus.ready, VulnStatus.sent):
-            self.rvs_n += 1
-            v.rvs_id = f"RVS-2026-{self.rvs_n:05d}"
-        # The defense team accepts before it records the RVS ID; some sent ones are still new.
+            self.rv_n += 1
+            v.rv_id = f"RV-2026-{self.rv_n:05d}"
+        # The Blue Team accepts before it records the RV ID; some sent ones are still new.
         if v.fixing_at or (v.status == VulnStatus.sent and self.rng.random() < 0.5):
             v.accepted_at = sent + ((v.fixing_at or final) - sent) * self.rng.uniform(0.2, 0.8)
-            v.accepted_by = self.users["defesa"].id
-            self.audit(self.users["defesa"], AuditAction.accept, "vulnerability", v.id, v.accepted_at)
+            v.accepted_by = self.users["blueteam"].id
+            self.audit(self.users["blueteam"], AuditAction.accept, "vulnerability", v.id, v.accepted_at)
         v.updated_at = at
 
     def number_vuln(self) -> str:
@@ -284,7 +284,7 @@ class Builder:
         was taken). Open ones older than a week are read."""
         self.s.flush()
         since, read_before = self.now - timedelta(days=30), self.now - timedelta(days=7)
-        defense = [self.users["defesa"]]
+        blue_team = [self.users["blueteam"]]
 
         def add(users, kind, entity_type, entity_id, params, at, done=None):
             if done is not None and done < since:
@@ -306,7 +306,7 @@ class Builder:
                     v.ready_at, v.sent_at)
             if v.sent_at and not v.report_id:   # the team decides on a standalone vuln
                 decided = v.accepted_at or v.risk_accepted_at
-                add(defense, "defense.new_vulns", "vulnerability", v.id, notif._defense_params(v, count=1),
+                add(blue_team, "blue_team.new_vulns", "vulnerability", v.id, notif._blue_team_params(v, count=1),
                     v.sent_at, decided)
 
         for rep in self.s.scalars(select(Report).where(Report.deleted_at.is_(None))):
@@ -314,7 +314,7 @@ class Builder:
             if rep.sent_at:   # one to-do for the report, done when every vuln is decided
                 decisions = [v.accepted_at or v.risk_accepted_at for v in vulns]
                 done = max(decisions) if decisions and all(decisions) else None
-                add(defense, "defense.new_vulns", "report", rep.id,
+                add(blue_team, "blue_team.new_vulns", "report", rep.id,
                     {"count": len(vulns), "internal_id": rep.internal_id, "name": rep.name}, rep.sent_at, done)
             if rep.send_error:
                 add(notif._senders(self.s), "email.failed", "email", notif.EMAIL,

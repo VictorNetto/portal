@@ -56,7 +56,7 @@ def test_a_user_session_is_not_an_api_key(writer):
 
 
 def test_only_keys_with_vulns_write_can_ingest(admin):
-    r = post(make_key(admin, ["vulns:read", "reports:read", "exports", "rvs:write"]), {"identifier": "pytest-x"})
+    r = post(make_key(admin, ["vulns:read", "reports:read", "exports", "rv:write"]), {"identifier": "pytest-x"})
     assert r.status_code == 403 and "vulns:write" in r.json()["detail"]
 
 

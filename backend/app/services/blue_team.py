@@ -1,8 +1,8 @@
-"""What the defense team may do (D17).
+"""What the Blue Team may do (D17).
 
-A defense account sees only vulnerabilities that were sent to it: status sent or later,
+A Blue Team account sees only vulnerabilities that were sent to it: status sent or later,
 never a draft, a ready vuln or anything inside a draft report. It accepts a sent vuln and
-then records its RVS ID, which moves it to fixing; or it assumes the risk instead
+then records its RV ID, which moves it to fixing; or it assumes the risk instead
 (risk_accepted). Once fixed, it asks for the retest or closes the vuln without one. Reports, internal notes, operators and sharing are the red team's and
 are never shown.
 """
@@ -105,7 +105,7 @@ def accept_risk(session: Session, vuln_id: uuid.UUID, reason: str, user: User, r
 
 def undo_risk(session: Session, vuln_id: uuid.UUID, user: User, request: Request) -> Vulnerability:
     """risk_accepted -> sent: the team will fix it after all. An acceptance made before stays,
-    so the vuln waits for its RVS ID; the old reason is kept in the audit log."""
+    so the vuln waits for its RV ID; the old reason is kept in the audit log."""
     vuln = get_vuln(session, vuln_id, for_update=True)
     if vuln.status != VulnStatus.risk_accepted:
         raise HTTPException(
@@ -129,11 +129,11 @@ def transition(session: Session, vuln_id: uuid.UUID, to: VulnStatus, user: User,
     """fixing -> retesting (the fix is ready, the red team checks it) or fixing -> fixed (the team
     closes it without a retest). The retest's outcome stays with the red team."""
     vuln = get_vuln(session, vuln_id, for_update=True)
-    return vuln_svc.apply_transition(session, vuln, to, user, request, vuln_svc.DEFENSE_TRANSITIONS)
+    return vuln_svc.apply_transition(session, vuln, to, user, request, vuln_svc.BLUE_TEAM_TRANSITIONS)
 
 
-def set_rvs(session: Session, vuln_id: uuid.UUID, rvs_id: str, user: User, request: Request) -> Vulnerability:
+def set_rv(session: Session, vuln_id: uuid.UUID, rv_id: str, user: User, request: Request) -> Vulnerability:
     vuln = get_vuln(session, vuln_id, for_update=True)
     if vuln.status == VulnStatus.sent and vuln.accepted_at is None:
-        raise HTTPException(status.HTTP_409_CONFLICT, "Accept the vuln before recording its RVS ID")
-    return vuln_svc.apply_rvs(session, vuln, rvs_id, user, request)
+        raise HTTPException(status.HTTP_409_CONFLICT, "Accept the vuln before recording its RV ID")
+    return vuln_svc.apply_rv(session, vuln, rv_id, user, request)

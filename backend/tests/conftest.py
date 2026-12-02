@@ -140,22 +140,22 @@ def saved_vuln(c: Client, **fields) -> dict:
     return r.json()
 
 
-_defense: list[Client] = []
+_blue_team: list[Client] = []
 
 
-def defense_client() -> Client:
-    """A defense account (D17), made once per run: only that team records RVS IDs."""
-    if not _defense:
+def blue_team_client() -> Client:
+    """A Blue Team account (D17), made once per run: only that team records RV IDs."""
+    if not _blue_team:
         r = login(ADMIN_USER, ADMIN_PASSWORD)
-        _defense.append(make_user(Client(r.json()["access_token"]), "defense"))
-    return _defense[0]
+        _blue_team.append(make_user(Client(r.json()["access_token"]), "blue_team"))
+    return _blue_team[0]
 
 
-def record_rvs(vuln_id: str, rvs_id: str | None = None) -> httpx.Response:
-    """What the defense team does with a sent vuln: accept it, then record its RVS ID."""
-    team = defense_client()
-    team.post(f"/defense/vulnerabilities/{vuln_id}/accept")
-    return team.post(f"/defense/vulnerabilities/{vuln_id}/rvs", {"rvs_id": rvs_id or f"RVS-pytest-{tag()}"})
+def record_rv(vuln_id: str, rv_id: str | None = None) -> httpx.Response:
+    """What the Blue Team does with a sent vuln: accept it, then record its RV ID."""
+    team = blue_team_client()
+    team.post(f"/blue-team/vulnerabilities/{vuln_id}/accept")
+    return team.post(f"/blue-team/vulnerabilities/{vuln_id}/rv", {"rv_id": rv_id or f"RV-pytest-{tag()}"})
 
 
 _admin: list[Client] = []
@@ -170,7 +170,7 @@ def admin_client() -> Client:
 
 
 def send_vuln(vuln_id) -> httpx.Response:
-    """Send a ready vuln to the defense team, as an administrator does."""
+    """Send a ready vuln to the Blue Team, as an administrator does."""
     return admin_client().post(f"/vulnerabilities/{vuln_id}/send")
 
 
@@ -183,7 +183,7 @@ def send_report(c: Client, report_id) -> httpx.Response:
 def fixing_vuln(c: Client, **fields) -> dict:
     v = saved_vuln(c, **fields)
     assert send_vuln(v["id"]).status_code == 200
-    r = record_rvs(v["id"])
+    r = record_rv(v["id"])
     assert r.status_code == 200, r.text
     return c.get(f"/vulnerabilities/{v['id']}").json()
 

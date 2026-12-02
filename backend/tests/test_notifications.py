@@ -5,10 +5,10 @@ import httpx
 import pytest
 from conftest import (
     BASE_URL,
-    defense_client,
+    blue_team_client,
     make_user,
     new_report,
-    record_rvs,
+    record_rv,
     report_vuln,
     saved_vuln,
     send_report,
@@ -60,10 +60,10 @@ def sent(c, **fields) -> dict:
 
 def test_a_retest_is_asked_of_the_operators_and_done_when_someone_retests(writer, writer2):
     v = sent(writer, operator_ids=[writer.user["id"], writer2.user["id"]])
-    record_rvs(v["id"])
+    record_rv(v["id"])
     assert pending(writer, v["id"]) == [] and pending(writer2, v["id"]) == []      # news is not a to-do
-    team = defense_client()
-    assert team.post(f"/defense/vulnerabilities/{v['id']}/transition", {"to": "retesting"}).status_code == 200
+    team = blue_team_client()
+    assert team.post(f"/blue-team/vulnerabilities/{v['id']}/transition", {"to": "retesting"}).status_code == 200
     assert pending(writer, v["id"]) == ["vuln.retest_requested"]
     assert pending(writer2, v["id"]) == ["vuln.retest_requested"]
     before = unread(writer2)
@@ -76,52 +76,52 @@ def test_a_retest_is_asked_of_the_operators_and_done_when_someone_retests(writer
 
 def test_nobody_gets_a_to_do_for_what_they_just_did(writer, writer2):
     v = sent(writer, operator_ids=[writer.user["id"], writer2.user["id"]])
-    record_rvs(v["id"])
+    record_rv(v["id"])
     assert writer.post(f"/vulnerabilities/{v['id']}/transition", {"to": "retesting"}).status_code == 200
     assert pending(writer, v["id"]) == []                       # asked for it, and will do it
     assert pending(writer2, v["id"]) == ["vuln.retest_requested"]
 
 
-def test_the_defense_team_must_decide_on_new_vulns_and_redo_failed_fixes(writer):
-    team = defense_client()
+def test_the_blue_team_team_must_decide_on_new_vulns_and_redo_failed_fixes(writer):
+    team = blue_team_client()
     v = sent(writer)
     new = about(team, v["id"])
-    assert [n["kind"] for n in new] == ["defense.new_vulns"] and new[0]["params"]["internal_id"] == v["internal_id"]
+    assert [n["kind"] for n in new] == ["blue_team.new_vulns"] and new[0]["params"]["internal_id"] == v["internal_id"]
     assert "actor" not in new[0]["params"]                      # no red team names
-    assert team.post(f"/defense/vulnerabilities/{v['id']}/accept").status_code == 200
+    assert team.post(f"/blue-team/vulnerabilities/{v['id']}/accept").status_code == 200
     assert pending(team, v["id"]) == []                         # decided
 
-    team.post(f"/defense/vulnerabilities/{v['id']}/rvs", {"rvs_id": f"RVS-pytest-{tag()}"})
-    team.post(f"/defense/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
+    team.post(f"/blue-team/vulnerabilities/{v['id']}/rv", {"rv_id": f"RV-pytest-{tag()}"})
+    team.post(f"/blue-team/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
     assert writer.post(f"/vulnerabilities/{v['id']}/transition", {"to": "fixing"}).status_code == 200
     assert pending(team, v["id"]) == ["vuln.retest_failed"]     # it has to be fixed again
-    team.post(f"/defense/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
+    team.post(f"/blue-team/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
     assert pending(team, v["id"]) == []
 
 
 def test_a_report_brings_one_to_do_that_ends_when_all_its_vulns_are_decided(writer):
-    team = defense_client()
+    team = blue_team_client()
     rep = new_report(writer)
     a = report_vuln(writer, rep["id"], identifier=f"pytest-{tag()}")
     b = report_vuln(writer, rep["id"], identifier=f"pytest-{tag()}")
     assert send_report(writer, rep['id']).status_code == 200
     note = about(team, rep["id"])
-    assert [n["kind"] for n in note] == ["defense.new_vulns"] and note[0]["params"]["count"] == 2
+    assert [n["kind"] for n in note] == ["blue_team.new_vulns"] and note[0]["params"]["count"] == 2
     assert pending(team, a["id"]) == []                         # one notice for the report, not one per vuln
-    team.post(f"/defense/vulnerabilities/{a['id']}/accept")
-    assert pending(team, rep["id"]) == ["defense.new_vulns"]    # b is still undecided
-    team.post(f"/defense/vulnerabilities/{b['id']}/risk-accept", {"reason": "aceito pelo negócio"})
+    team.post(f"/blue-team/vulnerabilities/{a['id']}/accept")
+    assert pending(team, rep["id"]) == ["blue_team.new_vulns"]    # b is still undecided
+    team.post(f"/blue-team/vulnerabilities/{b['id']}/risk-accept", {"reason": "aceito pelo negócio"})
     assert pending(team, rep["id"]) == []
 
 
 def test_undoing_an_accepted_risk_asks_the_rest_of_the_team_to_decide_again(admin, writer):
-    one, other = defense_client(), make_user(admin, "defense")
+    one, other = blue_team_client(), make_user(admin, "blue_team")
     v = sent(writer)
-    one.post(f"/defense/vulnerabilities/{v['id']}/risk-accept", {"reason": "sistema será desativado"})
-    assert one.post(f"/defense/vulnerabilities/{v['id']}/risk-undo").status_code == 200
+    one.post(f"/blue-team/vulnerabilities/{v['id']}/risk-accept", {"reason": "sistema será desativado"})
+    assert one.post(f"/blue-team/vulnerabilities/{v['id']}/risk-undo").status_code == 200
     assert pending(other, v["id"]) == ["vuln.risk_undone"]
     assert "vuln.risk_undone" not in pending(one, v["id"])       # the one who undid it knows
-    other.post(f"/defense/vulnerabilities/{v['id']}/accept")
+    other.post(f"/blue-team/vulnerabilities/{v['id']}/accept")
     assert pending(other, v["id"]) == []
 
 
@@ -158,12 +158,12 @@ def test_a_tool_run_is_one_to_do_that_ends_when_the_batch_is_dealt_with(tool, wr
 
 
 def test_a_correction_goes_to_whoever_has_to_act_next(admin, writer, writer2):
-    team = defense_client()
+    team = blue_team_client()
     v = sent(writer, operator_ids=[writer2.user["id"]])
-    record_rvs(v["id"])
-    r = admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "sent", "reason": "RVS na vulnerabilidade errada"})
+    record_rv(v["id"])
+    r = admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "sent", "reason": "RV na vulnerabilidade errada"})
     assert r.status_code == 200, r.text
-    assert pending(team, v["id"]) == ["vuln.corrected"]          # record the right RVS ID
+    assert pending(team, v["id"]) == ["vuln.corrected"]          # record the right RV ID
     assert pending(writer2, v["id"]) == []
     other_admin = make_user(admin, "admin")
     r = admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "ready", "reason": "enviada por engano"})
@@ -229,19 +229,19 @@ def test_a_notice_about_a_deleted_or_unreachable_record_is_dropped(admin, writer
 
     restricted = make_user(admin, "write_restricted")
     v = sent(writer, operator_ids=[restricted.user["id"]])
-    record_rvs(v["id"])
-    defense_client().post(f"/defense/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
+    record_rv(v["id"])
+    blue_team_client().post(f"/blue-team/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
     assert pending(restricted, v["id"]) == ["vuln.retest_requested"]
     current = writer.get(f"/vulnerabilities/{v['id']}").json()
     assert writer.patch(f"/vulnerabilities/{v['id']}", {"version": current["version"], "operator_ids": []}).status_code == 200
     assert about(restricted, v["id"]) == []                      # no longer theirs: the link would be a 404
 
     w = sent(writer)
-    assert pending(defense_client(), w["id"]) == ["defense.new_vulns"]
+    assert pending(blue_team_client(), w["id"]) == ["blue_team.new_vulns"]
     with SessionLocal() as s:                                    # gone, as a cleanup leaves it
         s.execute(text("UPDATE vulnerabilities SET deleted_at = now() WHERE id = :i"), {"i": w["id"]})
         s.commit()
-    assert about(defense_client(), w["id"]) == []
+    assert about(blue_team_client(), w["id"]) == []
 
 
 def test_reading_marks_only_ones_own(tool, writer, writer2):
@@ -256,5 +256,5 @@ def test_reading_marks_only_ones_own(tool, writer, writer2):
 
 
 def test_every_role_has_a_notifications_list(reader):
-    assert defense_client().get("/notifications").status_code == 200
+    assert blue_team_client().get("/notifications").status_code == 200
     assert reader.get("/notifications/unread-count").status_code == 200

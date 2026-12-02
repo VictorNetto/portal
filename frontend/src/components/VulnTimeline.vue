@@ -1,6 +1,6 @@
 <script setup>
 // Lifecycle timeline of a vulnerability: when it was created, completed, sent,
-// put in fixing (with its RVS id), and so on. Steps not yet reached stay dimmed.
+// put in fixing (with its RV id), and so on. Steps not yet reached stay dimmed.
 // Works with both the list row (Hub panel) and the full record (detail page).
 import { computed } from 'vue'
 import { t } from '../i18n'
@@ -8,7 +8,7 @@ import { fmtDate, fmtTime, fmtDateTime } from '../dates'
 
 const props = defineProps({
   vuln: { type: Object, required: true },
-  // Tighter layout without the RVS sub-line and "last updated" footer, for
+  // Tighter layout without the RV sub-line and "last updated" footer, for
   // places that already show those elsewhere (the Hub details panel).
   compact: { type: Boolean, default: false },
   // Another record's steps (a report's), each with a `label` key for its text.
@@ -59,7 +59,7 @@ const lineDone = (i) => rows.value[i + 1]?.reached
           {{ fmtDate(s.value) }}<span class="time">{{ fmtTime(s.value) }}</span>
         </div>
         <div v-else class="when none">—</div>
-        <div v-if="!compact && s.key === 'fixing' && vuln.rvs_id" class="rvs mono">{{ vuln.rvs_id }}</div>
+        <div v-if="!compact && s.key === 'fixing' && vuln.rv_id" class="rv mono">{{ vuln.rv_id }}</div>
       </li>
     </ol>
     <div v-if="!compact && vuln.updated_at" class="updated">
@@ -84,7 +84,7 @@ const lineDone = (i) => rows.value[i + 1]?.reached
 .when { margin-top: 2px; font-size: 12px; color: var(--text-2); font-variant-numeric: tabular-nums; }
 .when .time { margin-left: 6px; color: var(--dim); }
 .when.none { color: var(--dim); }
-.rvs { margin-top: 3px; font-size: 12px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv { margin-top: 3px; font-size: 12px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .updated { margin-top: 10px; font-size: 12px; color: var(--dim); }
 
 .compact .track { margin-bottom: 4px; }

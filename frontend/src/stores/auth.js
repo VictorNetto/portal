@@ -66,7 +66,7 @@ export const useAuthStore = defineStore('auth', {
 
     async fetchMe() {
       this.user = await api('/auth/me')
-      setFilesRoot(this.user.role === 'defense' ? '/defense/attachments' : '/attachments')
+      setFilesRoot(this.user.role === 'blue_team' ? '/blue-team/attachments' : '/attachments')
       return this.user
     },
 

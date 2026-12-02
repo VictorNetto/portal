@@ -5,7 +5,7 @@ This chapter is for those who run the portal. It covers what keeps the portal wo
 
 The administration pages are in the same menu as everything else, under the last icon, **Administration**: there are **Users**, **Audit Logs** and **API Keys**, the same way *Create Report* and *Templates* are under **Reports**.
 
-As an administrator, you see and change everything in the portal, and you also see the documentation of every role, including the defense team's and the dashboards' parts, so you know what each audience finds.
+As an administrator, you see and change everything in the portal, and you also see the documentation of every role, including the Blue Team's and the dashboards' parts, so you know what each audience finds.
 
 <!-- page: adm-usuarios -->
 # Users and access

@@ -7,7 +7,7 @@ kept as extra metadata, so scanners can send their own data without us having
 to model it.
 
 A key that also holds `vulns:import` may bring a past vulnerability with its history: any
-status, the dates of each step, its VULN number and RVS ID (IMPORT_FIELDS). The same body,
+status, the dates of each step, its VULN number and RV ID (IMPORT_FIELDS). The same body,
 without that scope, may not use them (services/ingest.py).
 """
 
@@ -30,7 +30,7 @@ DATE_FIELDS = (
     "risk_accepted_at", "updated_at",
 )
 IMPORT_FIELDS = (
-    "internal_id", "rvs_id", *DATE_FIELDS, "accepted_by", "risk_accepted_by", "risk_reason",
+    "internal_id", "rv_id", *DATE_FIELDS, "accepted_by", "risk_accepted_by", "risk_reason",
 )
 
 
@@ -61,7 +61,7 @@ class IngestVuln(BaseModel):
 
     # --- vulns:import only: a past vulnerability with its history ---------------------------
     internal_id: str | None = Field(default=None, max_length=32)   # its original VULN-0042
-    rvs_id: str | None = Field(default=None, max_length=200)
+    rv_id: str | None = Field(default=None, max_length=200)
     created_at: datetime | None = None
     ready_at: datetime | None = None
     sent_at: datetime | None = None

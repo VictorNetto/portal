@@ -1,7 +1,7 @@
 <!-- page: dashboards -->
 # Dashboards
 
-Um dashboard responde a perguntas sobre o conjunto das vulnerabilidades: quantas estão abertas, quantas foram corrigidas por mês, quanto tempo a defesa leva para aceitar um achado. Ele é feito de gráficos, e cada gráfico é descrito por **uma linha de texto**, a consulta, que diz o que contar, como agrupar e como desenhar.
+Um dashboard responde a perguntas sobre o conjunto das vulnerabilidades: quantas estão abertas, quantas foram corrigidas por mês, quanto tempo o Blue Team leva para aceitar um achado. Ele é feito de gráficos, e cada gráfico é descrito por **uma linha de texto**, a consulta, que diz o que contar, como agrupar e como desenhar.
 
 Os números de um dashboard são sempre **contagens e tempos**. Nenhum gráfico mostra uma vulnerabilidade, um identificador ou um host, e é por isso que um dashboard pode ser visto por quem não acessa as vulnerabilidades em si, como as contas do papel Dashboards, ou ficar exposto numa TV.
 
@@ -63,7 +63,7 @@ Um número grande, com o total de vulnerabilidades abertas, é um bom começo pa
 count where status:sent,fixing,retesting title "Abertas"
 ```
 
-Combinando um status com um filtro de data invertido, o número passa a vigiar um problema: as vulnerabilidades enviadas há mais de quinze dias que a defesa ainda não aceitou.
+Combinando um status com um filtro de data invertido, o número passa a vigiar um problema: as vulnerabilidades enviadas há mais de quinze dias que o Blue Team ainda não aceitou.
 
 ```
 count where status:sent -sent:15d title "Aguardando aceite há mais de 15 dias"

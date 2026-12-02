@@ -40,7 +40,7 @@ from app.schemas.integration import (
     ExtVuln,
     ExtVulnSummary,
     Page,
-    RvsBody,
+    RvBody,
 )
 from app.services import ingest as ingest_svc
 from app.services import report as report_svc
@@ -133,7 +133,7 @@ def _report_ref(r: Report | None) -> ExtReportRef | None:
 def _vuln_summary(v: Vulnerability) -> ExtVulnSummary:
     return ExtVulnSummary(
         id=v.id, internal_id=v.internal_id, status=v.status.value, identifier=v.identifier,
-        cwe=v.cwe, cvss_score=v.cvss_score, source=v.source, rvs_id=v.rvs_id,
+        cwe=v.cwe, cvss_score=v.cvss_score, source=v.source, rv_id=v.rv_id,
         report=_report_ref(v.report), batch_id=v.batch_id, imported_at=v.imported_at,
         created_at=v.created_at, updated_at=v.updated_at,
     )
@@ -283,25 +283,25 @@ def export_vulnerability(
     return _file(data, media, filename)
 
 
-@router.post("/vulnerabilities/{ref}/rvs", response_model=ExtVuln)
-def set_rvs(
-    ref: str, body: RvsBody, request: Request,
-    key: ApiKey = Depends(require_scope(scopes.RVS_WRITE)),
+@router.post("/vulnerabilities/{ref}/rv", response_model=ExtVuln)
+def set_rv(
+    ref: str, body: RvBody, request: Request,
+    key: ApiKey = Depends(require_scope(scopes.RV_WRITE)),
     session: Session = Depends(get_session),
 ):
-    """Record the RVS ID of a sent vulnerability: it moves to fixing."""
-    return _vuln_full(vuln_svc.apply_rvs(session, _vuln(session, ref, for_update=True), body.rvs_id, key, request))
+    """Record the RV ID of a sent vulnerability: it moves to fixing."""
+    return _vuln_full(vuln_svc.apply_rv(session, _vuln(session, ref, for_update=True), body.rv_id, key, request))
 
 
-@router.get("/rvs-queue", response_model=list[ExtVulnSummary])
-def rvs_queue(
-    _: ApiKey = Depends(require_scope(scopes.RVS_WRITE, scopes.VULNS_READ)),
+@router.get("/rv-queue", response_model=list[ExtVulnSummary])
+def rv_queue(
+    _: ApiKey = Depends(require_scope(scopes.RV_WRITE, scopes.VULNS_READ)),
     session: Session = Depends(get_session),
 ):
-    """Sent vulnerabilities still waiting for an RVS ID, oldest first."""
+    """Sent vulnerabilities still waiting for an RV ID, oldest first."""
     rows = session.scalars(select(Vulnerability).where(
         Vulnerability.deleted_at.is_(None), Vulnerability.status == VulnStatus.sent,
-        Vulnerability.rvs_id.is_(None),
+        Vulnerability.rv_id.is_(None),
     ).order_by(Vulnerability.sent_at))
     return [_vuln_summary(v) for v in rows]
 

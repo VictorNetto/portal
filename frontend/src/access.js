@@ -4,7 +4,7 @@ const WRITES_ALL = ['admin', 'write_all']
 
 export const writesAll = (user) => WRITES_ALL.includes(user?.role)
 export const canCreate = (user) => writesAll(user) || user?.role === 'write_restricted'
-// Only an administrator sends to the defense team (a vulnerability or a report); the server enforces it.
+// Only an administrator sends to the Blue Team (a vulnerability or a report); the server enforces it.
 export const canSend = (user) => user?.role === 'admin'
 
 const involved = (user, rec) =>

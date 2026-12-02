@@ -10,7 +10,7 @@ report send, which leaves the report blocked until someone retries.
 Who acts. On the red team, a vuln's operators (else its report's operators, else its creator),
 among the roles that can write; viewers only follow. Sending is for administrators only, so
 "send it" goes to every active admin, and so does a failed email: email is not about one
-record, so its notice hangs on a fixed id (entity_type "email"). On the defense team, every active defense
+record, so its notice hangs on a fixed id (entity_type "email"). On the Blue Team, every active blue_team
 account: the team shares one queue. Imports (vulns:import) notify nobody.
 
 | kind                    | the action                                        | who       | resolved when |
@@ -21,9 +21,9 @@ account: the team shares one queue. Imports (vulns:import) notify nobody.
 | vuln.retest_requested   | the fix is ready: retest it                       | red team  | the retest passes or fails |
 | vuln.corrected          | an admin moved it back: act on it again           | whoever acts in the new status (admins for ready) | the vuln moves on |
 | email.failed            | an email could not be delivered (one open notice, counting) | admins | an email goes out again |
-| defense.new_vulns       | new vulns arrived: accept them or accept the risk | defense   | all of them decided |
-| vuln.risk_undone        | the accepted risk was undone: decide again        | defense   | the vuln moves on |
-| vuln.retest_failed      | the retest failed: get it fixed again             | defense   | the vuln moves on |
+| blue_team.new_vulns       | new vulns arrived: accept them or accept the risk | blue_team   | all of them decided |
+| vuln.risk_undone        | the accepted risk was undone: decide again        | blue_team   | the vuln moves on |
+| vuln.retest_failed      | the retest failed: get it fixed again             | blue_team   | the vuln moves on |
 """
 
 import uuid
@@ -41,7 +41,7 @@ from app.models.vulnerability import VulnBatch, Vulnerability
 _WRITERS = (UserRole.admin, UserRole.write_all, UserRole.write_restricted)
 # Where a corrected vuln lands decides who has to act on it.
 _RED_TEAM_ACTS = ("draft", "ready", "retesting")
-_DEFENSE_ACTS = ("sent", "fixing")
+_BLUE_TEAM_ACTS = ("sent", "fixing")
 
 
 def _now():
@@ -81,8 +81,8 @@ def _senders(session: Session) -> set[User]:
     return set(session.scalars(select(User).where(User.role == UserRole.admin, User.is_active.is_(True))))
 
 
-def _defense_team(session: Session) -> set[User]:
-    return set(session.scalars(select(User).where(User.role == UserRole.defense, User.is_active.is_(True))))
+def _blue_team_team(session: Session) -> set[User]:
+    return set(session.scalars(select(User).where(User.role == UserRole.blue_team, User.is_active.is_(True))))
 
 
 def _add(session: Session, users, kind: str, entity_type: str, entity_id, params: dict, *, skip=None) -> None:
@@ -109,8 +109,8 @@ def _vuln_params(vuln: Vulnerability, actor=None, **extra) -> dict:
             **{k: v for k, v in extra.items() if v is not None}}
 
 
-def _defense_params(vuln: Vulnerability, **extra) -> dict:
-    """What the defense team is told: no red team names (it never sees operators)."""
+def _blue_team_params(vuln: Vulnerability, **extra) -> dict:
+    """What the Blue Team is told: no red team names (it never sees operators)."""
     return {"internal_id": vuln.internal_id, "identifier": vuln.identifier, **extra}
 
 
@@ -122,7 +122,7 @@ def _settle_groups(session: Session, vuln: Vulnerability) -> None:
             Vulnerability.report_id == vuln.report_id, Vulnerability.deleted_at.is_(None),
             Vulnerability.status == VulnStatus.sent, Vulnerability.accepted_at.is_(None)).limit(1))
         if undecided is None:
-            resolve(session, "report", vuln.report_id, ("defense.new_vulns",))
+            resolve(session, "report", vuln.report_id, ("blue_team.new_vulns",))
     if vuln.batch_id:
         batch = session.scalar(select(VulnBatch).where(VulnBatch.internal_id == vuln.batch_id))
         pending = session.scalar(select(Vulnerability.id).where(
@@ -144,18 +144,18 @@ def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor
         _add(session, _senders(session), "vuln.to_send", "vulnerability", vuln.id,
              _vuln_params(vuln, actor), skip=skip)
     elif (frm, to) == ("retesting", "fixing"):
-        _add(session, _defense_team(session), "vuln.retest_failed", "vulnerability", vuln.id,
-             _defense_params(vuln), skip=skip)
+        _add(session, _blue_team_team(session), "vuln.retest_failed", "vulnerability", vuln.id,
+             _blue_team_params(vuln), skip=skip)
     elif (frm, to) == ("risk_accepted", "sent"):
-        _add(session, _defense_team(session), "vuln.risk_undone", "vulnerability", vuln.id,
-             _defense_params(vuln), skip=skip)
+        _add(session, _blue_team_team(session), "vuln.risk_undone", "vulnerability", vuln.id,
+             _blue_team_params(vuln), skip=skip)
     elif (frm, to) == ("ready", "sent") and not vuln.report_id:
-        _add(session, _defense_team(session), "defense.new_vulns", "vulnerability", vuln.id,
-             _defense_params(vuln, count=1), skip=skip)
+        _add(session, _blue_team_team(session), "blue_team.new_vulns", "vulnerability", vuln.id,
+             _blue_team_params(vuln, count=1), skip=skip)
 
 
 def vuln_accepted(session: Session, vuln: Vulnerability, actor) -> None:
-    """The defense team took it: the decision asked for is made (the RVS ID is the same person's)."""
+    """The Blue Team took it: the decision asked for is made (the RV ID is the same person's)."""
     resolve(session, "vulnerability", vuln.id)
     _settle_groups(session, vuln)
 
@@ -171,9 +171,9 @@ def vuln_corrected(session: Session, vuln: Vulnerability, frm: str, to: str, rea
     elif to in _RED_TEAM_ACTS:
         _add(session, _red_team(session, vuln), "vuln.corrected", "vulnerability", vuln.id,
              _vuln_params(vuln, actor, **params), skip=skip)
-    elif to in _DEFENSE_ACTS:
-        _add(session, _defense_team(session), "vuln.corrected", "vulnerability", vuln.id,
-             _defense_params(vuln, **params), skip=skip)
+    elif to in _BLUE_TEAM_ACTS:
+        _add(session, _blue_team_team(session), "vuln.corrected", "vulnerability", vuln.id,
+             _blue_team_params(vuln, **params), skip=skip)
 
 
 def vuln_created_by_tool(session: Session, vuln: Vulnerability, key: ApiKey) -> None:
@@ -208,7 +208,7 @@ def report_sent(session: Session, report: Report, vulns: list[Vulnerability], ac
         if v.batch_id:
             _settle_groups(session, v)
     if vulns:
-        _add(session, _defense_team(session), "defense.new_vulns", "report", report.id,
+        _add(session, _blue_team_team(session), "blue_team.new_vulns", "report", report.id,
              {"count": len(vulns), "internal_id": report.internal_id, "name": report.name}, skip=actor.id if isinstance(actor, User) else None)
 
 

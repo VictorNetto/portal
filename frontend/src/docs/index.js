@@ -4,13 +4,13 @@
 // The text is Markdown, one file per chapter and language (pt/, en/). A page starts at a line
 // `<!-- page: <id> -->`, and its first `# ` line is its title. Links between pages are written
 // `[text](#<id>)`. This file only decides the order and who sees what: a chapter or page with
-// `roles` is shown only to those roles; without, it is the red team's, so a defense (D17) or
+// `roles` is shown only to those roles; without, it is the red team's, so a Blue Team account (D17) or
 // dashboard (D18) account doesn't see it.
 
 const CREATORS = ['admin', 'write_all', 'write_restricted']
 const AUDIT = ['auditor', 'admin']
-// The defense team's guide; admins see it too, to know what that team sees.
-const DEFENSE = ['defense', 'admin']
+// The Blue Team's guide; admins see it too, to know what that team sees.
+const BLUE_TEAM = ['blue_team', 'admin']
 const DASHBOARD = ['dashboard', 'admin']
 
 export const BOOK = [
@@ -24,12 +24,12 @@ export const BOOK = [
   {
     id: 'api', roles: CREATORS,
     pages: ['api-chaves', 'api-convencoes', 'api-ler', 'api-criar', 'api-lotes', 'api-importar',
-      'api-rvs', 'api-relatorios', 'api-erros'],
+      'api-rv', 'api-relatorios', 'api-erros'],
   },
   { id: 'dashboards', roles: DASHBOARD, pages: ['dash-consultas', 'dash-exemplos', 'dash-variaveis', 'dash-tv'] },
   { id: 'gerenciamento', roles: ['admin'], pages: ['adm-usuarios', 'adm-chaves', 'adm-templates', 'adm-reservas'] },
   {
-    id: 'defesa', roles: DEFENSE,
+    id: 'blue-team', roles: BLUE_TEAM,
     pages: ['def-sessao', 'def-notificacoes', 'def-secoes', 'def-aceitar', 'def-risco', 'def-lote', 'def-filtros', 'def-depois'],
   },
 ]
@@ -37,12 +37,13 @@ export const BOOK = [
 // Ids of the earlier one-page guide (/docs#<id>), so old links still land on the right page.
 export const ALIASES = {
   geral: 'primeiros-passos', identificadores: 'vulnerabilidades', 'filtros-avancados': 'filtros-datas',
-  rvs: 'vuln-apos', 'rel-editar': 'rel-criar', 'api-visao': 'api', 'api-auth': 'api-chaves',
+  rv: 'vuln-apos', 'rel-editar': 'rel-criar', 'api-visao': 'api', 'api-auth': 'api-chaves',
   'api-ep-vulns': 'api-ler', 'api-ep-vuln': 'api-ler', 'api-ep-vuln-atts': 'api-ler', 'api-ep-att': 'api-ler',
-  'api-ep-vuln-export': 'api-ler', 'api-editar': 'api-criar', 'api-ep-rvsq': 'api-rvs', 'api-ep-rvs': 'api-rvs',
+  'api-ep-vuln-export': 'api-ler', 'api-editar': 'api-criar', 'api-ep-rvq': 'api-rv', 'api-ep-rv': 'api-rv',
   'api-ep-reports': 'api-relatorios', 'api-ep-report': 'api-relatorios', 'api-ep-report-export': 'api-relatorios',
   'api-ep-health': 'api-erros', 'api-praticas': 'api-erros', 'adm-acesso': 'adm-usuarios',
-  'adm-auditoria': 'auditoria', 'def-inicio': 'defesa', 'def-vuln': 'def-secoes', 'def-registro': 'defesa',
+  'adm-auditoria': 'auditoria', 'def-inicio': 'blue-team', 'def-vuln': 'def-secoes', 'def-registro': 'blue-team',
+  defesa: 'blue-team', rvs: 'vuln-apos', 'api-rvs': 'api-rv', 'api-ep-rvsq': 'api-rv', 'api-ep-rvs': 'api-rv',
   'dash-inicio': 'dashboards',
 }
 
@@ -67,7 +68,7 @@ function parse(files) {
 
 const PARSED = Object.fromEntries(Object.entries(FILES).map(([lang, files]) => [lang, parse(files)]))
 
-const allowed = (roles, role) => (roles ? roles.includes(role) : !['defense', 'dashboard'].includes(role))
+const allowed = (roles, role) => (roles ? roles.includes(role) : !['blue_team', 'dashboard'].includes(role))
 
 // The book one user reads: the chapters and pages their role may see, numbered in that order,
 // and the same pages flat, in reading order (each chapter's opening page, then its sections).

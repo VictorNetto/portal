@@ -8,7 +8,7 @@ export const REPORT_STEPS = [
   { key: 'done', at: null, status: 'done', label: 'rstatus.done' },
 ]
 
-// Done when every vuln is closed: fixed, or its risk assumed by the defense team (D17).
+// Done when every vuln is closed: fixed, or its risk assumed by the Blue Team (D17).
 const done = (r) => r.status === 'sent' && r.vuln_count > 0 && (r.closed_count ?? r.fixed_count) === r.vuln_count
 
 // What VulnTimeline needs: the record, with the step it is on as its status.

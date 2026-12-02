@@ -44,6 +44,6 @@ def test_inactive_users_cannot_be_newly_assigned_but_stay_where_they_are(admin, 
 
 def test_an_empty_patch_changes_nothing(writer):
     v = new_vuln(writer)
-    r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "rvs_id": "X", "status": "fixed"})
+    r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "rv_id": "X", "status": "fixed"})
     assert r.status_code == 200
-    assert r.json()["version"] == v["version"] and r.json()["status"] == "draft" and r.json()["rvs_id"] is None
+    assert r.json()["version"] == v["version"] and r.json()["status"] == "draft" and r.json()["rv_id"] is None

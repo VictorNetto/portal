@@ -1,10 +1,10 @@
 <script setup>
-// One vulnerability as the defense team sees it (D17): what the red team sent, read-only,
-// plus the team's two steps: accept it, then record its RVS ID.
+// One vulnerability as the Blue Team sees it (D17): what the red team sent, read-only,
+// plus the team's two steps: accept it, then record its RV ID.
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  defenseVuln, defenseAttachments, defenseAccept, defenseAcceptRisk, defenseSetRvs, defenseTransition, defenseUndoRisk,
+  blueTeamVuln, blueTeamAttachments, blueTeamAccept, blueTeamAcceptRisk, blueTeamSetRv, blueTeamTransition, blueTeamUndoRisk,
   fetchAttachmentBlob, ApiError,
 } from '../api'
 import { confirmDialog, promptDialog } from '../dialog'
@@ -15,7 +15,7 @@ import AppShell from '../components/AppShell.vue'
 import MarkdownView from '../components/MarkdownView.vue'
 import AttachmentsPanel from '../components/AttachmentsPanel.vue'
 import VulnTimeline from '../components/VulnTimeline.vue'
-import { SECTIONS, sectionOf } from '../defenseSections'
+import { SECTIONS, sectionOf } from '../blueTeamSections'
 
 const route = useRoute()
 const router = useRouter()
@@ -25,7 +25,7 @@ const loading = ref(true)
 const busy = ref(false)
 const error = ref('')
 const notice = ref('')
-const rvs = ref('')
+const rv = ref('')
 
 document.documentElement.setAttribute('data-entity', 'vulns')
 onUnmounted(() => document.documentElement.removeAttribute('data-entity'))
@@ -37,7 +37,7 @@ const STEPS = [
   { key: 'fixed', at: 'fixed_at', status: 'fixed' },
 ]
 const mayAccept = computed(() => vuln.value?.status === 'sent' && !vuln.value.accepted_at)
-const mayRecordRvs = computed(() => vuln.value?.status === 'sent' && !!vuln.value.accepted_at)
+const mayRecordRv = computed(() => vuln.value?.status === 'sent' && !!vuln.value.accepted_at)
 // Instead of fixing it, the team may assume the risk, with a reason (accepted or not).
 const mayAcceptRisk = computed(() => vuln.value?.status === 'sent')
 // Once fixed: ask the red team to retest it, or close it without a retest.
@@ -49,57 +49,57 @@ const sevClass = (s) => { const n = Number(s); return n >= 7 ? 'hi' : n >= 4 ? '
 async function load() {
   loading.value = true; error.value = ''
   try {
-    vuln.value = await defenseVuln(route.params.id)
-    try { attachments.value = await defenseAttachments(route.params.id) } catch { /* non-fatal */ }
+    vuln.value = await blueTeamVuln(route.params.id)
+    try { attachments.value = await blueTeamAttachments(route.params.id) } catch { /* non-fatal */ }
   } catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
   finally { loading.value = false }
 }
 
 async function accept() {
   busy.value = true; error.value = ''; notice.value = ''
-  try { vuln.value = await defenseAccept(vuln.value.id); notice.value = t('defense.acceptedOk') }
+  try { vuln.value = await blueTeamAccept(vuln.value.id); notice.value = t('blue_team.acceptedOk') }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.update'); await load() }
   finally { busy.value = false }
 }
 
 async function acceptRisk() {
-  const reason = await promptDialog(t('defense.riskPrompt'), { ok: t('defense.acceptRisk') })
+  const reason = await promptDialog(t('blue_team.riskPrompt'), { ok: t('blue_team.acceptRisk') })
   if (reason === null) return
   error.value = ''; notice.value = ''
-  if (reason.trim().length < 5) { error.value = t('defense.riskShort'); return }
+  if (reason.trim().length < 5) { error.value = t('blue_team.riskShort'); return }
   busy.value = true
-  try { vuln.value = await defenseAcceptRisk(vuln.value.id, reason.trim()); notice.value = t('defense.riskOk') }
+  try { vuln.value = await blueTeamAcceptRisk(vuln.value.id, reason.trim()); notice.value = t('blue_team.riskOk') }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.update'); await load() }
   finally { busy.value = false }
 }
 
 async function moveOn(to) {
-  const ask = to === 'fixed' ? 'defense.confirmFixed' : 'defense.confirmRetest'
+  const ask = to === 'fixed' ? 'blue_team.confirmFixed' : 'blue_team.confirmRetest'
   if (!(await confirmDialog(t(ask)))) return
   busy.value = true; error.value = ''; notice.value = ''
   try {
-    vuln.value = await defenseTransition(vuln.value.id, to)
-    notice.value = t(to === 'fixed' ? 'defense.fixedOk' : 'defense.retestOk')
+    vuln.value = await blueTeamTransition(vuln.value.id, to)
+    notice.value = t(to === 'fixed' ? 'blue_team.fixedOk' : 'blue_team.retestOk')
   } catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.update'); await load() }
   finally { busy.value = false }
 }
 
 async function undoRisk() {
-  if (!(await confirmDialog(t('defense.confirmUndoRisk')))) return
+  if (!(await confirmDialog(t('blue_team.confirmUndoRisk')))) return
   busy.value = true; error.value = ''; notice.value = ''
-  try { vuln.value = await defenseUndoRisk(vuln.value.id); notice.value = t('defense.undoRiskOk') }
+  try { vuln.value = await blueTeamUndoRisk(vuln.value.id); notice.value = t('blue_team.undoRiskOk') }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.update'); await load() }
   finally { busy.value = false }
 }
 
-async function recordRvs() {
-  const value = rvs.value.trim()
+async function recordRv() {
+  const value = rv.value.trim()
   if (!value) return
   busy.value = true; error.value = ''; notice.value = ''
   try {
-    vuln.value = await defenseSetRvs(vuln.value.id, value)
-    rvs.value = ''
-    notice.value = t('defense.rvsOk')
+    vuln.value = await blueTeamSetRv(vuln.value.id, value)
+    rv.value = ''
+    notice.value = t('blue_team.rvOk')
   } catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.register'); await load() }
   finally { busy.value = false }
 }
@@ -123,7 +123,7 @@ watch(() => route.params.id, (id) => { if (id) load() })
   <AppShell>
     <div class="stickyTop">
       <nav class="crumbs">
-        <a @click="router.push(crumbSection.path)">{{ t('defense.tabs.' + crumbSection.key) }}</a>
+        <a @click="router.push(crumbSection.path)">{{ t('blue_team.tabs.' + crumbSection.key) }}</a>
         <span>›</span>
         <strong>{{ vuln?.identifier || vuln?.internal_id || '…' }}</strong>
       </nav>
@@ -133,15 +133,15 @@ watch(() => route.params.id, (id) => { if (id) load() })
           <h1>{{ vuln?.identifier || '…' }}</h1>
           <p v-if="vuln">
             {{ t('status.' + vuln.status) }} · {{ t('cols.internalId') }} <span class="mono">{{ vuln.internal_id }}</span>
-            <template v-if="vuln.accepter"> · {{ t('defense.acceptedBy', { user: userName(vuln.accepter), when: fmtDateTime(vuln.accepted_at) }) }}</template>
+            <template v-if="vuln.accepter"> · {{ t('blue_team.acceptedBy', { user: userName(vuln.accepter), when: fmtDateTime(vuln.accepted_at) }) }}</template>
           </p>
         </div>
         <div class="pageActions">
-          <button v-if="isFixing" class="btn" :disabled="busy" @click="moveOn('fixed')">{{ t('defense.markFixed') }}</button>
-          <button v-if="isFixing" class="btn primary" :disabled="busy" @click="moveOn('retesting')">{{ t('defense.requestRetest') }}</button>
-          <button v-if="vuln?.status === 'risk_accepted'" class="btn" :disabled="busy" @click="undoRisk">{{ t('defense.undoRisk') }}</button>
-          <button v-if="mayAcceptRisk" class="btn" :disabled="busy" @click="acceptRisk">{{ t('defense.acceptRisk') }}</button>
-          <button v-if="mayAccept" class="btn primary" :disabled="busy" @click="accept">{{ t('defense.accept') }}</button>
+          <button v-if="isFixing" class="btn" :disabled="busy" @click="moveOn('fixed')">{{ t('blue_team.markFixed') }}</button>
+          <button v-if="isFixing" class="btn primary" :disabled="busy" @click="moveOn('retesting')">{{ t('blue_team.requestRetest') }}</button>
+          <button v-if="vuln?.status === 'risk_accepted'" class="btn" :disabled="busy" @click="undoRisk">{{ t('blue_team.undoRisk') }}</button>
+          <button v-if="mayAcceptRisk" class="btn" :disabled="busy" @click="acceptRisk">{{ t('blue_team.acceptRisk') }}</button>
+          <button v-if="mayAccept" class="btn primary" :disabled="busy" @click="accept">{{ t('blue_team.accept') }}</button>
         </div>
       </div>
 
@@ -151,12 +151,12 @@ watch(() => route.params.id, (id) => { if (id) load() })
 
     <p v-if="loading" class="muted">{{ t('vuln.loading') }}</p>
     <template v-else-if="vuln">
-      <section v-if="mayRecordRvs" class="panel card">
-        <h2 class="secTitle">{{ t('rvs.rvsId') }}</h2>
-        <p class="hint">{{ t('defense.rvsHint') }}</p>
-        <form class="rvsForm" @submit.prevent="recordRvs">
-          <input v-model="rvs" :placeholder="t('rvs.placeholder')" maxlength="200" />
-          <button class="btn primary" :disabled="busy || !rvs.trim()">{{ t('rvs.enter') }}</button>
+      <section v-if="mayRecordRv" class="panel card">
+        <h2 class="secTitle">{{ t('rv.rvId') }}</h2>
+        <p class="hint">{{ t('blue_team.rvHint') }}</p>
+        <form class="rvForm" @submit.prevent="recordRv">
+          <input v-model="rv" :placeholder="t('rv.placeholder')" maxlength="200" />
+          <button class="btn primary" :disabled="busy || !rv.trim()">{{ t('rv.enter') }}</button>
         </form>
       </section>
 
@@ -164,7 +164,7 @@ watch(() => route.params.id, (id) => { if (id) load() })
         <h2 class="secTitle">{{ t('timeline.title') }}</h2>
         <VulnTimeline :vuln="vuln" :steps="STEPS" />
         <p v-if="vuln.risk_reason" class="riskReason">
-          <span class="k">{{ t('defense.riskBy', { user: userName(vuln.risk_accepter) || '—' }) }}</span><span>{{ vuln.risk_reason }}</span>
+          <span class="k">{{ t('blue_team.riskBy', { user: userName(vuln.risk_accepter) || '—' }) }}</span><span>{{ vuln.risk_reason }}</span>
         </p>
       </section>
 
@@ -180,7 +180,7 @@ watch(() => route.params.id, (id) => { if (id) load() })
             </div>
           </div>
           <div class="f"><label>{{ t('vform.cvssVector') }}</label><div class="roVal mono">{{ vuln.cvss_vector || '—' }}</div></div>
-          <div class="f"><label>{{ t('defense.report') }}</label><div class="roVal">{{ vuln.report?.name || '—' }}</div></div>
+          <div class="f"><label>{{ t('blue_team.report') }}</label><div class="roVal">{{ vuln.report?.name || '—' }}</div></div>
         </div>
       </section>
 
@@ -246,10 +246,10 @@ watch(() => route.params.id, (id) => { if (id) load() })
 .refList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; }
 .refList a { color: var(--accent); word-break: break-all; }
 .targetList { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13px; word-break: break-all; }
-.rvsForm { display: flex; gap: 8px; max-width: 520px; }
+.rvForm { display: flex; gap: 8px; max-width: 520px; }
 .riskReason { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-2); }
 .riskReason > span:last-child { white-space: pre-wrap; }
 .riskReason .k { display: block; margin-bottom: 4px; font-size: 12px; color: var(--muted); }
-.rvsForm input { flex: 1; font-family: var(--mono); font-size: 13px; }
+.rvForm input { flex: 1; font-family: var(--mono); font-size: 13px; }
 @media (max-width: 1100px) { .infoGrid, .layout { grid-template-columns: 1fr; } }
 </style>

@@ -52,7 +52,7 @@ This draft does **not** yet define:
 - full vulnerability detail page;
 - full report detail page;
 - report editor;
-- RVS queue page;
+- RV queue page;
 - audit log page;
 - user management page;
 - API key management page;
@@ -83,8 +83,8 @@ The top header is persistent on all authenticated routes.
   the fact, the record's title(s), the time; same-kind notices about vulns grouped into one
   counted line (SPEC §20, Grouping). A pending
   notice opens its work list, filtered (`/hub?entity=vulnerabilities&q=…&open=<id>`, or a
-  defense section with `?q=`). `?q=` and `?open=` are instructions, not state: the Hub and the
-  defense sections take them (also while already open) into the filter box and the details
+  Blue Team section with `?q=`). `?q=` and `?open=` are instructions, not state: the Hub and the
+  Blue Team sections take them (also while already open) into the filter box and the details
   panel, then drop them from the URL, so the URL never shows a filter the box no longer has and
   the same link applies again next time;
 - current user menu.
@@ -132,7 +132,7 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
   rail, indented entries when expanded. There is no
   separate admin rail.
 
-The defense team (D17) and dashboard accounts (D18) have their own short rails.
+The Blue Team (D17) and dashboard accounts (D18) have their own short rails.
 
 ---
 
@@ -455,7 +455,9 @@ The panel opens when:
 ### 7.3 Position and Size
 
 - docked to the bottom edge of the viewport;
-- height: approximately 30% of the page height;
+- as tall as its content (roomy spacing: 22px padding, a spaced header and timeline), up to 69%
+  of the viewport, then it scrolls; the same for vulnerabilities and reports;
+- vulnerabilities show no targets here (they are on the vulnerability's page);
 - starts immediately after the collapsed left menu rail;
 - extends to the right edge;
 - overlays the main list panel;
@@ -499,7 +501,6 @@ Shows:
 - Fonte;
 - Operadores;
 - Lote, when the vuln came in an integration-API batch (a click filters the list by `batch:<id>`).
-- Alvos: the first three targets, then `+N` (all of them on hover).
 
 ### 7.6 Closing Rules
 
@@ -578,7 +579,7 @@ Uses the Markdown Editor component.
 - monospaced input rows that come and go by themselves, like Referências;
 - pasting several lines into a row fills one row per line (blank lines dropped);
 - top of the right column, above Anexos; has the *No documento* toggle;
-- read-only (sent and after, read-only roles, the defense view): a monospaced list.
+- read-only (sent and after, read-only roles, the Blue Team view): a monospaced list.
 
 #### Section: Referências
 - URL input rows that come and go by themselves (no add/remove buttons): there is always one
@@ -825,7 +826,7 @@ Minimum preview fields:
 - source;
 - operators[];
 - lifecycle timestamps;
-- rvs_id when applicable.
+- rv_id when applicable.
 
 Optional future endpoint:
 
@@ -994,7 +995,7 @@ Deferred from this draft:
 - full vulnerability detail page;
 - full report detail page;
 - report lock UI;
-- RVS queue page;
+- RV queue page;
 - audit logs page;
 - user management page;
 - API key page;
@@ -1066,9 +1067,9 @@ scrolling page:
   the results, with a snippet, replace the page until one is opened or the box is cleared.
 - **Links between pages** are written `[text](#page-id)` and open in place. `/docs` opens the
   first page; an unknown id, or one the role may not read, goes to the first page; the old
-  one-page anchors (`/docs#rvs`) land on the page that now holds them.
+  one-page anchors (`/docs#rv`) land on the page that now holds them.
 - **Roles:** a chapter or page about something the role can't use is left out, and the numbering
-  follows what is left. The defense and dashboard roles see only their own chapter (admins see
+  follows what is left. The Blue Team and dashboard roles see only their own chapter (admins see
   every chapter).
 - **Writing style:** prose first. Lists and tables only where the content is a real enumeration
   (filter keys, roles, API fields and parameters); the renderer supports `| a | b |` tables for the

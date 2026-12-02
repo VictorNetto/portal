@@ -82,22 +82,22 @@ def get_current_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED
         )
-    # D17: defense accounts reach only /defense (get_defense_user), never the red team's API.
+    # D17: Blue Team accounts reach only /blue-team (get_blue_team_user), never the red team's API.
     # D18: dashboard accounts reach only /dashboards (get_dashboard_user).
-    if user.role in (UserRole.defense, UserRole.dashboard):
+    if user.role in (UserRole.blue_team, UserRole.dashboard):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return user
 
 
-def get_defense_user(
+def get_blue_team_user(
     user: User = Depends(get_current_user_allow_password_change),
 ) -> User:
-    """The gate of the /defense routes: a defense account past its first-login change."""
+    """The gate of the /blue-team routes: a Blue Team account past its first-login change."""
     if user.must_change_password:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED
         )
-    if user.role != UserRole.defense:
+    if user.role != UserRole.blue_team:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions")
     return user
 

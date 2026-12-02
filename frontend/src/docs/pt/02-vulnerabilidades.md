@@ -13,7 +13,7 @@ O **identificador** é o nome que você dá ao achado, como *SQL injection no Po
 
 O **ID interno** é o número que o portal atribui, como `VULN-0012`, ou `OP-0003` no caso de um relatório. Uma vulnerabilidade avulsa o recebe quando é concluída; um relatório e as vulnerabilidades dentro dele, quando o relatório é enviado. Antes disso o registro não tem número, e depois o número nunca muda. É o ID interno que identifica o achado em qualquer conversa com outras áreas.
 
-O **RVS** é o número dado pelo time de defesa quando ele aceita corrigir a vulnerabilidade. Só existe em vulnerabilidades, só depois do envio, e também não muda depois de registrado.
+O **RV** (Registro de Vulnerabilidade) é o número dado pelo Blue Team quando ele aceita corrigir a vulnerabilidade. Só existe em vulnerabilidades, só depois do envio, e também não muda depois de registrado.
 
 <!-- page: vuln-criar -->
 # Criar uma vulnerabilidade
@@ -24,7 +24,7 @@ Para registrar um achado, abra o menu e escolha **Criar Vulnerabilidade**. O for
 
 Em **Alvos** vai o lugar onde a vulnerabilidade foi encontrada: um IP, uma faixa de rede, um domínio, uma URL, o nome de uma aplicação, o que identificar o ativo para quem vai corrigi-lo. Um mesmo achado costuma aparecer em vários ativos, e por isso cada alvo ocupa uma linha, como nas Referências. As linhas se ajeitam sozinhas: há sempre uma em branco no fim, e escrever nela abre a próxima; para tirar um alvo, clique em **Limpar**, no fim da linha, ou apague o texto, e a linha some quando você sair da lista. Se você tem a lista pronta, vinda de um scanner ou de uma planilha, cole-a de uma vez na primeira linha, e cada linha colada vira um alvo. Espaços nas pontas, linhas em branco e alvos repetidos são descartados ao salvar.
 
-Os alvos seguem o resto do conteúdo: podem ser mudados enquanto a vulnerabilidade está em rascunho ou pronta, entram nos documentos logo depois do quadro de dados e são vistos pela defesa. Para achar as vulnerabilidades de um ativo, filtre a lista com `target:` (veja [Filtrando a lista](#filtros)).
+Os alvos seguem o resto do conteúdo: podem ser mudados enquanto a vulnerabilidade está em rascunho ou pronta, entram nos documentos logo depois do quadro de dados e são vistos pelo Blue Team. Para achar as vulnerabilidades de um ativo, filtre a lista com `target:` (veja [Filtrando a lista](#filtros)).
 
 ## Quem trabalha no achado
 
@@ -40,7 +40,7 @@ A **Data de criação** começa com o dia de hoje, e quase sempre é isso mesmo.
 
 ## O que pode aparecer no topo
 
-Ao lado do status, no topo da página, duas anotações podem aparecer. **Lote `BATCH-0001`** indica que a vulnerabilidade faz parte de um lote, em geral criado por uma ferramenta que registrou vários achados de uma vez pela API. Clicar no lote mostra, nas Operações, todas as vulnerabilidades que vieram com ela. **Importada em …** indica que ela veio de outro sistema já com o seu histórico (status, datas, número e RVS), e que as datas da linha do tempo são as de lá, não de trabalho feito no portal.
+Ao lado do status, no topo da página, duas anotações podem aparecer. **Lote `BATCH-0001`** indica que a vulnerabilidade faz parte de um lote, em geral criado por uma ferramenta que registrou vários achados de uma vez pela API. Clicar no lote mostra, nas Operações, todas as vulnerabilidades que vieram com ela. **Importada em …** indica que ela veio de outro sistema já com o seu histórico (status, datas, número e RV), e que as datas da linha do tempo são as de lá, não de trabalho feito no portal.
 
 <!-- page: textos -->
 # Textos, imagens e anexos
@@ -70,28 +70,28 @@ Uma vulnerabilidade nasce como **Rascunho**. Nessa fase, ela pode ser salva quan
 
 Uma vulnerabilidade **Pronta** está completa, mas ainda não saiu do Red Team. Ela continua editável, para uma revisão final. Quem a envia é um **administrador**: só os administradores têm o botão **Enviar**, que a entrega à área responsável, e eles recebem uma pendência no sino para cada vulnerabilidade que fica pronta. O envio também está no menu **Ações** de cada linha das Operações e nas ações em lote, para enviar várias de uma vez.
 
-Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha para edição: o que foi entregue não muda mais. Agora é a vez do time de defesa, que tem dois caminhos. O mais comum é **aceitar** a vulnerabilidade e registrar o ID de RVS aberto para corrigi-la, o que a leva para **Em correção**. O outro é **assumir o risco** de não corrigir, com uma justificativa, o que encerra o caminho com o status **Risco assumido**. A justificativa aparece na linha do tempo, e a defesa pode desfazer essa decisão depois, devolvendo a vulnerabilidade a *Enviada*.
+Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha para edição: o que foi entregue não muda mais. Agora é a vez do Blue Team, que tem dois caminhos. O mais comum é **aceitar** a vulnerabilidade e registrar o ID de RV aberto para corrigi-la, o que a leva para **Em correção**. O outro é **assumir o risco** de não corrigir, com uma justificativa, o que encerra o caminho com o status **Risco assumido**. A justificativa aparece na linha do tempo, e o Blue Team pode desfazer essa decisão depois, devolvendo a vulnerabilidade a *Enviada*.
 
-**Em correção**, a área responsável trabalha no problema. Quando termina, o time de defesa pede a verificação com **Solicitar reteste**; o Red Team também pode fazer esse pedido. Se o reteste não for necessário, a defesa pode usar **Marcar como corrigida**, que leva a vulnerabilidade direto ao fim.
+**Em correção**, a área responsável trabalha no problema. Quando termina, o Blue Team pede a verificação com **Solicitar reteste**; o Red Team também pode fazer esse pedido. Se o reteste não for necessário, o Blue Team pode usar **Marcar como corrigida**, que leva a vulnerabilidade direto ao fim.
 
 **Em reteste**, o Red Team verifica se a correção funciona. Se funciona, **Aprovar reteste** leva a vulnerabilidade a **Corrigida**, o fim do caminho. Se não, **Reprovar reteste** a devolve para *Em correção*, e o ciclo se repete até a correção passar.
 
 A linha do tempo, no topo da página de cada vulnerabilidade, mostra quando cada uma dessas etapas aconteceu.
 
 <!-- page: vuln-apos -->
-# Depois do envio: o RVS e os ajustes
+# Depois do envio: o RV e os ajustes
 
 O envio é um ponto sem volta para o conteúdo. A partir dele, o que foi entregue fica como foi entregue, e só os **operadores** e as **notas internas** continuam editáveis, porque dizem respeito ao trabalho da equipe, e não ao que a outra área recebeu.
 
-## O RVS
+## O RV
 
-O RVS é o número com que o time de defesa acompanha a correção nos seus próprios sistemas. Quem o registra é o próprio time de defesa, com uma conta de papel Defesa no portal: ele aceita a vulnerabilidade enviada e informa o ID, e a vulnerabilidade passa para *Em correção*. Cada ID pertence a uma única vulnerabilidade e não muda depois de registrado.
+O RV é o número com que o Blue Team acompanha a correção nos seus próprios sistemas. Quem o registra é o próprio Blue Team, com uma conta de papel Blue Team no portal: ele aceita a vulnerabilidade enviada e informa o ID, e a vulnerabilidade passa para *Em correção*. Cada ID pertence a uma única vulnerabilidade e não muda depois de registrado.
 
-Do lado do Red Team, não é preciso fazer nada para isso acontecer, mas dá para acompanhar. A linha do tempo de cada vulnerabilidade mostra o RVS assim que ele é registrado, ou a justificativa, se a defesa assumiu o risco. Para ver tudo o que ainda espera resposta da defesa, filtre as Operações por `status:sent`; `status:sent -sent:15d` mostra as que esperam há mais de quinze dias.
+Do lado do Red Team, não é preciso fazer nada para isso acontecer, mas dá para acompanhar. A linha do tempo de cada vulnerabilidade mostra o RV assim que ele é registrado, ou a justificativa, se o Blue Team assumiu o risco. Para ver tudo o que ainda espera resposta do Blue Team, filtre as Operações por `status:sent`; `status:sent -sent:15d` mostra as que esperam há mais de quinze dias.
 
 ## Quando algo sai errado
 
-Às vezes um status muda por engano, ou um RVS é registrado na vulnerabilidade errada. Nesses casos, um administrador pode usar **Ajustar status** para devolver a vulnerabilidade a uma etapa anterior, informando o motivo, e o ajuste fica registrado nos logs de auditoria. No caso de um RVS errado, o administrador devolve a vulnerabilidade a *Enviada*, e a defesa registra o ID certo.
+Às vezes um status muda por engano, ou um RV é registrado na vulnerabilidade errada. Nesses casos, um administrador pode usar **Ajustar status** para devolver a vulnerabilidade a uma etapa anterior, informando o motivo, e o ajuste fica registrado nos logs de auditoria. No caso de um RV errado, o administrador devolve a vulnerabilidade a *Enviada*, e o Blue Team registra o ID certo.
 
 <!-- page: vuln-conflitos -->
 # Edições simultâneas

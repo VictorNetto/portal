@@ -130,7 +130,7 @@ def test_only_admins_and_dashboard_accounts(admin, painel, writer, reader):
 
 
 def test_dashboard_accounts_reach_nothing_else(painel):
-    for path in ("/vulnerabilities", "/reports", "/users", "/report-templates", "/defense/vulnerabilities"):
+    for path in ("/vulnerabilities", "/reports", "/users", "/report-templates", "/blue-team/vulnerabilities"):
         assert painel.get(path).status_code == 403, path
     assert painel.get("/auth/me").status_code == 200
 

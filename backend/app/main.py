@@ -11,8 +11,8 @@ from app.routers import (
     attachments,
     audit,
     auth,
+    blue_team,
     dashboards,
-    defense,
     integration,
     notifications,
     report_templates,
@@ -63,7 +63,7 @@ app.include_router(api_keys.router)
 app.include_router(audit.router)
 app.include_router(attachments.router)
 app.include_router(integration.router)
-app.include_router(defense.router)
+app.include_router(blue_team.router)
 app.include_router(reports.router)
 app.include_router(report_templates.router)
 app.include_router(dashboards.router)

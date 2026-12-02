@@ -1,7 +1,7 @@
 <!-- page: dashboards -->
 # Dashboards
 
-A dashboard answers questions about the vulnerabilities as a whole: how many are open, how many were fixed each month, how long the defense team takes to accept a finding. It is made of charts, and each chart is described by **one line of text**, the query, which says what to count, how to group it and how to draw it.
+A dashboard answers questions about the vulnerabilities as a whole: how many are open, how many were fixed each month, how long the Blue Team takes to accept a finding. It is made of charts, and each chart is described by **one line of text**, the query, which says what to count, how to group it and how to draw it.
 
 A dashboard's numbers are always **counts and durations**. No chart shows a vulnerability, an identifier or a host, which is why a dashboard can be seen by people who don't have access to the vulnerabilities themselves, such as Dashboards accounts, or be put up on a TV.
 
@@ -63,7 +63,7 @@ A big number with the total of open vulnerabilities is a good start for any dash
 count where status:sent,fixing,retesting title "Open"
 ```
 
-Combining a status with an inverted date filter, the number starts watching a problem: the vulnerabilities sent more than fifteen days ago that the defense team hasn't accepted yet.
+Combining a status with an inverted date filter, the number starts watching a problem: the vulnerabilities sent more than fifteen days ago that the Blue Team hasn't accepted yet.
 
 ```
 count where status:sent -sent:15d title "Awaiting acceptance for over 15 days"

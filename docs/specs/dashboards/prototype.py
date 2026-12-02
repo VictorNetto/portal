@@ -825,7 +825,7 @@ EXAMPLES = [
     ('13-tabela-severidade-status', 'count by severity, status where -status:draft -status:ready as table '
                                     'title "Severidade × status"'),
 ]
-# The defense team's TV: only status, severity and source groups, no report names or people.
+# The Blue Team's TV: only status, severity and source groups, no report names or people.
 TV = [
     f'count where {OPEN} title "Abertas"',
     f'count where {OPEN} cvss:9 title "Críticas abertas"',

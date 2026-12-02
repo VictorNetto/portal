@@ -20,7 +20,7 @@ export const AUDIT_ACTIONS = [
   'export', 'send', 'api_key_create', 'api_key_revoke', 'permission_change',
   'lock_override', 'correction', 'accept',
 ]
-export const AUDIT_ROLES = ['admin', 'write_all', 'read_all', 'write_restricted', 'read_restricted', 'auditor', 'defense', 'dashboard']
+export const AUDIT_ROLES = ['admin', 'write_all', 'read_all', 'write_restricted', 'read_restricted', 'auditor', 'blue_team', 'dashboard']
 
 export const AUDIT_FILTER_KEYS = [
   { key: 'action', enumerable: true, values: AUDIT_ACTIONS },

@@ -559,12 +559,10 @@ onMounted(load)
               <span class="mono v">{{ preview.cvss_vector || '—' }}</span></span>
             <span class="m"><span class="k">{{ t('cols.source') }}</span>
               <span class="v">{{ preview.source || '—' }}</span></span>
-            <span v-if="preview.targets?.length" class="m"><span class="k">{{ t('vform.targets') }}</span>
-              <span class="mono v" :title="preview.targets.join('\n')">{{ preview.targets.slice(0, 3).join(', ') }}<template v-if="preview.targets.length > 3"> +{{ preview.targets.length - 3 }}</template></span></span>
             <span v-if="preview.report" class="m"><span class="k">{{ t('cols.report') }}</span>
               <span class="v repLink" @click="goReport(preview.report.id)">{{ preview.report.name }}</span></span>
-            <span class="m"><span class="k">{{ t('hub.rvsShort') }}</span>
-              <span class="mono v">{{ preview.rvs_id || '—' }}</span></span>
+            <span class="m"><span class="k">{{ t('hub.rvShort') }}</span>
+              <span class="mono v">{{ preview.rv_id || '—' }}</span></span>
             <span v-if="preview.batch_id" class="m"><span class="k">{{ t('vform.batch') }}</span>
               <span class="mono v repLink" :title="t('vform.batchHint')" @click="query = `batch:${preview.batch_id}`">{{ preview.batch_id }}</span></span>
           </template>
@@ -656,11 +654,11 @@ tr.selected td, tr.preview td { background: var(--accent-soft); }
 .details {
   position: fixed; left: var(--sidebar); right: 0; bottom: 0;
   background: var(--panel); border-top: 1px solid var(--line-2);
-  z-index: 18; padding: 14px 32px 14px; max-height: 60vh; overflow: auto;
+  z-index: 18; padding: 22px 32px; max-height: 69vh; overflow: auto;   /* ~15% taller than before */
   transform: translateY(100%); transition: transform .15s ease;
 }
 .details.open { transform: translateY(0); }
-.detailsTop { display: flex; align-items: center; gap: 16px; margin-bottom: 10px; }
+.detailsTop { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .headline { display: flex; align-items: center; gap: 14px; min-width: 0; flex: 1 1 auto; }
 .detailsId { font-size: 17px; color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .statusPill { flex: 0 0 auto; margin-right: 6px; }
@@ -675,5 +673,5 @@ tr.selected td, tr.preview td { background: var(--accent-soft); }
 .opsLine { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .op { padding: 1px 9px; border: 1px solid var(--line-2); border-radius: var(--radius); font-size: 12px; color: var(--text-2); }
 .none { color: var(--dim); }
-.drawerTimeline { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.drawerTimeline { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
 </style>

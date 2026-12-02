@@ -5,10 +5,10 @@ from concurrent.futures import ThreadPoolExecutor
 import httpx
 from conftest import (
     BASE_URL,
-    defense_client,
+    blue_team_client,
     fixing_vuln,
     new_vuln,
-    record_rvs,
+    record_rv,
     saved_vuln,
     send_vuln,
     tag,
@@ -36,33 +36,33 @@ def test_send_assigns_an_internal_id_and_timestamp(writer):
     assert v["ready_at"]
 
 
-def test_send_then_rvs_starts_the_fix(writer):
+def test_send_then_rv_starts_the_fix(writer):
     v = saved_vuln(writer)
     d = send_vuln(v['id']).json()
     assert d["status"] == "sent" and d["sent_at"]
-    rvs = f"RVS-pytest-{tag()}"
-    assert record_rvs(v["id"], rvs).status_code == 200
+    rv = f"RV-pytest-{tag()}"
+    assert record_rv(v["id"], rv).status_code == 200
     a = writer.get(f"/vulnerabilities/{v['id']}").json()
-    assert a["status"] == "fixing" and a["rvs_id"] == rvs and a["fixing_at"]
+    assert a["status"] == "fixing" and a["rv_id"] == rv and a["fixing_at"]
 
 
-def test_the_red_team_no_longer_records_rvs_ids(writer):
+def test_the_red_team_no_longer_records_rv_ids(writer):
     v = saved_vuln(writer)
     send_vuln(v['id'])
-    assert writer.post(f"/vulnerabilities/{v['id']}/rvs", {"rvs_id": "RVS-x"}).status_code in (404, 405)
-    assert writer.get("/rvs-queue").status_code == 404
+    assert writer.post(f"/vulnerabilities/{v['id']}/rv", {"rv_id": "RV-x"}).status_code in (404, 405)
+    assert writer.get("/rv-queue").status_code == 404
 
 
-def test_rvs_id_can_be_set_only_once_and_only_when_sent_vuln(writer):
+def test_rv_id_can_be_set_only_once_and_only_when_sent_vuln(writer):
     v = saved_vuln(writer)
-    team = defense_client()
-    path = f"/defense/vulnerabilities/{v['id']}/rvs"
-    assert team.post(path, {"rvs_id": "x"}).status_code == 404                 # not sent: not the team's yet
+    team = blue_team_client()
+    path = f"/blue-team/vulnerabilities/{v['id']}/rv"
+    assert team.post(path, {"rv_id": "x"}).status_code == 404                 # not sent: not the team's yet
     send_vuln(v['id'])
-    team.post(f"/defense/vulnerabilities/{v['id']}/accept")
-    assert team.post(path, {"rvs_id": "  "}).status_code == 422
-    assert team.post(path, {"rvs_id": f"RVS-A-{tag()}"}).status_code == 200
-    assert team.post(path, {"rvs_id": f"RVS-B-{tag()}"}).status_code == 409
+    team.post(f"/blue-team/vulnerabilities/{v['id']}/accept")
+    assert team.post(path, {"rv_id": "  "}).status_code == 422
+    assert team.post(path, {"rv_id": f"RV-A-{tag()}"}).status_code == 200
+    assert team.post(path, {"rv_id": f"RV-B-{tag()}"}).status_code == 409
 
 
 def test_cannot_skip_steps(writer):
@@ -102,21 +102,21 @@ def test_two_simultaneous_transitions_only_one_wins(writer):
 def test_admin_correction(admin, writer):
     v = fixing_vuln(writer)
     writer.post(f"/vulnerabilities/{v['id']}/transition", {"to": "retesting"})
-    body = {"to": "sent", "reason": "Wrong RVS id entered"}
+    body = {"to": "sent", "reason": "Wrong RV id entered"}
     assert writer.post(f"/vulnerabilities/{v['id']}/correction", body).status_code == 403   # admin only
     assert admin.post(f"/vulnerabilities/{v['id']}/correction", {**body, "reason": "abc"}).status_code == 422
     assert admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "fixed", "reason": "forward is not a correction"}).status_code == 409
     assert admin.post(f"/vulnerabilities/{v['id']}/correction", {"to": "draft", "reason": "back to draft?"}).status_code == 422
 
     r = admin.post(f"/vulnerabilities/{v['id']}/correction", body).json()
-    assert r["status"] == "sent" and r["rvs_id"] is None
+    assert r["status"] == "sent" and r["rv_id"] is None
     assert r["fixing_at"] is None and r["retesting_at"] is None
-    assert record_rvs(v["id"], f"RVS-right-{tag()}").status_code == 200        # the team can record it again
+    assert record_rv(v["id"], f"RV-right-{tag()}").status_code == 200        # the team can record it again
 
     log = admin.get("/audit-logs", params={"action": "correction", "page_size": 200}).json()["items"]
     mine = [e for e in log if e["entity_id"] == v["id"]]
     assert mine and all(e["detail"].get("reason") for e in mine)
-    assert any(e["detail"].get("rvs_id_removed") for e in mine)
+    assert any(e["detail"].get("rv_id_removed") for e in mine)
 
 
 def test_fields_lock_as_the_vuln_progresses(writer):
@@ -170,7 +170,7 @@ def test_readers_see_everything_but_change_nothing(reader, writer):
 def test_list_exposes_what_the_hub_needs(writer):
     v = saved_vuln(writer, source="nuclei", cvss_score=7.5, cvss_vector="AV:N/AC:L")
     row = next(x for x in writer.get("/vulnerabilities").json() if x["id"] == v["id"])
-    for key in ("source", "cvss_vector", "rvs_id", "created_at", "updated_at", "ready_at", "operators"):
+    for key in ("source", "cvss_vector", "rv_id", "created_at", "updated_at", "ready_at", "operators"):
         assert key in row
     assert row["source"] == "nuclei" and row["ready_at"]
 

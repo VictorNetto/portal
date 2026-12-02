@@ -14,7 +14,7 @@ from app.models.vulnerability import VulnBatch, Vulnerability
 from app.schemas.ingest import IngestVuln, IngestVulnUpdate
 from app.services import notifications
 from app.services import vulnerability as vuln_svc
-from app.services.vulnerability import _next_vuln_internal_id, _require_unused_rvs
+from app.services.vulnerability import _next_vuln_internal_id, _require_unused_rv
 
 # Same fields the UI requires before a vuln can be sent (FRONTEND_SPEC §8.8).
 _REQUIRED_FOR_READY = ("identifier", "description", "finding_detail")  # mitigation may stay blank
@@ -140,9 +140,9 @@ _REQUIRED_DATES: dict[str, tuple[str, ...]] = {
 _OPTIONAL_DATES: dict[str, tuple[str, ...]] = {
     "sent": ("accepted_at",),
     "risk_accepted": ("accepted_at",),
-    "fixing": ("accepted_at",),       # recording the RVS ID accepts it: defaults to fixing_at
+    "fixing": ("accepted_at",),       # recording the RV ID accepts it: defaults to fixing_at
     "retesting": ("accepted_at",),
-    "fixed": ("accepted_at", "retesting_at"),   # the defense team may close it without a retest
+    "fixed": ("accepted_at", "retesting_at"),   # the Blue Team may close it without a retest
 }
 # (earlier, later): when both are present, the first may not come after the second.
 _ORDER = (
@@ -151,7 +151,7 @@ _ORDER = (
     ("accepted_at", "risk_accepted_at"), ("fixing_at", "retesting_at"),
     ("fixing_at", "fixed_at"), ("retesting_at", "fixed_at"),
 )
-_WITH_RVS = ("fixing", "retesting", "fixed")
+_WITH_RV = ("fixing", "retesting", "fixed")
 
 
 def _unprocessable(problems: list[str]) -> HTTPException:
@@ -183,12 +183,12 @@ def _history(session: Session, p: IngestVuln) -> dict:
         if earlier in dates and later in dates and dates[earlier] > dates[later]:
             problems.append(f"{earlier} is after {later}")
 
-    rvs = (p.rvs_id or "").strip() or None
-    if st in _WITH_RVS and rvs is None:
-        problems.append(f"status '{st}' needs: rvs_id")
-    if st not in _WITH_RVS and rvs is not None:
-        problems.append(f"not part of status '{st}': rvs_id")
-    if st in _WITH_RVS and "accepted_at" not in dates and "fixing_at" in dates:
+    rv = (p.rv_id or "").strip() or None
+    if st in _WITH_RV and rv is None:
+        problems.append(f"status '{st}' needs: rv_id")
+    if st not in _WITH_RV and rv is not None:
+        problems.append(f"not part of status '{st}': rv_id")
+    if st in _WITH_RV and "accepted_at" not in dates and "fixing_at" in dates:
         dates["accepted_at"] = dates["fixing_at"]
     if st == "risk_accepted":
         if _blank(p.risk_reason):
@@ -211,7 +211,7 @@ def _history(session: Session, p: IngestVuln) -> dict:
     if problems:
         raise _unprocessable(problems)
     return {
-        **dates, "updated_at": updated, "rvs_id": rvs, "accepted_by": accepted_by,
+        **dates, "updated_at": updated, "rv_id": rv, "accepted_by": accepted_by,
         "risk_accepted_by": risk_by,
         "risk_reason": p.risk_reason.strip() if st == "risk_accepted" else None,
     }
@@ -233,8 +233,8 @@ def _number(session: Session, wanted: str | None) -> str:
 
 def _import(session: Session, p: IngestVuln, key: ApiKey, request: Request) -> Vulnerability:
     history = _history(session, p)
-    if history["rvs_id"]:
-        _require_unused_rvs(session, history["rvs_id"])
+    if history["rv_id"]:
+        _require_unused_rv(session, history["rv_id"])
     batch_id = _resolve_batch(session, p.batch_id)
     operators = _resolve_operators(session, p.operators)
     internal_id = None if p.status == "draft" else _number(session, p.internal_id)
@@ -252,9 +252,9 @@ def _import(session: Session, p: IngestVuln, key: ApiKey, request: Request) -> V
     session.add(vuln)
     try:
         session.flush()
-    except IntegrityError:  # the same number or RVS ID imported at the same moment
+    except IntegrityError:  # the same number or RV ID imported at the same moment
         session.rollback()
-        raise HTTPException(status.HTTP_409_CONFLICT, "internal_id or rvs_id already exists") from None
+        raise HTTPException(status.HTTP_409_CONFLICT, "internal_id or rv_id already exists") from None
     audit.record(
         session, action=AuditAction.create, api_key_id=key.id,
         entity_type="vulnerability", entity_id=vuln.id,

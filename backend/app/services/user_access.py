@@ -33,7 +33,7 @@ def _relations(user: User, rec: Vulnerability | Report, via_report: bool) -> lis
 def for_user(session: Session, user: User) -> UserAccess:
     if access.reads_all(user):
         return UserAccess(scope="all")
-    if user.role == UserRole.defense:  # D17: every sent vuln, nothing else
+    if user.role == UserRole.blue_team:  # D17: every sent vuln, nothing else
         return UserAccess(scope="sent")
     if user.role == UserRole.dashboard:  # D18: counts of every finding, never a finding itself
         return UserAccess(scope="aggregates")

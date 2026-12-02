@@ -4,7 +4,7 @@ the references, but free text."""
 import io
 
 import openpyxl
-from conftest import defense_client, new_vuln, saved_vuln, send_vuln, tag
+from conftest import blue_team_client, new_vuln, saved_vuln, send_vuln, tag
 from test_export_choices import docx_text, pdf_text
 from test_integration import _api_vuln, call, make_key
 
@@ -36,10 +36,10 @@ def test_targets_follow_the_content_rules_once_sent(writer):
     v = writer.get(f"/vulnerabilities/{v['id']}").json()
     r = writer.patch(f"/vulnerabilities/{v['id']}", {"version": v["version"], "targets": ["10.9.9.9"]})
     assert r.status_code in (403, 409, 422), r.text
-    got = defense_client().get(f"/defense/vulnerabilities/{v['id']}").json()
-    assert got["targets"] == ["10.1.1.1"]                         # the defense team sees where to fix
+    got = blue_team_client().get(f"/blue-team/vulnerabilities/{v['id']}").json()
+    assert got["targets"] == ["10.1.1.1"]                         # the Blue Team sees where to fix
     assert any(x["id"] == v["id"] and x["targets"] == ["10.1.1.1"]
-               for x in defense_client().get("/defense/vulnerabilities").json())
+               for x in blue_team_client().get("/blue-team/vulnerabilities").json())
 
 
 def test_targets_go_into_the_documents_unless_left_out(writer):

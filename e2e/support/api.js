@@ -59,27 +59,27 @@ export async function savedVuln(token, fields = {}) {
   return data
 }
 
-// Only the defense team records RVS ids (D17): one defense account, made on first use.
-let defenseToken = null
-async function defenseTok() {
-  if (!defenseToken) {
-    const u = await createUser(await adminToken(), 'defense')
-    defenseToken = await login(u.username, u.password)
+// Only the Blue Team records RV ids (D17): one Blue Team account, made on first use.
+let blueTeamToken = null
+async function blueTeamTok() {
+  if (!blueTeamToken) {
+    const u = await createUser(await adminToken(), 'blue_team')
+    blueTeamToken = await login(u.username, u.password)
   }
-  return defenseToken
+  return blueTeamToken
 }
 
-/** What the defense team does with a sent vulnerability: accept it, then record its RVS id. */
-export async function recordRvs(vulnId, rvsId = `RVS-e2e-${tag()}`) {
-  const token = await defenseTok()
-  await api(`/defense/vulnerabilities/${vulnId}/accept`, { token, method: 'POST' })
-  return api(`/defense/vulnerabilities/${vulnId}/rvs`, { token, body: { rvs_id: rvsId } })
+/** What the Blue Team does with a sent vulnerability: accept it, then record its RV id. */
+export async function recordRv(vulnId, rvId = `RV-e2e-${tag()}`) {
+  const token = await blueTeamTok()
+  await api(`/blue-team/vulnerabilities/${vulnId}/accept`, { token, method: 'POST' })
+  return api(`/blue-team/vulnerabilities/${vulnId}/rv`, { token, body: { rv_id: rvId } })
 }
 
 export async function fixingVuln(token, fields = {}) {
   const v = await savedVuln(token, fields)
   await api(`/vulnerabilities/${v.id}/send`, { token: await adminToken(), method: 'POST' })   // only admins send
-  await recordRvs(v.id)
+  await recordRv(v.id)
   return (await api(`/vulnerabilities/${v.id}`, { token })).data
 }
 

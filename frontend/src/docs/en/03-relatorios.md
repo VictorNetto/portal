@@ -3,7 +3,7 @@
 
 A report brings together the outcome of a whole operation: who did it, when, with what scope, an executive summary for those who decide, the story of the work for those who want to understand it, the vulnerabilities found and the evidence. It is what the team responsible receives at the end of a pentest, delivered all at once, as a unit.
 
-While it is a draft, a report is a closed workspace. The vulnerabilities inside it have no life of their own: they are written, reviewed and sent together with the report. Only after sending do they follow a vulnerability's normal lifecycle, appear to the defense team and get fixed one by one.
+While it is a draft, a report is a closed workspace. The vulnerabilities inside it have no life of their own: they are written, reviewed and sent together with the report. Only after sending do they follow a vulnerability's normal lifecycle, appear to the Blue Team and get fixed one by one.
 
 This chapter shows how to create a report and reserve it for editing, what goes into each part of it and what happens when it is sent.
 
@@ -52,7 +52,7 @@ Sending happens in two steps: first the portal freezes the report, then it gener
 
 ## Progress
 
-After sending, the portal follows the fixing of the report's vulnerabilities and shows the progress, such as *2 of 5 fixed*. When all of them are fixed, or have had their risk accepted by the defense team, the report shows as **Completed**. Nobody needs to mark this: the portal works it out from each vulnerability's status.
+After sending, the portal follows the fixing of the report's vulnerabilities and shows the progress, such as *2 of 5 fixed*. When all of them are fixed, or have had their risk accepted by the Blue Team, the report shows as **Completed**. Nobody needs to mark this: the portal works it out from each vulnerability's status.
 
 ## Deleting
 

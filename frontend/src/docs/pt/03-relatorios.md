@@ -3,7 +3,7 @@
 
 Um relatório reúne o resultado de uma operação inteira: quem fez, quando, com que escopo, um sumário executivo para quem decide, a narrativa do trabalho para quem quer entender, as vulnerabilidades encontradas e as evidências. É o que a área responsável recebe ao fim de um pentest, entregue de uma vez, como uma unidade.
 
-Enquanto está em rascunho, um relatório é um espaço de trabalho fechado. As vulnerabilidades dentro dele não têm vida própria: são escritas, revisadas e enviadas junto com o relatório. Só depois do envio elas passam a seguir o ciclo normal de uma vulnerabilidade, aparecem para o time de defesa e são corrigidas uma a uma.
+Enquanto está em rascunho, um relatório é um espaço de trabalho fechado. As vulnerabilidades dentro dele não têm vida própria: são escritas, revisadas e enviadas junto com o relatório. Só depois do envio elas passam a seguir o ciclo normal de uma vulnerabilidade, aparecem para o Blue Team e são corrigidas uma a uma.
 
 Este capítulo mostra como criar um relatório e reservá-lo para edição, o que vai em cada parte dele e o que acontece no envio.
 
@@ -52,7 +52,7 @@ O envio acontece em duas etapas: primeiro o portal congela o relatório, depois 
 
 ## O progresso
 
-Depois do envio, o portal acompanha a correção das vulnerabilidades do relatório e mostra o progresso, como *2 de 5 corrigidas*. Quando todas estão corrigidas, ou com o risco assumido pelo time de defesa, o relatório aparece como **Concluído**. Ninguém precisa marcar isso: o portal calcula a partir do status de cada vulnerabilidade.
+Depois do envio, o portal acompanha a correção das vulnerabilidades do relatório e mostra o progresso, como *2 de 5 corrigidas*. Quando todas estão corrigidas, ou com o risco assumido pelo Blue Team, o relatório aparece como **Concluído**. Ninguém precisa marcar isso: o portal calcula a partir do status de cada vulnerabilidade.
 
 ## Excluir
 
