@@ -11,6 +11,7 @@ import { confirmDialog, promptDialog } from '../dialog'
 import { BLUE_TEAM_FILTER_KEYS, parseQuery } from '../filterQuery'
 import AppShell from '../components/AppShell.vue'
 import FlashMsg from '../components/FlashMsg.vue'
+import PageButtons from '../components/PageButtons.vue'
 import FilterBar from '../components/FilterBar.vue'
 import { SECTIONS } from '../blueTeamSections'
 
@@ -260,9 +261,7 @@ onUnmounted(() => {
 
       <div class="pagination top">
         <span class="pageInfo mono">{{ t('hub.showing') }} {{ rangeLabel }}</span>
-        <button class="pageBtn" :disabled="page <= 1" @click="page--">{{ t('common.prev') }}</button>
-        <button v-for="n in pageCount" :key="n" class="pageBtn" :class="{ active: n === page }" @click="page = n">{{ n }}</button>
-        <button class="pageBtn" :disabled="page >= pageCount" @click="page++">{{ t('common.next') }}</button>
+        <PageButtons :page="page" :page-count="pageCount" @go="n => page = n" />
       </div>
 
       <section class="panel tablePanel">

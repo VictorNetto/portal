@@ -6,6 +6,7 @@ import { t } from '../i18n'
 import { useAuthStore } from '../stores/auth'
 import AppShell from '../components/AppShell.vue'
 import FlashMsg from '../components/FlashMsg.vue'
+import PageButtons from '../components/PageButtons.vue'
 import FilterBar from '../components/FilterBar.vue'
 import { AUDIT_FILTER_KEYS, parseAuditQuery } from '../auditQuery'
 import { fmtDateTime } from '../dates'
@@ -33,20 +34,6 @@ const rangeLabel = computed(() => {
   if (!total) return `0 ${t('hub.of')} 0`
   const start = (page.value - 1) * PAGE_SIZE + 1
   return `${start}-${Math.min(page.value * PAGE_SIZE, total)} ${t('hub.of')} ${total}`
-})
-// The log has hundreds of pages: the first, the last and two on each side of the current one.
-const pageButtons = computed(() => {
-  const last = pageCount.value
-  const want = new Set([1, last])
-  for (let n = page.value - 2; n <= page.value + 2; n++) if (n >= 1 && n <= last) want.add(n)
-  const out = []
-  let prev = 0
-  for (const n of [...want].sort((a, b) => a - b)) {
-    if (n - prev > 1) out.push({ gap: true, key: `gap${n}` })
-    out.push({ n, key: n })
-    prev = n
-  }
-  return out
 })
 const expanded = ref(null)
 const filterBar = ref(null)
@@ -157,12 +144,7 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeo
 
     <div class="pagination top">
       <span class="pageInfo mono">{{ t('hub.showing') }} {{ rangeLabel }}</span>
-      <button class="pageBtn" :disabled="page <= 1" @click="go(page - 1)">{{ t('common.prev') }}</button>
-      <template v-for="b in pageButtons" :key="b.key">
-        <span v-if="b.gap" class="gap">…</span>
-        <button v-else class="pageBtn" :class="{ active: b.n === page }" @click="go(b.n)">{{ b.n }}</button>
-      </template>
-      <button class="pageBtn" :disabled="page >= pageCount" @click="go(page + 1)">{{ t('common.next') }}</button>
+      <PageButtons :page="page" :page-count="pageCount" @go="go" />
     </div>
 
     <section class="panel tablePanel" :class="{ busy: loading }">
@@ -236,7 +218,6 @@ onUnmounted(() => { window.removeEventListener('keydown', onKeydown); clearTimeo
 .filterRow { display: flex; align-items: center; margin-bottom: 18px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .auditFilter { flex: 1 1 auto; min-width: 0; }
 .pagination.top { margin: 0 0 12px; }
-.gap { color: var(--muted); font-size: 12px; padding: 0 2px; }
 .ignored { margin: -10px 0 12px; color: var(--muted); font-size: 12px; }
 thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; box-shadow: inset 0 -1px 0 var(--line); }
 th { border-bottom: 0; }

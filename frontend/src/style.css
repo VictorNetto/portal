@@ -251,6 +251,7 @@ tbody tr:hover td { background: var(--hover); }
 .pageBtn:hover:not(:disabled):not(.active) { background: var(--hover); }
 .pageBtn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-contrast); }
 .pageBtn:disabled { opacity: .4; cursor: not-allowed; }
+.pageGap { color: var(--muted); font-size: 12px; padding: 0 2px; }
 .pageSelect { height: 28px; padding: 0 6px; }
 
 /* Modals: one look for every dialog in the portal (AppDialog, session, page modals). */

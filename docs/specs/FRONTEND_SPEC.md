@@ -392,7 +392,9 @@ Controls:
 - current range label, e.g. `Mostrando 1-5 de 12`;
 - page size selector;
 - previous button;
-- numbered page buttons;
+- numbered page buttons: the first, the last and two on each side of the current page, with `…`
+  for the gaps (`1 … 4 5 [6] 7 8 … 101`), so a list with hundreds of pages stays on one line (the
+  same `PageButtons` component in the Hub, the Blue Team pages and the audit log);
 - next button.
 
 Rules:
