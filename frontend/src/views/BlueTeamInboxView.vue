@@ -50,11 +50,13 @@ const tabActions = computed(() => SECTION_ACTIONS[tab.value])
 const selectable = computed(() => tabActions.value.length > 0)
 // Aguardando RV shows lotes, not one flat list.
 const isLotes = computed(() => tab.value === 'awaitingRv')
-// Recebidas: Novas and Aguardando RV are two tabs of one page, like the Hub's Vulnerabilidades |
-// Relatórios, each in its own color (style.css: bt-new blue, bt-wait amber).
-const RECEIVED = ['new', 'awaitingRv']
-const isReceived = computed(() => RECEIVED.includes(tab.value))
-const ENTITY = { new: 'bt-new', awaitingRv: 'bt-wait' }
+// Recebidas (Novas | Aguardando RV) and Encerradas (Corrigidas | Aceitas sem correção) are pages
+// with two tabs, like the Hub's Vulnerabilidades | Relatórios, each tab in its own color
+// (style.css: bt-new blue, bt-wait amber, green for fixed, bt-closed slate).
+const PAGES = { received: ['new', 'awaitingRv'], closed: ['fixed', 'riskAccepted'] }
+const pageKey = computed(() => Object.keys(PAGES).find((p) => PAGES[p].includes(tab.value)))
+const pageTabs = computed(() => PAGES[pageKey.value] || [])
+const ENTITY = { new: 'bt-new', awaitingRv: 'bt-wait', riskAccepted: 'bt-closed' }
 watch(tab, (k) => document.documentElement.setAttribute('data-entity', ENTITY[k] || 'vulns'), { immediate: true })
 
 // The filter applies within the tab (the report field is matched by name, as in the Hub).
@@ -335,13 +337,13 @@ onUnmounted(() => {
     <div class="page">
       <div class="pageTop">
         <div class="titleBlock">
-          <h1>{{ isReceived ? t('blue_team.groups.received') : t('blue_team.tabs.' + tab) }}</h1>
+          <h1>{{ pageKey ? t('blue_team.groups.' + pageKey) : t('blue_team.tabs.' + tab) }}</h1>
           <p>{{ t('blue_team.hints.' + tab) }}</p>
         </div>
       </div>
       <div class="top">
-        <div v-if="isReceived" class="tabs" role="tablist">
-          <button v-for="k in RECEIVED" :key="k" class="tab" role="tab" :class="{ active: tab === k }"
+        <div v-if="pageTabs.length" class="tabs" role="tablist">
+          <button v-for="k in pageTabs" :key="k" class="tab" role="tab" :class="{ active: tab === k }"
                   :aria-selected="tab === k" @click="tab !== k && router.push(byKey[k].path)">
             {{ t('blue_team.tabs.' + k) }}
           </button>

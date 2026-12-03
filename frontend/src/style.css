@@ -87,6 +87,11 @@
   --accent: #b25a07;
   --accent-soft: #fcf1e3;
 }
+/* Encerradas: green for Corrigidas (the default), slate for Aceitas sem correção, a decision. */
+[data-entity="bt-closed"] {
+  --accent: #4f6178;
+  --accent-soft: #eef1f5;
+}
 
 /* Dark theme (theme.js sets data-theme="dark" on <html>): the same tokens, swapped. Pills and
    soft fills become translucent tints so they sit on any dark surface. The palette follows the
@@ -148,6 +153,11 @@
   --accent: #f0a14a;
   --accent-soft: rgba(240, 161, 74, .15);
   --accent-contrast: #1c1003;
+}
+[data-theme="dark"][data-entity="bt-closed"] {
+  --accent: #a9b8c9;
+  --accent-soft: rgba(169, 184, 201, .14);
+  --accent-contrast: #0d141c;
 }
 
 * { box-sizing: border-box; }

@@ -28,8 +28,8 @@ const error = ref('')
 const notice = ref('')
 const rv = ref('')
 
-// Opened from Recebidas, it keeps that tab's color (style.css).
-document.documentElement.setAttribute('data-entity', { new: 'bt-new', awaitingRv: 'bt-wait' }[route.query.from] || 'vulns')
+// Opened from a tab of Recebidas or Encerradas, it keeps that tab's color (style.css).
+document.documentElement.setAttribute('data-entity', { new: 'bt-new', awaitingRv: 'bt-wait', riskAccepted: 'bt-closed' }[route.query.from] || 'vulns')
 onUnmounted(() => document.documentElement.removeAttribute('data-entity'))
 
 const STEPS = [

@@ -39,11 +39,11 @@ async function fixingRv() {
   return (await recordRv(v.id)).data
 }
 
-// Opens a section from the left rail (through its group's flyout when it is in one); Novas and
-// Aguardando RV are the tabs of Recebidas.
+// Opens a section from the left rail; Recebidas and Encerradas hold theirs as tabs.
+const TAB_OF = { 'Novas': 'Recebidas', 'Aguardando RV': 'Recebidas', 'Corrigidas': 'Encerradas', 'Aceitas sem correção': 'Encerradas' }
 async function section(page, label) {
-  if (!['Novas', 'Aguardando RV'].includes(label)) return navTo(page, label)
-  await navTo(page, 'Recebidas')
+  if (!TAB_OF[label]) return navTo(page, label)
+  await navTo(page, TAB_OF[label])
   await page.click(`.top .tabs .tab:has-text("${label}")`)
 }
 
@@ -63,7 +63,7 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   // Its own rail, nothing of the red team's.
   // Its own rail: one item per section, nothing of the red team's.
   await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Recebidas', 'Em andamento', 'Encerradas'])
-  await expect(page.locator('.sidebar .navSub')).toHaveText(['Corrigidas', 'Aceitas sem correção'])
+  await expect(page.locator('.sidebar .navSub')).toHaveCount(0)
   // Recebidas: Novas and Aguardando RV as tabs, each in its own color.
   await expect(page.locator('.top .tabs .tab')).toHaveText(['Novas', 'Aguardando RV'])
   await expect(page.locator('.top .tabs .tab.active')).toHaveText('Novas')
@@ -106,6 +106,12 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   await expect(page.locator('html')).toHaveAttribute('data-entity', 'bt-wait')
   await section(page, 'Em andamento')
   await expect(page.locator('tbody tr', { hasText: id })).toContainText(rv)
+  // Encerradas: Corrigidas | Aceitas sem correção, in their own colors.
+  await section(page, 'Aceitas sem correção')
+  await expect(page.locator('.top .tabs .tab')).toHaveText(['Corrigidas', 'Aceitas sem correção'])
+  await expect(page.locator('html')).toHaveAttribute('data-entity', 'bt-closed')
+  await section(page, 'Corrigidas')
+  await expect(page.locator('html')).toHaveAttribute('data-entity', 'vulns')
 })
 
 test('red-team pages are out of reach for a Blue Team account', async ({ page }) => {

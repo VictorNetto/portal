@@ -38,9 +38,8 @@ const allNavItems = [
     children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
   },
 ]
-// D17: the Blue Team's rail. Recebidas is one page with Novas and Aguardando RV as tabs; Em
-// andamento stands alone; the closed sections (Corrigidas, Aceitas sem correção) are a group,
-// like Relatórios.
+// D17: the Blue Team's rail: Recebidas (tabs Novas | Aguardando RV), Em andamento, Encerradas
+// (tabs Corrigidas | Aceitas sem correção). The tabs are in BlueTeamInboxView, like the Hub's.
 const btSection = (key) => {
   const s = SECTIONS.find((x) => x.key === key)
   return { icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }
@@ -49,7 +48,7 @@ const blueTeamItems = [
   // One page with two tabs, like the Hub's Vulnerabilidades | Relatórios (BlueTeamInboxView).
   { icon: btSection('new').icon, label: 'blue_team.groups.received', to: '/blue-team/new', sections: ['new', 'awaitingRv'] },
   btSection('inProgress'),
-  { icon: btSection('fixed').icon, label: 'blue_team.groups.closed', children: [btSection('fixed'), btSection('riskAccepted')] },
+  { icon: btSection('fixed').icon, label: 'blue_team.groups.closed', to: '/blue-team/fixed', sections: ['fixed', 'riskAccepted'] },
 ]
 const isBlueTeam = computed(() => auth.user?.role === 'blue_team')
 // D18: a dashboard account has only the dashboards.
