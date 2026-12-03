@@ -50,6 +50,12 @@ const tabActions = computed(() => SECTION_ACTIONS[tab.value])
 const selectable = computed(() => tabActions.value.length > 0)
 // Aguardando RV shows lotes, not one flat list.
 const isLotes = computed(() => tab.value === 'awaitingRv')
+// Recebidas: Novas and Aguardando RV are two tabs of one page, like the Hub's Vulnerabilidades |
+// Relatórios, each in its own color (style.css: bt-new blue, bt-wait amber).
+const RECEIVED = ['new', 'awaitingRv']
+const isReceived = computed(() => RECEIVED.includes(tab.value))
+const ENTITY = { new: 'bt-new', awaitingRv: 'bt-wait' }
+watch(tab, (k) => document.documentElement.setAttribute('data-entity', ENTITY[k] || 'vulns'), { immediate: true })
 
 // The filter applies within the tab (the report field is matched by name, as in the Hub).
 const query = ref('')
@@ -313,12 +319,12 @@ async function submitRvForm() {
 }
 
 onMounted(() => {
-  document.documentElement.setAttribute('data-entity', 'vulns')
   document.addEventListener('click', onDocClick)
   window.addEventListener('keydown', onKeydown)
   load()
 })
 onUnmounted(() => {
+  document.documentElement.removeAttribute('data-entity')
   document.removeEventListener('click', onDocClick)
   window.removeEventListener('keydown', onKeydown)
 })
@@ -329,11 +335,17 @@ onUnmounted(() => {
     <div class="page">
       <div class="pageTop">
         <div class="titleBlock">
-          <h1>{{ t('blue_team.tabs.' + tab) }}</h1>
+          <h1>{{ isReceived ? t('blue_team.groups.received') : t('blue_team.tabs.' + tab) }}</h1>
           <p>{{ t('blue_team.hints.' + tab) }}</p>
         </div>
       </div>
       <div class="top">
+        <div v-if="isReceived" class="tabs" role="tablist">
+          <button v-for="k in RECEIVED" :key="k" class="tab" role="tab" :class="{ active: tab === k }"
+                  :aria-selected="tab === k" @click="tab !== k && router.push(byKey[k].path)">
+            {{ t('blue_team.tabs.' + k) }}
+          </button>
+        </div>
         <FilterBar ref="filterBar" v-model="query" class="filter" :keys="BLUE_TEAM_FILTER_KEYS" help="filter.blueTeamHelp" />
         <!-- Only while something is selected, so the filter reaches the right edge otherwise. -->
         <div v-if="selected.size" class="toolbar">
@@ -478,6 +490,11 @@ onUnmounted(() => {
 .page > .tablePanel, .page > .lotes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .filter { flex: 1 1 auto; min-width: 0; }
+/* The Hub's tabs. */
+.tabs { display: flex; gap: 24px; align-items: center; flex: 0 0 auto; }
+.tab { border: 0; background: transparent; color: var(--muted); padding: 10px 0 9px; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab:hover:not(.active) { color: var(--text); }
+.tab.active { color: var(--text); border-color: var(--accent); }
 .toolbar { display: flex; gap: 10px; align-items: center; flex: 0 0 auto; }
 .selectionHint { color: var(--muted); font-size: 12px; }
 .batchWrap { position: relative; }

@@ -28,7 +28,8 @@ const error = ref('')
 const notice = ref('')
 const rv = ref('')
 
-document.documentElement.setAttribute('data-entity', 'vulns')
+// Opened from Recebidas, it keeps that tab's color (style.css).
+document.documentElement.setAttribute('data-entity', { new: 'bt-new', awaitingRv: 'bt-wait' }[route.query.from] || 'vulns')
 onUnmounted(() => document.documentElement.removeAttribute('data-entity'))
 
 const STEPS = [

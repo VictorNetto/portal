@@ -133,8 +133,11 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
   separate admin rail.
 
 The Blue Team (D17) and dashboard accounts (D18) have their own short rails. The Blue Team's has
-three entries: **Recebidas** (group: Novas, Aguardando RV), **Em andamento**, and **Encerradas**
-(group: Corrigidas, Aceitas sem correção); its groups behave like Relatórios.
+three entries: **Recebidas**, **Em andamento**, and **Encerradas** (group: Corrigidas, Aceitas sem
+correção, behaving like Relatórios). Recebidas is one page with the Hub's tabs, *Novas |
+Aguardando RV* (the routes stay `/blue-team/new` and `/blue-team/awaiting-rv`), and each tab has
+its own accent, set through `data-entity` like the Hub's reports: `bt-new` blue, `bt-wait` amber
+(light and dark tokens in style.css). A vuln opened from a tab keeps its color.
 
 Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with two additions (SPEC §17):
 - when the header checkbox selects a whole page and the filter matches more, a bar offers

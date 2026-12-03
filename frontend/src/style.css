@@ -77,6 +77,16 @@
   --accent: #4f46e5;
   --accent-soft: #eeedfc;
 }
+/* The Blue Team's Recebidas, two tabs like the Hub's: blue for what just arrived (Novas), amber
+   for what waits on the RV tool (Aguardando RV). */
+[data-entity="bt-new"] {
+  --accent: #1d6fd1;
+  --accent-soft: #e8f1fc;
+}
+[data-entity="bt-wait"] {
+  --accent: #b25a07;
+  --accent-soft: #fcf1e3;
+}
 
 /* Dark theme (theme.js sets data-theme="dark" on <html>): the same tokens, swapped. Pills and
    soft fills become translucent tints so they sit on any dark surface. The palette follows the
@@ -128,6 +138,16 @@
   --accent: #9d98ff;
   --accent-soft: rgba(157, 152, 255, .15);
   --accent-contrast: #0e0c2b;
+}
+[data-theme="dark"][data-entity="bt-new"] {
+  --accent: #5cb8f0;
+  --accent-soft: rgba(92, 184, 240, .15);
+  --accent-contrast: #04121c;
+}
+[data-theme="dark"][data-entity="bt-wait"] {
+  --accent: #f0a14a;
+  --accent-soft: rgba(240, 161, 74, .15);
+  --accent-contrast: #1c1003;
 }
 
 * { box-sizing: border-box; }

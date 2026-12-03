@@ -5,7 +5,7 @@ The Red Team finds vulnerabilities, and the Blue Team decides what to do with th
 
 ## Signing in
 
-The first time, use the temporary password the portal's administrator gave you; the portal asks for a new password before going on. Once you are in, the menu on the left has a section for each stage of the work, explained in [The sections and the vulnerabilities](#def-secoes). They sit in three entries: **Received**, with *New* and *Awaiting RV*; **In progress**; and **Closed**, with *Fixed* and *Accepted without fix*. The ☰ button at the top shows the names; with the menu closed, hover over an icon, and the entries with two sections show them beside it. In the top right corner, the button with your user holds the language, this documentation, your profile, the session time and the button to sign out.
+The first time, use the temporary password the portal's administrator gave you; the portal asks for a new password before going on. Once you are in, the menu on the left has a section for each stage of the work, explained in [The sections and the vulnerabilities](#def-secoes). They sit in three entries: **Received**, one page with two tabs, *New* (in blue) and *Awaiting RV* (in amber), like the tabs in Operations; **In progress**; and **Closed**, with *Fixed* and *Accepted without fix*. The ☰ button at the top shows the names; with the menu closed, hover over an icon, and *Closed* shows its two sections beside it. In the top right corner, the button with your user holds the language, this documentation, your profile, the session time and the button to sign out.
 
 ## What you see
 

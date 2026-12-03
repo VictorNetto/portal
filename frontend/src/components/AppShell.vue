@@ -38,14 +38,16 @@ const allNavItems = [
     children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
   },
 ]
-// D17: the Blue Team's rail. The sections before the RV ID (Novas, Aguardando RV) and the closed
-// ones (Corrigidas, Aceitas sem correção) are groups, like Relatórios; Em andamento stands alone.
+// D17: the Blue Team's rail. Recebidas is one page with Novas and Aguardando RV as tabs; Em
+// andamento stands alone; the closed sections (Corrigidas, Aceitas sem correção) are a group,
+// like Relatórios.
 const btSection = (key) => {
   const s = SECTIONS.find((x) => x.key === key)
   return { icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }
 }
 const blueTeamItems = [
-  { icon: btSection('new').icon, label: 'blue_team.groups.received', children: [btSection('new'), btSection('awaitingRv')] },
+  // One page with two tabs, like the Hub's Vulnerabilidades | Relatórios (BlueTeamInboxView).
+  { icon: btSection('new').icon, label: 'blue_team.groups.received', to: '/blue-team/new', sections: ['new', 'awaitingRv'] },
   btSection('inProgress'),
   { icon: btSection('fixed').icon, label: 'blue_team.groups.closed', children: [btSection('fixed'), btSection('riskAccepted')] },
 ]
@@ -66,6 +68,7 @@ function isActive(item) {
   if (!item.to) return false
   // A vulnerability page keeps the section it was opened from lit.
   if (item.section) return route.path === item.to || route.query.from === item.section
+  if (item.sections) return item.sections.some((k) => route.meta.section === k || route.query.from === k)
   if (item.to === '/hub') {
     return route.path === '/hub' ||
       (route.path.startsWith('/vulnerabilities/') && route.path !== '/vulnerabilities/new')
