@@ -1,0 +1,228 @@
+"""The Blue Team integration layout (D17): the columns of the lote export file and of the file
+that comes back with the RV IDs. An admin sets both in the UI (Integração Blue Team).
+
+Export: an ordered list of columns, each a header (free text, what the RV tool expects) and the
+data that fills it, picked from a fixed catalog, so nothing the Blue Team must not see (internal
+notes, operators) can be put in a file.
+
+Import: the columns the returned file is read by, matched by header (case and surrounding spaces
+ignored; other columns ignored): exactly one holds the vuln's key (its internal ID) and one its
+RV ID. By default these are the export's own key column and its empty "ID RV" column, so a file
+goes out and comes back unchanged.
+"""
+
+from datetime import datetime
+from decimal import Decimal
+from types import SimpleNamespace
+from zoneinfo import ZoneInfo
+
+from fastapi import HTTPException, Request, status
+from sqlalchemy.orm import Session
+
+from app import audit, render
+from app.config import settings
+from app.models.app_setting import AppSetting
+from app.models.enums import AuditAction
+from app.models.user import User
+
+KEY = "blue_team_layout"
+
+# Export data: key -> what fills the column. "fixed" takes the column's own `value`.
+EXPORT_FIELDS = (
+    "lote", "internal_id", "identifier", "cvss", "severity", "cvss_vector", "cwe", "targets",
+    "report", "report_number", "report_name", "sent_at", "accepted_at", "description",
+    "mitigation", "references", "fixed", "empty",
+)
+# Import data: what a column of the returned file holds.
+IMPORT_FIELDS = ("internal_id", "rv_id")
+
+MAX_COLUMNS = 40
+MAX_HEADER = 100
+MAX_FIXED = 200
+
+DEFAULT = {
+    "export": [
+        {"header": "Lote", "field": "lote"},
+        {"header": "ID interno", "field": "internal_id"},
+        {"header": "Identificador", "field": "identifier"},
+        {"header": "CVSS", "field": "cvss"},
+        {"header": "Severidade", "field": "severity"},
+        {"header": "Vetor CVSS", "field": "cvss_vector"},
+        {"header": "CWE", "field": "cwe"},
+        {"header": "Alvos", "field": "targets"},
+        {"header": "Relatório", "field": "report"},
+        {"header": "Enviada em", "field": "sent_at"},
+        {"header": "Aceita em", "field": "accepted_at"},
+        {"header": "Descrição", "field": "description"},
+        {"header": "Mitigação / Solução", "field": "mitigation"},
+        {"header": "Referências", "field": "references"},
+        {"header": "ID RV", "field": "empty"},
+    ],
+    "import": [
+        {"header": "ID interno", "field": "internal_id"},
+        {"header": "ID RV", "field": "rv_id"},
+    ],
+}
+
+
+# --- reading and saving ------------------------------------------------------------------
+
+def _norm(header: str) -> str:
+    return " ".join(header.split()).casefold()
+
+
+def validate(layout: dict) -> dict:
+    """A clean copy of `layout`, or 422 naming every problem."""
+    problems: list[str] = []
+    out: dict = {"export": [], "import": []}
+    for part, fields in (("export", EXPORT_FIELDS), ("import", IMPORT_FIELDS)):
+        cols = layout.get(part) or []
+        if not cols:
+            problems.append(f"{part}: at least one column")
+        if len(cols) > MAX_COLUMNS:
+            problems.append(f"{part}: at most {MAX_COLUMNS} columns")
+        seen: set[str] = set()
+        for i, col in enumerate(cols, start=1):
+            header = " ".join(str(col.get("header") or "").split())
+            field = col.get("field")
+            if not header:
+                problems.append(f"{part} column {i}: a header is required")
+            elif len(header) > MAX_HEADER:
+                problems.append(f"{part} column {i}: header longer than {MAX_HEADER} characters")
+            elif _norm(header) in seen:
+                problems.append(f"{part} column {i}: header '{header}' is repeated")
+            seen.add(_norm(header))
+            if field not in fields:
+                problems.append(f"{part} column {i}: unknown data '{field}'")
+            clean = {"header": header, "field": field}
+            if part == "export" and field == "fixed":
+                value = str(col.get("value") or "")
+                if len(value) > MAX_FIXED:
+                    problems.append(f"export column {i}: fixed text longer than {MAX_FIXED} characters")
+                clean["value"] = value
+            out[part].append(clean)
+    for field in IMPORT_FIELDS:
+        n = sum(1 for c in out["import"] if c["field"] == field)
+        if n != 1:
+            problems.append(f"import: exactly one column must hold '{field}' (found {n})")
+    if problems:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, "; ".join(problems))
+    return out
+
+
+def get(session: Session) -> tuple[dict, AppSetting | None]:
+    row = session.get(AppSetting, KEY)
+    return (row.value if row else DEFAULT), row
+
+
+def save(session: Session, layout: dict, user: User, request: Request) -> tuple[dict, AppSetting]:
+    clean = validate(layout)
+    row = session.get(AppSetting, KEY, with_for_update=True)
+    if row is None:
+        row = AppSetting(key=KEY, value=clean, version=1, updated_by=user.id)
+        session.add(row)
+    else:
+        row.value, row.version, row.updated_by = clean, row.version + 1, user.id
+        row.updated_at = datetime.utcnow()
+    session.flush()
+    audit.record(
+        session, action=AuditAction.update, user_id=user.id, entity_type="setting",
+        detail={"setting": KEY, "version": row.version,
+                "export": [c["header"] for c in clean["export"]],
+                "import": [c["header"] for c in clean["import"]]},
+        request=request,
+    )
+    session.commit()
+    session.refresh(row)
+    return row.value, row
+
+
+# --- rendering a lote ----------------------------------------------------------------------
+
+_TZ = ZoneInfo(settings.portal_timezone)
+
+
+def _local(d) -> str:
+    if not d:
+        return ""
+    if d.tzinfo is None:   # stored as UTC
+        from datetime import UTC
+        d = d.replace(tzinfo=UTC)
+    return d.astimezone(_TZ).strftime("%d/%m/%Y %H:%M")
+
+
+def _value(col: dict, v, group):
+    f = col["field"]
+    report = getattr(v, "report", None)
+    shown = lambda key: render.shown(v, key)  # noqa: E731 - a section left out of the documents is empty
+    if f == "lote":
+        return group.number
+    if f == "cvss":
+        return float(v.cvss_score) if v.cvss_score is not None else None
+    if f == "severity":
+        return render.severity_label(v.cvss_score)
+    if f == "targets":
+        return "\n".join(render.vuln_targets(v))
+    if f == "references":
+        return "\n".join(render.vuln_refs(v))
+    if f == "report":
+        return render.report_label(report) if report else ""
+    if f == "report_number":
+        return (report.internal_id or "") if report else ""
+    if f == "report_name":
+        return report.name if report else ""
+    if f in ("sent_at", "accepted_at"):
+        return _local(getattr(v, f))
+    if f in ("description", "mitigation"):
+        return (getattr(v, f) or "") if shown(f) else ""
+    if f == "fixed":
+        return col.get("value") or ""
+    if f == "empty":
+        return ""
+    return getattr(v, f, None) or ""   # internal_id, identifier, cvss_vector, cwe
+
+
+def table(layout: dict, group, vulns: list) -> tuple[list[str], list[list]]:
+    cols = layout["export"]
+    return [c["header"] for c in cols], [[_value(c, v, group) for c in cols] for v in vulns]
+
+
+def file(layout: dict, group, vulns: list, fmt: str) -> bytes:
+    headers, rows = table(layout, group, vulns)
+    if fmt == "xlsx":
+        return render.table_xlsx(f"Lote {group.number}", headers, rows)
+    return render.table_csv(headers, rows)
+
+
+# --- a sample, for the admin's preview ---------------------------------------------------------
+
+_SAMPLES = [
+    ("VULN-0042", "Injeção de SQL no login do Portal do Cliente", "9.8",
+     "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "CWE-89", ["10.0.0.5", "portal.exemplo.com.br"], True,
+     "O parâmetro `usuario` é concatenado na consulta SQL sem tratamento.", "Usar consultas parametrizadas."),
+    ("VULN-0043", "Senha padrão no painel do roteador de borda", "8.1",
+     "CVSS:3.1/AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:H/A:H", "CWE-1392", ["10.0.0.1"], True,
+     "O painel aceita o usuário e a senha de fábrica.", "Trocar a senha e restringir o acesso ao painel."),
+    ("VULN-0044", "Cabeçalhos de segurança ausentes na intranet", "5.3",
+     "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:L/I:N/A:N", "CWE-693", ["intranet.exemplo.com.br"], False,
+     "As respostas não trazem CSP nem HSTS.", "Configurar os cabeçalhos no proxy reverso."),
+    ("VULN-0045", "Listagem de diretórios no servidor de arquivos", "4.3",
+     "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:U/C:L/I:N/A:N", "CWE-548", ["files.exemplo.com.br", "10.0.2.15"], True,
+     "O servidor lista o conteúdo das pastas sem índice.", "Desativar a listagem de diretórios."),
+    ("VULN-0046", "Versão do servidor exposta no banner", "2.6",
+     "CVSS:3.1/AV:N/AC:H/PR:N/UI:R/S:U/C:L/I:N/A:N", "CWE-200", ["api.exemplo.com.br"], False,
+     "O cabeçalho Server revela o produto e a versão.", "Ocultar a versão no cabeçalho."),
+]
+
+
+def sample() -> tuple[SimpleNamespace, list[SimpleNamespace]]:
+    """Five made-up vulns of a made-up lote, for the preview and the sample file."""
+    now = datetime.utcnow()
+    report = SimpleNamespace(internal_id="OP-0012", name="Avaliação da Rede do Data Center")
+    vulns = [SimpleNamespace(
+        internal_id=iid, identifier=ident, cvss_score=Decimal(score), cvss_vector=vector, cwe=cwe,
+        targets=targets, references=["https://owasp.org/www-project-top-ten/"],
+        report=report if in_report else None, sent_at=now, accepted_at=now, export_hidden=[],
+        description=desc, mitigation=fix,
+    ) for iid, ident, score, vector, cwe, targets, in_report, desc, fix in _SAMPLES]
+    return SimpleNamespace(number=7), vulns

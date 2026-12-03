@@ -35,7 +35,10 @@ const allNavItems = [
   // Administration: a group like Relatórios, after the other entries.
   {
     icon: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M14 4v4M8 10v4M16 16v4', label: 'nav.admin', adminOnly: true,
-    children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
+    children: [
+      { label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' },
+      { label: 'nav.btIntegration', to: '/blue-team-integration' },
+    ],
   },
 ]
 // D17: the Blue Team's rail: Recebidas (tabs Novas | Aguardando RV), Em andamento (Em correção |

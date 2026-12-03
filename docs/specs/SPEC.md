@@ -711,6 +711,8 @@ entry, which may have no user and never a key (D16).
   `kind`, `entity_type` (`vulnerability` / `report` / `batch`), `entity_id`, `params` (jsonb:
   number, name, statuses, reason, count, batch, actor's shown name), `created_at`, `read_at`,
   `resolved_at` (the action was taken).
+- `app_settings`: portal-wide settings an admin changes — `key` (PK; `blue_team_layout`, §17),
+  `value` (jsonb), `version`, `updated_at`, `updated_by`.
 
 ### 15.13 Indexes
 
@@ -787,11 +789,18 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     kept (API, audit, the file) but not shown in the UI.
   - **Exportar** (`GET /blue-team/rv-groups/{id}/export?format=xlsx|csv`) gives the whole lote,
     never part of it nor several lotes together, for the tool that opens the RVs; it can be
-    downloaded again, and the lote records the last export (when, who, how many times). Columns,
-    provisional: Lote, ID interno, Identificador, CVSS, Severidade, Vetor CVSS, CWE, Alvos,
-    Relatório, Enviada em, Aceita em, Descrição, Mitigação / Solução, Referências, and **ID RV**,
-    left blank for the tool. Sections left out of the documents are empty; CSV is UTF-8 with a
-    BOM, and text that a spreadsheet would run as a formula is prefixed with `'`.
+    downloaded again, and the lote records the last export (when, who, how many times). The
+    columns follow the admin's layout (below). Sections left out of the documents are empty; CSV is
+    UTF-8 with a BOM, and text that a spreadsheet would run as a formula is prefixed with `'`.
+  - **Layout (Integração Blue Team, admins; `GET/PUT /blue-team-layout`, `POST
+    /blue-team-layout/preview` and `/sample?format=`).** Export: an ordered list of columns, each a
+    free header and a data from a fixed catalog (`lote`, `internal_id`, `identifier`, `cvss`,
+    `severity`, `cvss_vector`, `cwe`, `targets`, `report`, `report_number`, `report_name`, `sent_at`,
+    `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, `empty`); no
+    internal notes or operators. Import: columns matched by header (case and spaces ignored,
+    others ignored), exactly one `internal_id` and one `rv_id`. Headers unique, 1–40 columns.
+    Stored in `app_settings` (`blue_team_layout`, with a version); every save audited. The default
+    is the original file, and the import mirrors its key and empty RV columns.
   - **Tirar do lote** (`DELETE /blue-team/rv-groups/{id}/vulnerabilities/{vid}`) and **Cancelar**
     (`DELETE /blue-team/rv-groups/{id}`) return vulns to *Novas* (acceptance cleared).
   - A member may still get its RV ID typed in, or its risk accepted: the first ends its wait (the

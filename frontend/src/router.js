@@ -5,6 +5,7 @@ import HubView from './views/HubView.vue'
 import VulnDetailView from './views/VulnDetailView.vue'
 import UsersView from './views/UsersView.vue'
 import ApiKeysView from './views/ApiKeysView.vue'
+import BlueTeamIntegrationView from './views/BlueTeamIntegrationView.vue'
 import AuditView from './views/AuditView.vue'
 import ProfileView from './views/ProfileView.vue'
 import TemplatesView from './views/TemplatesView.vue'
@@ -30,6 +31,7 @@ const routes = [
   { path: '/vulnerabilities/:id', name: 'vuln-detail', component: VulnDetailView },
   { path: '/users', name: 'users', component: UsersView, meta: { adminOnly: true } },
   { path: '/api-keys', name: 'api-keys', component: ApiKeysView, meta: { adminOnly: true } },
+  { path: '/blue-team-integration', name: 'bt-integration', component: BlueTeamIntegrationView, meta: { adminOnly: true } },
   { path: '/reports/new', name: 'report-new', component: ReportView },
   { path: '/reports/:id', name: 'report-detail', component: ReportView },
   { path: '/reports/:rid/vulnerabilities/new', name: 'report-vuln-new', component: VulnDetailView },

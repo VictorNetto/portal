@@ -128,7 +128,9 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
 - Dashboards (admin)
 - Logs de Auditoria / Audit Logs (auditor)
 - Administração / Administration (admin; group, last entry): Usuários, Logs de Auditoria,
-  Chaves de API. A group behaves like Relatórios: a flyout beside the icon on the collapsed
+  Chaves de API, Integração Blue Team (the export/import column tables, lettered A, B, C… with
+  Subir / Descer / Remover text buttons, a live preview of five sample rows and sample files;
+  leaving with unsaved changes asks first). A group behaves like Relatórios: a flyout beside the icon on the collapsed
   rail, indented entries when expanded. There is no
   separate admin rail.
 

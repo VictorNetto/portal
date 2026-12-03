@@ -86,7 +86,7 @@ test.describe('administration', () => {
     await loginUI(page, 'admin', 'admin')
     const group = page.locator('.sidebar .navGroup:has(.navItem[aria-label="Administração"])')
     const subs = () => group.locator('.navSub').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')))
-    expect(await subs()).toEqual(['Usuários', 'Logs de Auditoria', 'Chaves de API'])
+    expect(await subs()).toEqual(['Usuários', 'Logs de Auditoria', 'Chaves de API', 'Integração Blue Team'])
     await navTo(page, 'Usuários')
     await expect(page).toHaveURL(/\/users/)
     await expect(nav(page, 'Administração')).toHaveClass(/active/)
@@ -194,4 +194,54 @@ test.describe('administration', () => {
     await page.goto('/audit-logs')
     await expect(page).toHaveURL(/\/hub/)
   })
+})
+
+test('Blue Team integration: the export and import columns, with a live preview', async ({ page }) => {
+  const restore = async () => {
+    const { data } = await api('/blue-team-layout', { token: admin })
+    await api('/blue-team-layout', { token: admin, method: 'PUT', body: data.default })
+  }
+  await restore()
+  try {
+    autoDialogs(page)
+    await loginUI(page, 'admin', 'admin')
+    await navTo(page, 'Integração Blue Team')
+    const exp = page.locator('[data-part="export"]')
+    await expect(exp.locator('.cols tbody tr')).toHaveCount(15)
+    await expect(exp.locator('.cols tbody td.n').nth(14)).toHaveText('O')               // lettered like a spreadsheet
+    await expect(page.locator('.btn.primary', { hasText: 'Salvar' })).toBeDisabled()     // nothing changed yet
+
+    // Rename a header, add a fixed column: the preview follows what is on screen.
+    await exp.locator('.cols tbody tr').nth(1).locator('.headerInput').fill('Chave')
+    await exp.locator('.addBtn').click()
+    const last = exp.locator('.cols tbody tr').last()
+    await last.locator('.headerInput').fill('Área')
+    await last.locator('select').selectOption('fixed')
+    await last.locator('.valueInput').fill('Segurança')
+    await expect(exp.locator('.previewTable thead th').nth(1)).toHaveText('Chave')
+    await expect(exp.locator('.previewTable tbody tr')).toHaveCount(5)
+    await expect(exp.locator('.previewTable tbody tr').first().locator('td').last()).toHaveText('Segurança')
+    // A repeated header is shown as a problem, not saved.
+    await last.locator('.headerInput').fill('chave')
+    await expect(exp.locator('.previewError')).toContainText('repeated')
+    await last.locator('.headerInput').fill('Área')
+
+    // Move it to the top, save, and it stays after a reload.
+    for (let i = 15; i > 0; i--) await exp.locator('.cols tbody tr').nth(i).locator('.tools .link').first().click()   // ↑ follows the row
+    await page.click('.btn.primary:has-text("Salvar")')
+    await expect(page.locator('.flash.ok .text')).toContainText('Layout salvo')
+    await page.reload()
+    await expect(exp.locator('.cols tbody tr').first().locator('.headerInput')).toHaveValue('Área')
+    await expect(page.locator('.meta')).toContainText('Versão')
+    const { data } = await api('/blue-team-layout', { token: admin })
+    expect(data.layout.export[0]).toEqual({ header: 'Área', field: 'fixed', value: 'Segurança' })
+
+    // The import must keep one key column and one RV column.
+    const imp = page.locator('[data-part="import"]')
+    await imp.locator('.cols tbody tr').last().locator('.tools .danger').click()
+    await page.click('.btn.primary:has-text("Salvar")')
+    await expect(page.locator('.flash.err .text')).toContainText("exactly one column must hold 'rv_id'")
+  } finally {
+    await restore()
+  }
 })

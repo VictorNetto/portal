@@ -94,6 +94,12 @@ export const blueTeamTransition = (id, to) =>
   api(`/blue-team/vulnerabilities/${id}/transition`, { method: 'POST', body: { to } })
 export const blueTeamSetRv = (id, rvId) =>
   api(`/blue-team/vulnerabilities/${id}/rv`, { method: 'POST', body: { rv_id: rvId } })
+// Integração Blue Team (admins): the columns of the lote export and of the RV import.
+export const getBtLayout = () => api('/blue-team-layout')
+export const saveBtLayout = (layout) => api('/blue-team-layout', { method: 'PUT', body: layout })
+export const previewBtLayout = (layout) => api('/blue-team-layout/preview', { method: 'POST', body: layout })
+export const sampleBtLayout = (layout, format) =>
+  downloadAuthed(`/blue-team-layout/sample?format=${format}`, `exemplo-lote.${format}`, { method: 'POST', body: layout })
 // Lotes (D17): vulns accepted together, exported together for the RV tool.
 export const blueTeamAcceptMany = (ids) => api('/blue-team/rv-groups', { method: 'POST', body: { vuln_ids: ids } })
 export const blueTeamGroups = () => api('/blue-team/rv-groups')

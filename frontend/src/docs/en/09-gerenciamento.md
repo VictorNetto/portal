@@ -33,6 +33,27 @@ The list of keys shows each one's scopes, expiry and last use, which helps to sp
 
 The `vulns:import` scope calls for extra care, because it lets the key create vulnerabilities with past statuses, dates and numbers. Give it only to the key of the script that brings in past vulnerabilities, and revoke that key when the import is done.
 
+<!-- page: adm-integracao -->
+# Blue Team integration
+
+The Blue Team exports each lote of accepted vulnerabilities to the tool where the RVs are opened, and the file later comes back to the portal with the RV IDs. Each tool expects its own columns, so the administrator says what those files look like, on the **Blue Team integration** page, in the Administration group. The Blue Team configures nothing: it only exports and imports.
+
+## The export columns
+
+The **Export** section is the list of the file's columns, in the order they appear in it, lettered as in a spreadsheet (A, B, C…). Each column has a **header**, the name the tool expects, written however you like, and a **data**, what the portal puts in it, picked from a list: the internal ID, the identifier, the CVSS score, the severity, the CVSS vector, the CWE, the targets, the report, the sending and acceptance dates, the description, the mitigation, the references and the lote number. There is also **fixed text**, which repeats the same text on every row, such as your team's name, and **empty**, a blank column for the tool to fill in, like the RV ID's. Internal notes and operators are not in the list: they never go to the Blue Team.
+
+Use **Add column** to create one, **Move up** and **Move down** to change the order and **Remove** to take it out. Two headers can't be the same.
+
+Below the list, the **preview** shows the header and five rows with sample vulnerabilities, the way the file will come out, and **Download sample** makes that file in Excel or CSV, so you can try it in the tool before saving.
+
+## The import columns
+
+The **Import** section says how to read the file that comes back. The portal finds the columns by their header, ignoring case and spaces, and ignores the others. One column must bring the **internal ID**, which identifies the vulnerability, and another the **RV ID**. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
+
+## Saving
+
+Nothing changes until you click **Save**; leaving the page with changes asks first. The next exports use the new columns. **Restore default** brings back the original columns, which also only apply once saved. Each change is kept in the audit logs, and the page shows the current version, when and by whom it was saved.
+
 <!-- page: adm-templates -->
 # Approving templates
 

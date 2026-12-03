@@ -33,6 +33,27 @@ A lista de chaves mostra os escopos, a expiração e o último uso de cada uma, 
 
 O escopo `vulns:import` pede um cuidado a mais, porque deixa a chave criar vulnerabilidades com status, datas e números do passado. Dê-o apenas à chave do script que traz vulnerabilidades antigas, e revogue essa chave quando a importação terminar.
 
+<!-- page: adm-integracao -->
+# Integração Blue Team
+
+O Blue Team exporta cada lote de vulnerabilidades aceitas para a ferramenta onde os RVs são abertos, e o arquivo depois volta ao portal com os IDs de RV. Cada ferramenta espera as suas próprias colunas, e por isso é o administrador quem diz como esses arquivos são, na página **Integração Blue Team**, no grupo Administração. O Blue Team não configura nada: ele só exporta e importa.
+
+## As colunas da exportação
+
+A seção **Exportação** é a lista das colunas do arquivo, na ordem em que aparecem nele, identificadas por letras, como numa planilha (A, B, C…). Cada coluna tem um **cabeçalho**, o nome que a ferramenta espera, escrito como você quiser, e um **dado**, o que o portal põe nela, escolhido numa lista: o ID interno, o identificador, a nota CVSS, a severidade, o vetor CVSS, o CWE, os alvos, o relatório, as datas de envio e de aceitação, a descrição, a mitigação, as referências e o número do lote. Há também o **texto fixo**, que repete o mesmo texto em todas as linhas, como o nome da sua área, e o **vazio**, uma coluna em branco para a ferramenta preencher, como a do ID do RV. As notas internas e os operadores não estão na lista: nunca vão para o Blue Team.
+
+Use **Adicionar coluna** para criar uma, **Subir** e **Descer** para mudar a ordem e **Remover** para tirá-la. Dois cabeçalhos não podem ser iguais.
+
+Abaixo da lista, a **prévia** mostra o cabeçalho e cinco linhas com vulnerabilidades de exemplo, do jeito que o arquivo vai sair, e **Baixar exemplo** gera esse arquivo em Excel ou CSV, para você testar na ferramenta antes de salvar.
+
+## As colunas da importação
+
+A seção **Importação** diz como ler o arquivo que volta. O portal procura as colunas pelo cabeçalho, sem se importar com maiúsculas e espaços, e ignora as demais. Uma coluna precisa trazer o **ID interno**, que identifica a vulnerabilidade, e outra o **ID do RV**. O padrão são as mesmas colunas da exportação, a do ID interno e a coluna vazia do RV, para que o arquivo saia e volte sem nenhum ajuste.
+
+## Salvar
+
+Nada muda até você clicar em **Salvar**; ao sair da página com alterações, o portal pergunta antes. As exportações seguintes já usam as colunas novas. **Restaurar padrão** traz de volta as colunas originais, que também só valem depois de salvas. Cada mudança fica nos logs de auditoria, e a página mostra a versão atual, quando e por quem foi salva.
+
 <!-- page: adm-templates -->
 # Aprovação de templates
 

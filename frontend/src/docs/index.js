@@ -27,7 +27,7 @@ export const BOOK = [
       'api-rv', 'api-relatorios', 'api-erros'],
   },
   { id: 'dashboards', roles: DASHBOARD, pages: ['dash-consultas', 'dash-exemplos', 'dash-variaveis', 'dash-tv'] },
-  { id: 'gerenciamento', roles: ['admin'], pages: ['adm-usuarios', 'adm-chaves', 'adm-templates', 'adm-reservas'] },
+  { id: 'gerenciamento', roles: ['admin'], pages: ['adm-usuarios', 'adm-chaves', 'adm-integracao', 'adm-templates', 'adm-reservas'] },
   {
     id: 'blue-team', roles: BLUE_TEAM,
     pages: ['def-sessao', 'def-notificacoes', 'def-secoes', 'def-aceitar', 'def-risco', 'def-lote', 'def-filtros', 'def-depois'],

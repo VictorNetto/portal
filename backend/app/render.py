@@ -567,38 +567,21 @@ def vulnerabilities_xlsx(report, vulns: list) -> bytes:
     return out.getvalue()
 
 
-# --- public: a lote for the RV tool (D17) -----------------------------------------------------
-# Provisional columns, to be settled with the tool that creates the RVs. The last column is left
-# empty for that tool: the RV IDs come back in it when the file is reimported.
+# --- public: a table for the RV tool (D17) ----------------------------------------------------
+# The columns come from the admin's layout (services/bt_layout.py); these only write the file.
 _SEVERITY = (("Crítica", 9), ("Alta", 7), ("Média", 4), ("Baixa", 0.1))
 
 
-def _severity(score) -> str:
+def severity_label(score) -> str:
     if score is None:
         return ""
     return next((name for name, low in _SEVERITY if float(score) >= low), "Nenhuma")
 
 
-def _local_dt(d) -> str:
-    return d.strftime("%d/%m/%Y %H:%M") if d else ""
-
-
-RV_GROUP_HEADERS = ["Lote", "ID interno", "Identificador", "CVSS", "Severidade", "Vetor CVSS", "CWE",
-                    "Alvos", "Relatório", "Enviada em", "Aceita em", "Descrição", "Mitigação / Solução",
-                    "Referências", "ID RV"]
-
-
-def rv_group_rows(group, vulns: list) -> list[list]:
-    return [[
-        group.number, v.internal_id or "", v.identifier or "",
-        float(v.cvss_score) if v.cvss_score is not None else None, _severity(v.cvss_score),
-        v.cvss_vector or "", v.cwe or "", "\n".join(_vuln_targets(v)),
-        _report_label(v.report) if v.report else "",
-        _local_dt(v.sent_at), _local_dt(v.accepted_at),
-        (v.description or "") if shown(v, "description") else "",
-        (v.mitigation or "") if shown(v, "mitigation") else "",
-        "\n".join(_vuln_refs(v)), v.rv_id or "",
-    ] for v in vulns]
+# What a document shows of a vuln, also for the layout's columns.
+vuln_targets = _vuln_targets
+vuln_refs = _vuln_refs
+report_label = _report_label
 
 
 def _csv_cell(value) -> str:
@@ -609,30 +592,31 @@ def _csv_cell(value) -> str:
     return "'" + text if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
-def rv_group_csv(group, vulns: list) -> bytes:
+def table_csv(headers: list[str], rows: list[list]) -> bytes:
     """UTF-8 with a BOM, so Excel shows the accents; one header row."""
     import csv
 
     buf = io.StringIO()
     w = csv.writer(buf, lineterminator="\r\n")
-    w.writerow(RV_GROUP_HEADERS)
-    for row in rv_group_rows(group, vulns):
+    w.writerow([_csv_cell(h) for h in headers])
+    for row in rows:
         w.writerow([_csv_cell(c) if not isinstance(c, (int, float)) else c for c in row])
     return ("\ufeff" + buf.getvalue()).encode("utf-8")
 
 
-def rv_group_xlsx(group, vulns: list) -> bytes:
+def table_xlsx(title: str, headers: list[str], rows: list[list]) -> bytes:
     wb = Workbook()
     ws = wb.active
-    ws.title = f"Lote {group.number}"
-    ws.append(RV_GROUP_HEADERS)
-    for row in rv_group_rows(group, vulns):
+    ws.title = _CONTROL.sub("", title)[:31] or "Planilha"
+    _sheet_row(ws, headers)
+    for row in rows:
         _sheet_row(ws, row)
     for cell in ws[1]:
         cell.font = Font(bold=True, color="FFFFFF")
         cell.fill = PatternFill("solid", fgColor="4F46E5")
-    for i, w in enumerate([7, 12, 34, 7, 11, 38, 10, 30, 30, 16, 16, 60, 60, 40, 18], start=1):
-        ws.column_dimensions[get_column_letter(i)].width = w
+    for i, h in enumerate(headers, start=1):   # wide enough for the header, up to a long text
+        longest = max([len(h)] + [len(str(r[i - 1] or "")) for r in rows[:50]])
+        ws.column_dimensions[get_column_letter(i)].width = min(max(10, longest + 2), 60)
     for row in ws.iter_rows(min_row=2):
         for cell in row:
             cell.alignment = Alignment(wrap_text=True, vertical="top")

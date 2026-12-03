@@ -14,12 +14,12 @@ from fastapi import HTTPException, Request, status
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from app import audit, render
+from app import audit
 from app.models.attachment import Attachment
 from app.models.enums import AuditAction, VulnStatus
 from app.models.user import User
 from app.models.vulnerability import RvGroup, Vulnerability
-from app.services import notifications
+from app.services import bt_layout, notifications
 from app.services import vulnerability as vuln_svc
 
 RELEASED = (VulnStatus.sent, VulnStatus.fixing, VulnStatus.retesting, VulnStatus.fixed,
@@ -163,7 +163,8 @@ def get_group(session: Session, group_id: uuid.UUID, *, for_update: bool = False
 def export_group(session: Session, group_id: uuid.UUID, fmt: str, user: User, request: Request) -> tuple[bytes, str]:
     """The whole lote, as a file for the RV tool. Can be downloaded again at any time."""
     group, members = get_group(session, group_id, for_update=True)
-    data = render.rv_group_xlsx(group, members) if fmt == "xlsx" else render.rv_group_csv(group, members)
+    layout, _row = bt_layout.get(session)   # the columns the admin set (Integração Blue Team)
+    data = bt_layout.file(layout, group, members, fmt)
     group.exported_at = datetime.now(UTC)
     group.exported_by = user.id
     group.export_count += 1

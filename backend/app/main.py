@@ -12,6 +12,7 @@ from app.routers import (
     audit,
     auth,
     blue_team,
+    bt_layout,
     dashboards,
     integration,
     notifications,
@@ -69,6 +70,7 @@ app.include_router(report_templates.router)
 app.include_router(dashboards.router)
 app.include_router(dashboards.tv_router)
 app.include_router(notifications.router)
+app.include_router(bt_layout.router)
 
 
 @app.get("/health")

@@ -56,7 +56,7 @@ TEAM = [
 ]
 OPERATORS = ["jonathan", "michelle", "benjamin", "samantha", "theodore"]
 ORDER = list(VulnStatus)
-WIPED = ("notifications, dashboard_links, dashboards, audit_logs, attachments, rv_groups, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
+WIPED = ("app_settings, notifications, dashboard_links, dashboards, audit_logs, attachments, rv_groups, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
          "vulnerability_operators, vulnerability_viewers, vulnerabilities, reports, report_templates")
 
 
