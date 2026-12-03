@@ -5,7 +5,7 @@ O Red Team encontra vulnerabilidades, e o Blue Team decide o que fazer com elas.
 
 ## Entrando
 
-No primeiro acesso, use a senha temporária que o administrador do portal lhe passou; o portal pede uma senha nova antes de continuar. Depois de entrar, o menu à esquerda tem uma seção para cada etapa do trabalho, explicadas em [As seções e as vulnerabilidades](#def-secoes). O botão ☰ no topo mostra os nomes das seções; com o menu fechado, passe o mouse sobre um ícone. No canto superior direito, o botão com o seu usuário reúne o idioma, esta documentação, o seu perfil, o tempo da sessão e o botão para sair.
+No primeiro acesso, use a senha temporária que o administrador do portal lhe passou; o portal pede uma senha nova antes de continuar. Depois de entrar, o menu à esquerda tem uma seção para cada etapa do trabalho, explicadas em [As seções e as vulnerabilidades](#def-secoes). Elas ficam em três entradas: **Recebidas**, com *Novas* e *Aguardando RV*; **Em andamento**; e **Encerradas**, com *Corrigidas* e *Risco assumido*. O botão ☰ no topo mostra os nomes; com o menu fechado, passe o mouse sobre um ícone, e as entradas com duas seções as mostram ao lado. No canto superior direito, o botão com o seu usuário reúne o idioma, esta documentação, o seu perfil, o tempo da sessão e o botão para sair.
 
 ## O que você vê
 

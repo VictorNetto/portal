@@ -38,8 +38,17 @@ const allNavItems = [
     children: [{ label: 'nav.users', to: '/users' }, { label: 'nav.audit', to: '/audit-logs' }, { label: 'nav.apiKeys', to: '/api-keys' }],
   },
 ]
-// D17: the Blue Team's rail, one item per section.
-const blueTeamItems = SECTIONS.map((s) => ({ icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }))
+// D17: the Blue Team's rail. The sections before the RV ID (Novas, Aguardando RV) and the closed
+// ones (Corrigidas, Risco assumido) are groups, like Relatórios; Em andamento stands alone.
+const btSection = (key) => {
+  const s = SECTIONS.find((x) => x.key === key)
+  return { icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }
+}
+const blueTeamItems = [
+  { icon: btSection('new').icon, label: 'blue_team.groups.received', children: [btSection('new'), btSection('awaitingRv')] },
+  btSection('inProgress'),
+  { icon: btSection('fixed').icon, label: 'blue_team.groups.closed', children: [btSection('fixed'), btSection('riskAccepted')] },
+]
 const isBlueTeam = computed(() => auth.user?.role === 'blue_team')
 // D18: a dashboard account has only the dashboards.
 const dashboardItems = [{ icon: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z', label: 'nav.dashboards', to: '/dashboards' }]

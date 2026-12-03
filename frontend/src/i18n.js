@@ -631,6 +631,7 @@ const messages = {
     },
     blue_team: {
       tabs: { new: 'Novas', awaitingRv: 'Aguardando RV', inProgress: 'Em andamento', fixed: 'Corrigidas', riskAccepted: 'Risco assumido' },
+      groups: { received: 'Recebidas', closed: 'Encerradas' },
       hints: {
         new: 'Enviadas pelo Red Team e ainda não aceitas. Selecione as que serão tratadas juntas e aceite-as: elas formam um lote em Aguardando RV. Ou assuma o risco.',
         awaitingRv: 'Aceitas, em lotes. Exporte cada lote inteiro para a ferramenta que abre os RVs; os IDs de RV são registrados quando voltam.',
@@ -1388,6 +1389,7 @@ const messages = {
     },
     blue_team: {
       tabs: { new: 'New', awaitingRv: 'Awaiting RV', inProgress: 'In progress', fixed: 'Fixed', riskAccepted: 'Risk accepted' },
+      groups: { received: 'Received', closed: 'Closed' },
       hints: {
         new: 'Sent by the Red Team and not accepted yet. Select the ones to handle together and accept them: they form a lote in Awaiting RV. Or accept the risk.',
         awaitingRv: 'Accepted, in lotes. Export each whole lote to the tool that opens the RVs; the RV ids are recorded when they come back.',

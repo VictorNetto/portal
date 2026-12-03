@@ -132,7 +132,9 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
   rail, indented entries when expanded. There is no
   separate admin rail.
 
-The Blue Team (D17) and dashboard accounts (D18) have their own short rails.
+The Blue Team (D17) and dashboard accounts (D18) have their own short rails. The Blue Team's has
+three entries: **Recebidas** (group: Novas, Aguardando RV), **Em andamento**, and **Encerradas**
+(group: Corrigidas, Risco assumido); its groups behave like Relatórios.
 
 Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with two additions (SPEC §17):
 - when the header checkbox selects a whole page and the filter matches more, a bar offers

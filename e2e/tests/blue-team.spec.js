@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { adminToken, api, cleanup, createUser, fixingVuln, login, newReport, pngBuffer, recordRv, reportVuln, savedVuln, tag } from '../support/api.js'
-
+import { navTo } from '../support/ui.js'
 let admin
 let blue_team
 let btToken
@@ -39,8 +39,8 @@ async function fixingRv() {
   return (await recordRv(v.id)).data
 }
 
-// Opens a section from the left rail.
-const section = (page, label) => page.click(`.sidebar .navItem[aria-label="${label}"]`)
+// Opens a section from the left rail (through its group's flyout when it is in one).
+const section = (page, label) => navTo(page, label)
 
 async function loginBlueTeam(page) {
   await page.goto('/login')
@@ -57,7 +57,8 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
 
   // Its own rail, nothing of the red team's.
   // Its own rail: one item per section, nothing of the red team's.
-  await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Novas', 'Aguardando RV', 'Em andamento', 'Corrigidas', 'Risco assumido'])
+  await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Recebidas', 'Em andamento', 'Encerradas'])
+  await expect(page.locator('.sidebar .navSub')).toHaveText(['Novas', 'Aguardando RV', 'Corrigidas', 'Risco assumido'])
   await page.click('.profileBtn')
   await expect(page.locator('.menuItem', { hasText: 'Documentação' })).toHaveCount(1)       // its own guide
   await page.click('.profileBtn')
@@ -88,7 +89,8 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
 
   // The breadcrumb leads back to Novas, where it was opened; it now lives in "Em andamento".
   await expect(page.locator('.crumbs a')).toHaveText('Novas')
-  await expect(page.locator('.sidebar .navItem.active')).toHaveAttribute('aria-label', 'Novas')
+  await expect(page.locator('.sidebar .navItem.active')).toHaveAttribute('aria-label', 'Recebidas')
+  await expect(page.locator('.sidebar .navSub.active')).toHaveAttribute('aria-label', 'Novas')
   await page.click('.crumbs a')
   await expect(page).toHaveURL(/\/blue-team\/new$/)
   await section(page, 'Em andamento')
