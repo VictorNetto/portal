@@ -14,9 +14,14 @@ export const SECTIONS = [
     icon: 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0zM12 7v5l3 2',                                     // clock
   },
   {
-    key: 'inProgress', path: '/blue-team/in-progress',
-    test: (v) => ['fixing', 'retesting'].includes(v.status),
+    key: 'fixing', path: '/blue-team/fixing',
+    test: (v) => v.status === 'fixing',
     icon: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z', // wrench
+  },
+  {
+    key: 'retesting', path: '/blue-team/retesting',
+    test: (v) => v.status === 'retesting',
+    icon: 'M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4',                    // arrows round
   },
   {
     key: 'fixed', path: '/blue-team/fixed',

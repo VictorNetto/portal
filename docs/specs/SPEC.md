@@ -767,7 +767,8 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
 - Sees only sent vulnerabilities (`sent`, `fixing`, `retesting`, `fixed`, `risk_accepted`) and only
   what the red team sends: no internal notes, operators, sharing or creator, and of the report only
   its name. Report files are not shown, only the vuln's own.
-- Pages per section: *Novas*, *Aguardando RV*, *Em andamento*, *Corrigidas*, *Aceitas sem correção*,
+- Pages per section: *Novas*, *Aguardando RV*, *Em correção*, *Em reteste*, *Corrigidas*, *Aceitas sem correção*
+  (shown as three pages with two tabs each: Recebidas, Em andamento, Encerradas),
   each with the Hub's filter bar (status, cvss, id, report keys), pagination and the batch actions
   that section allows.
 - Actions: **accept** sent vulns; **record the RV ID** (→ `fixing`); **assume the risk** with a
@@ -883,7 +884,7 @@ reader sees it with everything else waiting for the same action; a done one open
 | `email.failed` | nothing: it informs (a frozen report shows *Falha no envio* and *Tentar novamente* on its page) |
 | `blue_team.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
 | `vuln.risk_undone` | *Novas* |
-| `vuln.retest_failed`, `vuln.corrected` to fixing (Blue Team) | *Em correção*, `status:fixing` |
+| `vuln.retest_failed`, `vuln.corrected` to fixing (Blue Team) | *Em correção* (`/blue-team/fixing`) |
 | `vuln.corrected` to sent (Blue Team) | the vulnerability (back in *Novas*) |
 
 Done: `/vulnerabilities/:id`, `/reports/:id`, the Hub filtered by `batch:`; for the Blue Team

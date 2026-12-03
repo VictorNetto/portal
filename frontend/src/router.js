@@ -39,6 +39,8 @@ const routes = [
   { path: '/audit-logs', name: 'audit', component: AuditView, meta: { roles: ['admin', 'auditor'] } },
   // D17: one page per section of the Blue Team's work; /blue-team opens the first.
   { path: '/blue-team', name: 'blue_team', redirect: SECTIONS[0].path },
+  // Em andamento was one list before its tabs (Em correção | Em reteste): old links land on the first.
+  { path: '/blue-team/in-progress', redirect: '/blue-team/fixing' },
   ...SECTIONS.map((s) => ({
     path: s.path, name: `blue-team-${s.key}`, component: BlueTeamInboxView, meta: { roles: ['blue_team'], section: s.key },
   })),

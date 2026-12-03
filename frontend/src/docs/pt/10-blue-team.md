@@ -5,7 +5,7 @@ O Red Team encontra vulnerabilidades, e o Blue Team decide o que fazer com elas.
 
 ## Entrando
 
-No primeiro acesso, use a senha temporária que o administrador do portal lhe passou; o portal pede uma senha nova antes de continuar. Depois de entrar, o menu à esquerda tem uma seção para cada etapa do trabalho, explicadas em [As seções e as vulnerabilidades](#def-secoes). Elas ficam em três entradas: **Recebidas**, uma página com duas abas, *Novas* (em azul) e *Aguardando RV* (em âmbar), como as abas das Operações; **Em andamento**; e **Encerradas**, também com duas abas, *Corrigidas* (em verde) e *Aceitas sem correção* (em cinza-azulado). O botão ☰ no topo mostra os nomes; com o menu fechado, passe o mouse sobre um ícone. No canto superior direito, o botão com o seu usuário reúne o idioma, esta documentação, o seu perfil, o tempo da sessão e o botão para sair.
+No primeiro acesso, use a senha temporária que o administrador do portal lhe passou; o portal pede uma senha nova antes de continuar. Depois de entrar, o menu à esquerda tem uma seção para cada etapa do trabalho, explicadas em [As seções e as vulnerabilidades](#def-secoes). Elas ficam em três entradas: **Recebidas**, uma página com duas abas, *Novas* (em azul) e *Aguardando RV* (em âmbar), como as abas das Operações; **Em andamento**, com *Em correção* (em verde-azulado) e *Em reteste* (em dourado); e **Encerradas**, também com duas abas, *Corrigidas* (em verde) e *Aceitas sem correção* (em cinza-azulado). O botão ☰ no topo mostra os nomes; com o menu fechado, passe o mouse sobre um ícone. No canto superior direito, o botão com o seu usuário reúne o idioma, esta documentação, o seu perfil, o tempo da sessão e o botão para sair.
 
 ## O que você vê
 
@@ -29,7 +29,7 @@ Depois de cinco tentativas de login sem sucesso em 15 minutos, a conta fica bloq
 
 Cada vulnerabilidade está numa seção do menu, conforme a etapa em que se encontra, e cada seção corresponde a uma decisão que espera por você, ou a nenhuma.
 
-**Novas** reúne as vulnerabilidades que o Red Team enviou e que ninguém do Blue Team aceitou ainda. É por ali que o trabalho começa: para cada uma, você decide entre **aceitar** e **aceitar sem correção**. As aceitas juntas formam um **lote** e passam para **Aguardando RV**, onde o lote é exportado para a ferramenta que abre os RVs e espera até que os RVs sejam registrados; ali você ainda pode aceitá-la sem correção, se mudar de ideia. Com o RV registrado, a vulnerabilidade vai para **Em andamento**, onde fica enquanto é corrigida e retestada; ali, quando a correção estiver pronta, você pede o reteste ou a marca como corrigida. As que o reteste confirmou ficam em **Corrigidas**, apenas para consulta. E as que o Blue Team decidiu não corrigir ficam em **Aceitas sem correção**, de onde a decisão pode ser desfeita.
+**Novas** reúne as vulnerabilidades que o Red Team enviou e que ninguém do Blue Team aceitou ainda. É por ali que o trabalho começa: para cada uma, você decide entre **aceitar** e **aceitar sem correção**. As aceitas juntas formam um **lote** e passam para **Aguardando RV**, onde o lote é exportado para a ferramenta que abre os RVs e espera até que os RVs sejam registrados; ali você ainda pode aceitá-la sem correção, se mudar de ideia. Com o RV registrado, a vulnerabilidade vai para **Em andamento**, na aba *Em correção*, onde fica enquanto é corrigida; ali, quando a correção estiver pronta, você pede o reteste ou a marca como corrigida. Enquanto o Red Team faz o reteste, ela fica na aba *Em reteste*, só para consulta. As que o reteste confirmou ficam em **Corrigidas**, apenas para consulta. E as que o Blue Team decidiu não corrigir ficam em **Aceitas sem correção**, de onde a decisão pode ser desfeita.
 
 As listas mostram, para cada vulnerabilidade, o identificador, a situação, o CVSS (em vermelho a partir de 7, em laranja de 4 a 6,9), o relatório de origem, quando ela foi recebida e o ID do RV, com cinquenta vulnerabilidades por página. *Aguardando RV* mostra lotes em vez de uma lista só, como explica [Aceitar, exportar e registrar o RV](#def-aceitar). Clique numa linha para abrir a vulnerabilidade.
 
@@ -58,7 +58,7 @@ Para tirar uma vulnerabilidade do lote, selecione-a e use **Ações › Tirar do
 
 ## O ID do RV
 
-O ID do RV é registrado na vulnerabilidade: abra-a e informe o **ID do RV**, ou selecione várias e use **Ações › Registrar RV**. Ela passa para *Em andamento*, e a correção começa; o lote continua com as que ainda esperam, e desaparece quando todas tiverem o seu RV. É preciso aceitar antes de registrar o RV.
+O ID do RV é registrado na vulnerabilidade: abra-a e informe o **ID do RV**, ou selecione várias e use **Ações › Registrar RV**. Ela passa para *Em correção*, em *Em andamento*, e a correção começa; o lote continua com as que ainda esperam, e desaparece quando todas tiverem o seu RV. É preciso aceitar antes de registrar o RV.
 
 Cada vulnerabilidade tem o seu próprio RV. Um ID que já foi usado em outra vulnerabilidade é recusado, e a mensagem diz qual vulnerabilidade o tem. Maiúsculas e espaços não contam na comparação: `RV-1` e ` rv-1 ` são o mesmo ID.
 
@@ -76,7 +76,7 @@ Se a decisão mudar, abra a vulnerabilidade em *Aceitas sem correção* e use **
 <!-- page: def-lote -->
 # Várias vulnerabilidades de uma vez
 
-Um relatório costuma trazer muitas vulnerabilidades, e tratá-las uma a uma seria lento. Nas seções com ações (*Novas*, *Aguardando RV*, *Em andamento* e *Aceitas sem correção*), você pode agir sobre várias de uma vez.
+Um relatório costuma trazer muitas vulnerabilidades, e tratá-las uma a uma seria lento. Nas seções com ações (*Novas*, *Aguardando RV*, *Em correção* e *Aceitas sem correção*), você pode agir sobre várias de uma vez.
 
 Para escolher as vulnerabilidades, marque as caixas à esquerda das linhas; a caixa do cabeçalho marca a página inteira. Quando o filtro encontra mais vulnerabilidades do que cabem numa página, marcar a página inteira oferece **Selecionar todas as N**, que seleciona todas as que o filtro encontra, em todas as páginas; **Limpar seleção** desfaz. Há também um atalho para o caso mais comum: clicar no nome de um relatório seleciona todas as vulnerabilidades dele na seção, em todas as páginas e dentro do filtro atual, e um segundo clique desfaz a seleção. Em *Aguardando RV*, a caixa no cabeçalho de cada lote seleciona as vulnerabilidades dele. Com a seleção feita, clique em **Ações** e escolha; o menu mostra apenas o que a seção permite.
 
@@ -110,7 +110,7 @@ Um `-` inverte o período: `-sent:15d` mostra as recebidas há mais de quinze di
 <!-- page: def-depois -->
 # Depois do RV
 
-Com o RV registrado, a vulnerabilidade fica em **Em andamento** enquanto é corrigida. A área responsável trabalha na correção e, quando ela estiver pronta, você abre a vulnerabilidade e escolhe um de dois caminhos.
+Com o RV registrado, a vulnerabilidade fica em **Em correção**, dentro de *Em andamento*, enquanto é corrigida. A área responsável trabalha na correção e, quando ela estiver pronta, você abre a vulnerabilidade e escolhe um de dois caminhos.
 
 O caminho normal é **Solicitar reteste**, para que o Red Team verifique se a correção funciona. Se o reteste for aprovado, o Red Team move a vulnerabilidade para *Corrigidas*. Se não, ela volta para *Em correção*, e você pede um novo reteste quando a área corrigir de novo.
 
@@ -121,7 +121,7 @@ A linha do tempo de cada vulnerabilidade mostra quando cada etapa aconteceu.
 <!-- page: def-notificacoes -->
 # Notificações
 
-O sino, no canto superior direito, ao lado do botão com o seu usuário, é a lista de pendências do time: ele avisa quando há algo para o Blue Team fazer, e o número sobre ele diz quantas você ainda não viu. Clique nele para ver a lista, com as pendentes em cima e as feitas recentemente embaixo; clicar numa notificação a marca como lida e abre a fila onde está o trabalho, já filtrada: as vulnerabilidades novas de um relatório abrem *Novas* com `report:` e o número do relatório; um reteste reprovado abre *Em correção* com `status:fixing`. Uma notificação já feita abre a vulnerabilidade.
+O sino, no canto superior direito, ao lado do botão com o seu usuário, é a lista de pendências do time: ele avisa quando há algo para o Blue Team fazer, e o número sobre ele diz quantas você ainda não viu. Clique nele para ver a lista, com as pendentes em cima e as feitas recentemente embaixo; clicar numa notificação a marca como lida e abre a fila onde está o trabalho, já filtrada: as vulnerabilidades novas de um relatório abrem *Novas* com `report:` e o número do relatório; um reteste reprovado abre *Em correção*. Uma notificação já feita abre a vulnerabilidade.
 
 O time é avisado quando chegam **vulnerabilidades novas** para aceitar, com ou sem correção: uma pendência por relatório, com o número de vulnerabilidades, ou uma por vulnerabilidade avulsa. Também é avisado quando um **reteste é reprovado**, e a vulnerabilidade precisa ser corrigida de novo; quando um **aceite sem correção é desfeito**, e é preciso decidir de novo; e quando um administrador **devolve** uma vulnerabilidade para *Novas* ou *Em correção*, por exemplo para que um RV errado seja registrado de novo.
 

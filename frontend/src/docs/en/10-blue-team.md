@@ -5,7 +5,7 @@ The Red Team finds vulnerabilities, and the Blue Team decides what to do with th
 
 ## Signing in
 
-The first time, use the temporary password the portal's administrator gave you; the portal asks for a new password before going on. Once you are in, the menu on the left has a section for each stage of the work, explained in [The sections and the vulnerabilities](#def-secoes). They sit in three entries: **Received**, one page with two tabs, *New* (in blue) and *Awaiting RV* (in amber), like the tabs in Operations; **In progress**; and **Closed**, also with two tabs, *Fixed* (in green) and *Accepted without fix* (in slate). The ☰ button at the top shows the names; with the menu closed, hover over an icon. In the top right corner, the button with your user holds the language, this documentation, your profile, the session time and the button to sign out.
+The first time, use the temporary password the portal's administrator gave you; the portal asks for a new password before going on. Once you are in, the menu on the left has a section for each stage of the work, explained in [The sections and the vulnerabilities](#def-secoes). They sit in three entries: **Received**, one page with two tabs, *New* (in blue) and *Awaiting RV* (in amber), like the tabs in Operations; **In progress**, with *Being fixed* (in teal) and *Retesting* (in gold); and **Closed**, also with two tabs, *Fixed* (in green) and *Accepted without fix* (in slate). The ☰ button at the top shows the names; with the menu closed, hover over an icon. In the top right corner, the button with your user holds the language, this documentation, your profile, the session time and the button to sign out.
 
 ## What you see
 
@@ -29,7 +29,7 @@ After five failed sign-in attempts within 15 minutes, the account is locked for 
 
 Each vulnerability sits in a section of the menu, according to the stage it is at, and each section stands for a decision waiting for you, or for none.
 
-**New** holds the vulnerabilities the Red Team sent that nobody on the Blue Team has accepted yet. That is where the work starts: for each one, you decide between **accepting** it and **accepting it without fix**. Those accepted together form a **lote** and move to **Awaiting RV**, where the lote is exported to the tool that opens the RVs and waits until the RV IDs are recorded; there you can still accept it without fix, if you change your mind. With the RV ID recorded, the vulnerability goes to **In progress**, where it stays while it is fixed and retested; there, when the fix is ready, you request the retest or mark it as fixed. Those the retest confirmed are in **Fixed**, for reference only. And those the Blue Team decided not to fix are in **Accepted without fix**, from where the decision can be undone.
+**New** holds the vulnerabilities the Red Team sent that nobody on the Blue Team has accepted yet. That is where the work starts: for each one, you decide between **accepting** it and **accepting it without fix**. Those accepted together form a **lote** and move to **Awaiting RV**, where the lote is exported to the tool that opens the RVs and waits until the RV IDs are recorded; there you can still accept it without fix, if you change your mind. With the RV ID recorded, the vulnerability goes to **In progress**, in the *Being fixed* tab, where it stays while it is fixed; there, when the fix is ready, you request the retest or mark it as fixed. While the Red Team retests it, it sits in the *Retesting* tab, for reference only. Those the retest confirmed are in **Fixed**, for reference only. And those the Blue Team decided not to fix are in **Accepted without fix**, from where the decision can be undone.
 
 The lists show, for each vulnerability, the identifier, the state, the CVSS (red from 7, orange from 4 to 6.9), the originating report, when it was received and the RV ID, fifty vulnerabilities per page. *Awaiting RV* shows lotes instead of a single list, as [Accepting, exporting and recording the RV ID](#def-aceitar) explains. Click a row to open the vulnerability.
 
@@ -58,7 +58,7 @@ To take a vulnerability out of its lote, select it and use **Actions › Take ou
 
 ## The RV ID
 
-The RV ID is recorded on the vulnerability: open it and enter the **RV ID**, or select several and use **Actions › Record RV**. It moves to *In progress*, and the fix begins; the lote keeps those still waiting, and disappears once all have their RV ID. You have to accept before recording the RV ID.
+The RV ID is recorded on the vulnerability: open it and enter the **RV ID**, or select several and use **Actions › Record RV**. It moves to *Being fixed*, under *In progress*, and the fix begins; the lote keeps those still waiting, and disappears once all have their RV ID. You have to accept before recording the RV ID.
 
 Each vulnerability has its own RV ID. An ID already used on another vulnerability is refused, and the message says which vulnerability has it. Case and spaces don't count in the comparison: `RV-1` and ` rv-1 ` are the same ID.
 
@@ -76,7 +76,7 @@ If the decision changes, open the vulnerability in *Accepted without fix* and us
 <!-- page: def-lote -->
 # Several vulnerabilities at once
 
-A report usually brings many vulnerabilities, and dealing with them one by one would be slow. In the sections with actions (*New*, *Awaiting RV*, *In progress* and *Accepted without fix*), you can act on several at once.
+A report usually brings many vulnerabilities, and dealing with them one by one would be slow. In the sections with actions (*New*, *Awaiting RV*, *Being fixed* and *Accepted without fix*), you can act on several at once.
 
 To choose the vulnerabilities, tick the boxes to the left of the rows; the header box ticks the whole page. When the filter finds more vulnerabilities than fit on one page, ticking the whole page offers **Select all N**, which selects every one the filter finds, across all pages; **Clear selection** undoes it. There is also a shortcut for the most common case: clicking a report's name selects all of its vulnerabilities in the section, across every page and within the current filter, and a second click clears the selection. In *Awaiting RV*, the box on each lote's header selects its vulnerabilities. With the selection made, click **Actions** and choose; the menu only shows what the section allows.
 
@@ -110,7 +110,7 @@ A `-` inverts the period: `-sent:15d` shows those received more than fifteen day
 <!-- page: def-depois -->
 # After the RV ID
 
-With the RV ID recorded, the vulnerability stays in **In progress** while it is fixed. The team responsible works on the fix and, when it is ready, you open the vulnerability and choose one of two paths.
+With the RV ID recorded, the vulnerability stays in **Being fixed**, under *In progress*, while it is fixed. The team responsible works on the fix and, when it is ready, you open the vulnerability and choose one of two paths.
 
 The normal path is **Request retest**, so the Red Team checks whether the fix works. If the retest passes, the Red Team moves the vulnerability to *Fixed*. If not, it goes back to being fixed, and you request a new retest once the team fixes it again.
 
@@ -121,7 +121,7 @@ Each vulnerability's timeline shows when each stage happened.
 <!-- page: def-notificacoes -->
 # Notifications
 
-The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the Blue Team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the queue the work is in, already filtered: a report's new vulnerabilities open *New* with `report:` and the report's number; a failed retest opens *In progress* with `status:fixing`. A notification already done opens the vulnerability.
+The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the Blue Team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the queue the work is in, already filtered: a report's new vulnerabilities open *New* with `report:` and the report's number; a failed retest opens *Being fixed*. A notification already done opens the vulnerability.
 
 The team is told when **new vulnerabilities** arrive to be accepted, with or without fix: one to-do per report, with the number of vulnerabilities, or one per standalone vulnerability. It is also told when a **retest fails**, and the vulnerability must be fixed again; when an **accept without fix is undone**, and it must decide again; and when an administrator **moves a vulnerability back** to *New* or *In progress*, for example so that a wrong RV ID can be recorded again.
 

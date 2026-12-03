@@ -40,7 +40,10 @@ async function fixingRv() {
 }
 
 // Opens a section from the left rail; Recebidas and Encerradas hold theirs as tabs.
-const TAB_OF = { 'Novas': 'Recebidas', 'Aguardando RV': 'Recebidas', 'Corrigidas': 'Encerradas', 'Aceitas sem correção': 'Encerradas' }
+const TAB_OF = {
+  'Novas': 'Recebidas', 'Aguardando RV': 'Recebidas', 'Em correção': 'Em andamento', 'Em reteste': 'Em andamento',
+  'Corrigidas': 'Encerradas', 'Aceitas sem correção': 'Encerradas',
+}
 async function section(page, label) {
   if (!TAB_OF[label]) return navTo(page, label)
   await navTo(page, TAB_OF[label])
@@ -105,6 +108,9 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   await expect(page.locator('.top .tabs .tab.active')).toHaveText('Aguardando RV')
   await expect(page.locator('html')).toHaveAttribute('data-entity', 'bt-wait')
   await section(page, 'Em andamento')
+  await expect(page.locator('.top .tabs .tab')).toHaveText(['Em correção', 'Em reteste'])
+  await expect(page.locator('.top .tabs .tab.active')).toHaveText('Em correção')
+  await expect(page.locator('html')).toHaveAttribute('data-entity', 'bt-fixing')
   await expect(page.locator('tbody tr', { hasText: id })).toContainText(rv)
   // Encerradas: Corrigidas | Aceitas sem correção, in their own colors.
   await section(page, 'Aceitas sem correção')

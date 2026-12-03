@@ -39,7 +39,8 @@ const riskAccepted = byKey.riskAccepted.test
 const SECTION_ACTIONS = {
   new: ['accept', 'acceptRisk'],
   awaitingRv: ['rv', 'acceptRisk', 'removeFromLote'],
-  inProgress: ['retest', 'markFixed'],
+  fixing: ['retest', 'markFixed'],
+  retesting: [],
   fixed: [],
   riskAccepted: ['undoRisk'],
 }
@@ -50,13 +51,14 @@ const tabActions = computed(() => SECTION_ACTIONS[tab.value])
 const selectable = computed(() => tabActions.value.length > 0)
 // Aguardando RV shows lotes, not one flat list.
 const isLotes = computed(() => tab.value === 'awaitingRv')
-// Recebidas (Novas | Aguardando RV) and Encerradas (Corrigidas | Aceitas sem correção) are pages
-// with two tabs, like the Hub's Vulnerabilidades | Relatórios, each tab in its own color
-// (style.css: bt-new blue, bt-wait amber, green for fixed, bt-closed slate).
-const PAGES = { received: ['new', 'awaitingRv'], closed: ['fixed', 'riskAccepted'] }
+// Recebidas (Novas | Aguardando RV), Em andamento (Em correção | Em reteste) and Encerradas
+// (Corrigidas | Aceitas sem correção) are pages with two tabs, like the Hub's Vulnerabilidades |
+// Relatórios, each tab in its own color (style.css: bt-new blue, bt-wait amber, bt-fixing teal,
+// bt-retest gold, green for fixed, bt-closed slate).
+const PAGES = { received: ['new', 'awaitingRv'], inProgress: ['fixing', 'retesting'], closed: ['fixed', 'riskAccepted'] }
 const pageKey = computed(() => Object.keys(PAGES).find((p) => PAGES[p].includes(tab.value)))
 const pageTabs = computed(() => PAGES[pageKey.value] || [])
-const ENTITY = { new: 'bt-new', awaitingRv: 'bt-wait', riskAccepted: 'bt-closed' }
+const ENTITY = { new: 'bt-new', awaitingRv: 'bt-wait', fixing: 'bt-fixing', retesting: 'bt-retest', riskAccepted: 'bt-closed' }
 watch(tab, (k) => document.documentElement.setAttribute('data-entity', ENTITY[k] || 'vulns'), { immediate: true })
 
 // The filter applies within the tab (the report field is matched by name, as in the Hub).

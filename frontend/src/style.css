@@ -87,6 +87,15 @@
   --accent: #b25a07;
   --accent-soft: #fcf1e3;
 }
+/* Em andamento: teal while the fix is being made, gold while the Red Team retests it. */
+[data-entity="bt-fixing"] {
+  --accent: #0b7a80;
+  --accent-soft: #e3f4f4;
+}
+[data-entity="bt-retest"] {
+  --accent: #8a6a06;
+  --accent-soft: #fbf4d6;
+}
 /* Encerradas: green for Corrigidas (the default), slate for Aceitas sem correção, a decision. */
 [data-entity="bt-closed"] {
   --accent: #4f6178;
@@ -153,6 +162,16 @@
   --accent: #f0a14a;
   --accent-soft: rgba(240, 161, 74, .15);
   --accent-contrast: #1c1003;
+}
+[data-theme="dark"][data-entity="bt-fixing"] {
+  --accent: #4cc9c0;
+  --accent-soft: rgba(76, 201, 192, .14);
+  --accent-contrast: #03161a;
+}
+[data-theme="dark"][data-entity="bt-retest"] {
+  --accent: #e8c547;
+  --accent-soft: rgba(232, 197, 71, .14);
+  --accent-contrast: #1a1503;
 }
 [data-theme="dark"][data-entity="bt-closed"] {
   --accent: #a9b8c9;

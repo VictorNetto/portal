@@ -630,12 +630,13 @@ const messages = {
       updated: 'Última atualização:',
     },
     blue_team: {
-      tabs: { new: 'Novas', awaitingRv: 'Aguardando RV', inProgress: 'Em andamento', fixed: 'Corrigidas', riskAccepted: 'Aceitas sem correção' },
-      groups: { received: 'Recebidas', closed: 'Encerradas' },
+      tabs: { new: 'Novas', awaitingRv: 'Aguardando RV', fixing: 'Em correção', retesting: 'Em reteste', fixed: 'Corrigidas', riskAccepted: 'Aceitas sem correção' },
+      groups: { received: 'Recebidas', inProgress: 'Em andamento', closed: 'Encerradas' },
       hints: {
         new: 'Enviadas pelo Red Team e ainda não aceitas. Selecione as que serão tratadas juntas e aceite-as: elas formam um lote em Aguardando RV. Ou aceite sem correção.',
         awaitingRv: 'Aceitas, em lotes. Exporte cada lote inteiro para a ferramenta que abre os RVs; os IDs de RV são registrados quando voltam.',
-        inProgress: 'Com RV registrado. Quando a correção estiver pronta, solicite o reteste ou marque como corrigida.',
+        fixing: 'Com RV registrado, em correção. Quando a correção estiver pronta, solicite o reteste ou marque como corrigida.',
+        retesting: 'A correção está pronta e o Red Team a verifica. O resultado do reteste é do Red Team.',
         fixed: 'Correção confirmada pelo reteste do Red Team.',
         riskAccepted: 'Não serão corrigidas: foram aceitas sem correção, com justificativa.',
       },
@@ -1387,12 +1388,13 @@ const messages = {
       updated: 'Last updated:',
     },
     blue_team: {
-      tabs: { new: 'New', awaitingRv: 'Awaiting RV', inProgress: 'In progress', fixed: 'Fixed', riskAccepted: 'Accepted without fix' },
-      groups: { received: 'Received', closed: 'Closed' },
+      tabs: { new: 'New', awaitingRv: 'Awaiting RV', fixing: 'Being fixed', retesting: 'Retesting', fixed: 'Fixed', riskAccepted: 'Accepted without fix' },
+      groups: { received: 'Received', inProgress: 'In progress', closed: 'Closed' },
       hints: {
         new: 'Sent by the Red Team and not accepted yet. Select the ones to handle together and accept them: they form a lote in Awaiting RV. Or accept them without fix.',
         awaitingRv: 'Accepted, in lotes. Export each whole lote to the tool that opens the RVs; the RV ids are recorded when they come back.',
-        inProgress: 'With an RV. When the fix is ready, request the retest or mark it as fixed.',
+        fixing: 'With an RV, being fixed. When the fix is ready, request the retest or mark it as fixed.',
+        retesting: 'The fix is ready and the Red Team is checking it. The retest outcome is the Red Team\'s.',
         fixed: 'Fix confirmed by the Red Team retest.',
         riskAccepted: 'Will not be fixed: accepted without fix, with a reason.',
       },

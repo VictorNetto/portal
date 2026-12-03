@@ -133,12 +133,14 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
   separate admin rail.
 
 The Blue Team (D17) and dashboard accounts (D18) have their own short rails. The Blue Team's has
-three entries: **Recebidas**, **Em andamento** and **Encerradas**. Recebidas and Encerradas are
-pages with the Hub's tabs, *Novas | Aguardando RV* and *Corrigidas | Aceitas sem correção* (each
-tab keeps its own route, `/blue-team/new`, `/blue-team/awaiting-rv`, `/blue-team/fixed`,
-`/blue-team/risk-accepted`), and each tab has its own accent, set through `data-entity` like the
-Hub's reports: `bt-new` blue, `bt-wait` amber, the default green for Corrigidas, `bt-closed`
-slate (light and dark tokens in style.css). A vuln opened from a tab keeps its color.
+three entries, each a page with the Hub's tabs: **Recebidas** (*Novas | Aguardando RV*), **Em
+andamento** (*Em correção | Em reteste*) and **Encerradas** (*Corrigidas | Aceitas sem correção*).
+Each tab keeps its own route (`/blue-team/new`, `/awaiting-rv`, `/fixing`, `/retesting`, `/fixed`,
+`/risk-accepted`; the old `/blue-team/in-progress` redirects to `/fixing`) and its own accent, set
+through `data-entity` like the Hub's reports: `bt-new` blue, `bt-wait` amber, `bt-fixing` teal,
+`bt-retest` gold, the default green for Corrigidas, `bt-closed` slate (light and dark tokens in
+style.css). A vuln opened from a tab keeps its color. Em reteste has no actions (the outcome is
+the red team's).
 
 Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with two additions (SPEC §17):
 - when the header checkbox selects a whole page and the filter matches more, a bar offers

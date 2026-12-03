@@ -65,7 +65,7 @@ function work(n, { single = true } = {}) {
     }
     if (n.kind === 'vuln.risk_undone') return '/blue-team/new'
     if (n.kind === 'vuln.retest_failed' || (n.kind === 'vuln.corrected' && p.to === 'fixing')) {
-      return { path: '/blue-team/in-progress', query: { q: 'status:fixing' } }
+      return '/blue-team/fixing'
     }
     return null
   }
