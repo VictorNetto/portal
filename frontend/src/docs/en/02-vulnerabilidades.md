@@ -70,7 +70,7 @@ A vulnerability starts as a **Draft**. At this stage it can be saved as often as
 
 A **Ready** vulnerability is complete but hasn't left the Red Team yet. It stays editable, for a final review. An **administrator** sends it: only administrators have the **Send** button, which delivers it to the team responsible, and they get a to-do in the bell for each vulnerability that becomes ready. Sending is also in the **Actions** menu of each row in Operations and in the batch actions, to send several at once.
 
-Once sent, the vulnerability is **Sent** and its content closes for editing: what was delivered no longer changes. Now it is the Blue Team's turn, and it has two paths. The usual one is to **accept** the vulnerability and record the RV ID opened to fix it, which takes it to **Fixing**. The other is to **accept the risk** of not fixing it, with a reason, which ends the path with the status **Risk accepted**. The reason appears in the timeline, and the Blue Team can undo that decision later, which returns the vulnerability to *Sent*.
+Once sent, the vulnerability is **Sent** and its content closes for editing: what was delivered no longer changes. Now it is the Blue Team's turn, and it has two paths. The usual one is to **accept** the vulnerability and record the RV ID opened to fix it, which takes it to **Fixing**. The other is to **accept it without fix**, with a reason, which ends the path with the status **Accepted without fix**. The reason appears in the timeline, and the Blue Team can undo that decision later, which returns the vulnerability to *Sent*.
 
 While **Fixing**, the team responsible works on the problem. When it is done, the Blue Team asks for verification with **Request retest**; the Red Team can make that request too. If a retest isn't needed, the Blue Team can use **Mark as fixed**, which takes the vulnerability straight to the end.
 
@@ -87,7 +87,7 @@ Sending is a point of no return for the content. From then on, what was delivere
 
 The RV ID is the number the Blue Team uses to follow the fix in its own systems. The Blue Team records it itself, with a Blue Team account in the portal: it accepts the sent vulnerability and enters the ID, and the vulnerability moves to *Fixing*. Each ID belongs to a single vulnerability and doesn't change once recorded.
 
-On the Red Team's side, nothing needs to be done for this to happen, but you can follow along. Each vulnerability's timeline shows the RV ID as soon as it is recorded, or the reason, if the Blue Team accepted the risk. To see everything still waiting for the Blue Team, filter Operations by `status:sent`; `status:sent -sent:15d` shows the ones waiting for more than fifteen days.
+On the Red Team's side, nothing needs to be done for this to happen, but you can follow along. Each vulnerability's timeline shows the RV ID as soon as it is recorded, or the reason, if the Blue Team accepted it without fix. To see everything still waiting for the Blue Team, filter Operations by `status:sent`; `status:sent -sent:15d` shows the ones waiting for more than fifteen days.
 
 ## When something goes wrong
 

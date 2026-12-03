@@ -30,7 +30,7 @@ class VulnStatus(str, enum.Enum):
     fixing = "fixing"        # Em correção
     retesting = "retesting"  # Em reteste
     fixed = "fixed"          # Corrigida
-    risk_accepted = "risk_accepted"  # Risco assumido (D17)
+    risk_accepted = "risk_accepted"  # Aceita sem correção (D17; once "Risco assumido")
 
 
 class ReportStatus(str, enum.Enum):

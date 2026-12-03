@@ -54,7 +54,7 @@ Sending happens in two steps: first the portal freezes the report, then it gener
 
 ## Progress
 
-After sending, the portal follows the fixing of the report's vulnerabilities and shows the progress, such as *2 of 5 fixed*. When all of them are fixed, or have had their risk accepted by the Blue Team, the report shows as **Completed**. Nobody needs to mark this: the portal works it out from each vulnerability's status.
+After sending, the portal follows the fixing of the report's vulnerabilities and shows the progress, such as *2 of 5 fixed*. When all of them are fixed, or accepted without fix by the Blue Team, the report shows as **Completed**. Nobody needs to mark this: the portal works it out from each vulnerability's status.
 
 ## Deleting
 

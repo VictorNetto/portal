@@ -25,7 +25,7 @@ the full spec is [SPEC §2, §4, §9, §10.2](specs/SPEC.md).
 | Em correção | `fixing` | The Blue Team recorded the RV ID and the fix is in progress | No (notes and operators) |
 | Em reteste | `retesting` | The fix is ready; the red team checks it | No (notes and operators) |
 | Corrigida | `fixed` | Closed: the fix was confirmed (or the Blue Team closed it without a retest) | No (notes and operators) |
-| Risco assumido | `risk_accepted` | Closed: the Blue Team decided not to fix it, with a reason | No (notes and operators) |
+| Aceita sem correção | `risk_accepted` | Closed: the Blue Team decided not to fix it, with a reason | No (notes and operators) |
 
 *Accepted* is not a state. It is a mark on a sent vulnerability (`accepted_at`, `accepted_by`):
 the Blue Team took it and an RV ID is pending. On the Blue Team's pages, a sent vulnerability
@@ -40,7 +40,7 @@ stateDiagram-v2
     ready --> sent: Enviar (admins; a report's vulns go with the report, all ready)
     sent --> sent: Aceitar, into a lote (Blue Team)
     sent --> fixing: RV ID (Blue Team, after accepting; or an rv:write key)
-    sent --> risk_accepted: Assumir risco (Blue Team)
+    sent --> risk_accepted: Aceitar sem correção (Blue Team)
     risk_accepted --> sent: Desfazer, back to Novas (Blue Team)
     fixing --> retesting: Solicitar reteste (Blue Team or writers)
     fixing --> fixed: Marcar como corrigida (Blue Team)
@@ -68,7 +68,7 @@ stateDiagram-v2
 | `sent` (in a lote) | **Exportar** | same | Blue Team | The whole lote, as XLSX or CSV, for the RV tool; can be downloaded again |
 | `sent` (in a lote) | **Tirar do lote** / **Cancelar** (the lote) | `sent` (Novas) | Blue Team | Acceptance cleared |
 | `sent` | **Registrar RV** | `fixing` | Blue Team (after accepting); `rv:write` key (accepts as well) | The RV ID is unique and never changes afterwards (except by an admin correction) |
-| `sent` | **Assumir risco** | `risk_accepted` | Blue Team | Reason of at least 5 characters; allowed before or after accepting (it leaves its lote) |
+| `sent` | **Aceitar sem correção** | `risk_accepted` | Blue Team | Reason of at least 5 characters; allowed before or after accepting (it leaves its lote) |
 | `risk_accepted` | **Desfazer** | `sent` (Novas) | Blue Team | Clears the reason and any acceptance; the team decides again |
 | `fixing` | **Solicitar reteste** | `retesting` | Blue Team; writers | |
 | `fixing` | **Marcar como corrigida** | `fixed` | Blue Team | Closes without a retest |
@@ -96,6 +96,6 @@ itself when anyone does the work.
 | `ready` → `sent` (alone or in a report) | Nova vulnerabilidade / Relatório: N novas | Blue Team |
 | `fixing` → `retesting` | Reteste solicitado | Its operators (else the report's, else the creator) |
 | `retesting` → `fixing` | Reteste reprovado | Blue Team |
-| `risk_accepted` → `sent` | Risco assumido desfeito | Blue Team (except whoever undid it) |
+| `risk_accepted` → `sent` | Aceite sem correção desfeito | Blue Team (except whoever undid it) |
 | Correction | Devolvida para *status* | Admins if it lands in `ready`, the red team for `retesting`, the Blue Team for `sent` or `fixing` |
 | An email cannot be delivered | Falha no envio de e-mail | Admins |

@@ -39,7 +39,7 @@ const allNavItems = [
   },
 ]
 // D17: the Blue Team's rail. The sections before the RV ID (Novas, Aguardando RV) and the closed
-// ones (Corrigidas, Risco assumido) are groups, like Relatórios; Em andamento stands alone.
+// ones (Corrigidas, Aceitas sem correção) are groups, like Relatórios; Em andamento stands alone.
 const btSection = (key) => {
   const s = SECTIONS.find((x) => x.key === key)
   return { icon: s.icon, label: 'blue_team.tabs.' + s.key, to: s.path, section: s.key }

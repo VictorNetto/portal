@@ -70,7 +70,7 @@ Uma vulnerabilidade nasce como **Rascunho**. Nessa fase, ela pode ser salva quan
 
 Uma vulnerabilidade **Pronta** está completa, mas ainda não saiu do Red Team. Ela continua editável, para uma revisão final. Quem a envia é um **administrador**: só os administradores têm o botão **Enviar**, que a entrega à área responsável, e eles recebem uma pendência no sino para cada vulnerabilidade que fica pronta. O envio também está no menu **Ações** de cada linha das Operações e nas ações em lote, para enviar várias de uma vez.
 
-Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha para edição: o que foi entregue não muda mais. Agora é a vez do Blue Team, que tem dois caminhos. O mais comum é **aceitar** a vulnerabilidade e registrar o ID de RV aberto para corrigi-la, o que a leva para **Em correção**. O outro é **assumir o risco** de não corrigir, com uma justificativa, o que encerra o caminho com o status **Risco assumido**. A justificativa aparece na linha do tempo, e o Blue Team pode desfazer essa decisão depois, devolvendo a vulnerabilidade a *Enviada*.
+Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha para edição: o que foi entregue não muda mais. Agora é a vez do Blue Team, que tem dois caminhos. O mais comum é **aceitar** a vulnerabilidade e registrar o ID de RV aberto para corrigi-la, o que a leva para **Em correção**. O outro é **aceitar sem correção**, com uma justificativa, o que encerra o caminho com o status **Aceita sem correção**. A justificativa aparece na linha do tempo, e o Blue Team pode desfazer essa decisão depois, devolvendo a vulnerabilidade a *Enviada*.
 
 **Em correção**, a área responsável trabalha no problema. Quando termina, o Blue Team pede a verificação com **Solicitar reteste**; o Red Team também pode fazer esse pedido. Se o reteste não for necessário, o Blue Team pode usar **Marcar como corrigida**, que leva a vulnerabilidade direto ao fim.
 
@@ -87,7 +87,7 @@ O envio é um ponto sem volta para o conteúdo. A partir dele, o que foi entregu
 
 O RV é o número com que o Blue Team acompanha a correção nos seus próprios sistemas. Quem o registra é o próprio Blue Team, com uma conta de papel Blue Team no portal: ele aceita a vulnerabilidade enviada e informa o ID, e a vulnerabilidade passa para *Em correção*. Cada ID pertence a uma única vulnerabilidade e não muda depois de registrado.
 
-Do lado do Red Team, não é preciso fazer nada para isso acontecer, mas dá para acompanhar. A linha do tempo de cada vulnerabilidade mostra o RV assim que ele é registrado, ou a justificativa, se o Blue Team assumiu o risco. Para ver tudo o que ainda espera resposta do Blue Team, filtre as Operações por `status:sent`; `status:sent -sent:15d` mostra as que esperam há mais de quinze dias.
+Do lado do Red Team, não é preciso fazer nada para isso acontecer, mas dá para acompanhar. A linha do tempo de cada vulnerabilidade mostra o RV assim que ele é registrado, ou a justificativa, se o Blue Team a aceitou sem correção. Para ver tudo o que ainda espera resposta do Blue Team, filtre as Operações por `status:sent`; `status:sent -sent:15d` mostra as que esperam há mais de quinze dias.
 
 ## Quando algo sai errado
 

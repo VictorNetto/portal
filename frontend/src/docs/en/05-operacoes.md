@@ -43,7 +43,7 @@ A date filter has a key, which says which date to look at, and a value, which sa
 | `fixing` | Start of the fix |
 | `retesting` | Retest request |
 | `fixed` | Fix confirmed |
-| `risk` | Risk accepted |
+| `risk` | Accepted without fix |
 
 ## Relative periods
 

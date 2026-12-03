@@ -43,7 +43,7 @@ Um filtro de data tem uma chave, que diz qual data olhar, e um valor, que diz o 
 | `fixing` | Início da correção |
 | `retesting` | Pedido de reteste |
 | `fixed` | Correção confirmada |
-| `risk` | Risco assumido |
+| `risk` | Aceita sem correção |
 
 ## Períodos relativos
 

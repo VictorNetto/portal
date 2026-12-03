@@ -54,7 +54,7 @@ O envio acontece em duas etapas: primeiro o portal congela o relatório, depois 
 
 ## O progresso
 
-Depois do envio, o portal acompanha a correção das vulnerabilidades do relatório e mostra o progresso, como *2 de 5 corrigidas*. Quando todas estão corrigidas, ou com o risco assumido pelo Blue Team, o relatório aparece como **Concluído**. Ninguém precisa marcar isso: o portal calcula a partir do status de cada vulnerabilidade.
+Depois do envio, o portal acompanha a correção das vulnerabilidades do relatório e mostra o progresso, como *2 de 5 corrigidas*. Quando todas estão corrigidas, ou aceitas sem correção pelo Blue Team, o relatório aparece como **Concluído**. Ninguém precisa marcar isso: o portal calcula a partir do status de cada vulnerabilidade.
 
 ## Excluir
 

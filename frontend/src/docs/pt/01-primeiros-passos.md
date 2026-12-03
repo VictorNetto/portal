@@ -50,7 +50,7 @@ Cada pessoa no portal tem um **papel**, definido por um administrador, e é o pa
 | **Editor restrito** | O que criou, aquilo de que é operador e o que foi compartilhado com ele | Criar vulnerabilidades e relatórios, alterar o que criou ou de que é operador, excluir só o que criou |
 | **Leitor restrito** | O que criou, aquilo de que é operador e o que foi compartilhado com ele | Apenas consultar |
 | **Dashboards** | Apenas contagens, nunca as vulnerabilidades | Montar dashboards e links de TV |
-| **Blue Team** | Apenas as vulnerabilidades enviadas, sem notas internas, operadores ou relatórios | Aceitar cada uma, registrar o RV ou assumir o risco |
+| **Blue Team** | Apenas as vulnerabilidades enviadas, sem notas internas, operadores ou relatórios | Aceitar cada uma, registrar o RV ou aceitar sem correção |
 
 Os papéis restritos dependem de dois campos de cada registro. **Operadores** são as pessoas que trabalham no achado ou na operação. **Compartilhado com** é uma lista de quem pode acompanhar o registro sem trabalhar nele. Para que um Leitor restrito veja uma vulnerabilidade, por exemplo, basta adicioná-lo em *Compartilhado com*. As vulnerabilidades de um relatório seguem o acesso do relatório: quem vê o relatório vê todas elas.
 

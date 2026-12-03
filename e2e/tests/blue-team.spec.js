@@ -58,7 +58,7 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   // Its own rail, nothing of the red team's.
   // Its own rail: one item per section, nothing of the red team's.
   await expect(page.locator('.sidebar .navItem .navLabel')).toHaveText(['Recebidas', 'Em andamento', 'Encerradas'])
-  await expect(page.locator('.sidebar .navSub')).toHaveText(['Novas', 'Aguardando RV', 'Corrigidas', 'Risco assumido'])
+  await expect(page.locator('.sidebar .navSub')).toHaveText(['Novas', 'Aguardando RV', 'Corrigidas', 'Aceitas sem correção'])
   await page.click('.profileBtn')
   await expect(page.locator('.menuItem', { hasText: 'Documentação' })).toHaveCount(1)       // its own guide
   await page.click('.profileBtn')
@@ -110,13 +110,13 @@ test('the Blue Team assumes the risk instead of fixing, and the red team sees wh
   const v = await sentWithEvidence(id)
   await loginBlueTeam(page)
   await page.goto(`/blue-team/vulnerabilities/${v.id}`)
-  await page.click('.pageActions .btn:has-text("Assumir risco")')
+  await page.click('.pageActions .btn:has-text("Aceitar sem correção")')
   const box = page.locator('.appDialog .modal')
   await box.locator('input').fill('Sistema será desativado em dezembro')
-  await box.locator('.modalActions .btn', { hasText: 'Assumir risco' }).click()
-  await expect(page.locator('.flash.ok .text')).toContainText('Risco assumido')
-  await expect(page.locator('.pageActions .btn')).toHaveText(['Desfazer risco assumido'])  // the only way back
-  await expect(page.locator('.timeline .label')).toHaveText(['Recebida', 'Risco assumido'])
+  await box.locator('.modalActions .btn', { hasText: 'Aceitar sem correção' }).click()
+  await expect(page.locator('.flash.ok .text')).toContainText('Aceita sem correção')
+  await expect(page.locator('.pageActions .btn')).toHaveText(['Desfazer aceite sem correção'])  // the only way back
+  await expect(page.locator('.timeline .label')).toHaveText(['Recebida', 'Aceita sem correção'])
   await expect(page.locator('.riskReason')).toContainText('desativado em dezembro')
 
   const { data } = await api(`/vulnerabilities/${v.id}`, { token: admin })
@@ -139,7 +139,7 @@ test('batch accept over a filtered selection', async ({ page }) => {
   await page.click('thead .check')
   await expect(page.locator('.selectionHint')).toContainText('2')
   await page.click('.batchWrap .btn')
-  await page.click('.rowMenuInline button:has-text("Aceitar")')
+  await page.locator('.rowMenuInline button').getByText('Aceitar', { exact: true }).click()
   await page.locator('.appDialog .modal .modalActions .btn').last().click()
   await expect(page.locator('.flash.ok .text')).toContainText('2 vulnerabilidade(s) aceita(s)')
   // They left "Novas" and wait for their RV, together, in one lote.
@@ -213,8 +213,8 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
 
   await filter()
   await openMenu()
-  await expect(menu).toHaveText(['Aceitar', 'Assumir risco'])
-  await menu.filter({ hasText: 'Aceitar' }).click()
+  await expect(menu).toHaveText(['Aceitar', 'Aceitar sem correção'])
+  await menu.getByText('Aceitar', { exact: true }).click()
   await okDialog()
 
   // Aguardando RV lists lotes: the lote's checkbox selects its vulns.
@@ -222,16 +222,16 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await section(page, 'Aguardando RV')
   await filter()
   await openLoteMenu()
-  await expect(menu).toHaveText(['Registrar RV', 'Assumir risco', 'Tirar do lote'])
-  await menu.filter({ hasText: 'Assumir risco' }).click()
+  await expect(menu).toHaveText(['Registrar RV', 'Aceitar sem correção', 'Tirar do lote'])
+  await menu.filter({ hasText: 'Aceitar sem correção' }).click()
   await page.locator('.appDialog .modal input').fill('Sistema em desativação')
   await okDialog()
   await expect(page.locator('.flash.ok .text')).toContainText('2')
 
-  await section(page, 'Risco assumido')
+  await section(page, 'Aceitas sem correção')
   await filter()
   await openMenu()
-  await expect(menu).toHaveText(['Desfazer risco assumido'])
+  await expect(menu).toHaveText(['Desfazer aceite sem correção'])
   await menu.click()
   await okDialog()
   await expect(page.locator('.flash.ok .text')).toContainText('2')
@@ -240,7 +240,7 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await section(page, 'Novas')
   await filter()
   await openMenu()
-  await menu.filter({ hasText: 'Aceitar' }).click()
+  await menu.getByText('Aceitar', { exact: true }).click()
   await okDialog()
   await section(page, 'Aguardando RV')
   await filter()
@@ -279,7 +279,7 @@ test('the documentation shows the Blue Team only its own guide', async ({ page }
   await expect(page).toHaveURL(/\/docs\/blue-team$/)                         // its guide is the whole book
   await expect(page.locator('.toc .chapterLink')).toHaveText(['1.O Blue Team no portal'])
   await expect(page.locator('.toc .sections .tocLink')).toHaveText([
-    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar, exportar e registrar o RV', '1.5.Assumir o risco',
+    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar, exportar e registrar o RV', '1.5.Aceitar sem correção',
     '1.6.Várias vulnerabilidades de uma vez', '1.7.Filtros', '1.8.Depois do RV',
   ])
   await page.click('.toc .tocLink:has-text("Filtros")')
@@ -397,7 +397,7 @@ test('accepting every vuln the filter matches, across pages, makes one lote', as
   await expect(page.locator('.selectAll')).toContainText('Todas as 53 estão selecionadas.')
   await expect(page.locator('.selectionHint')).toContainText('53')
   await page.click('.batchWrap .btn')
-  await page.click('.rowMenuInline button:has-text("Aceitar")')
+  await page.locator('.rowMenuInline button').getByText('Aceitar', { exact: true }).click()
   await page.locator('.appDialog .modal .modalActions .btn').last().click()
   await expect(page.locator('.flash.ok .text')).toContainText('53 vulnerabilidade(s) aceita(s)')
   await section(page, 'Aguardando RV')

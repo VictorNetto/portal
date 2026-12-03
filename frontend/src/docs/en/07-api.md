@@ -358,7 +358,7 @@ Dates use ISO 8601, with a `Z` or an offset, and are converted to UTC. None may 
 
 The portal checks that the dates make sense for the status. Each status needs the dates of the stages leading to it, and none of the stages that would come after. A `sent` vulnerability needs `created_at`, `ready_at` and `sent_at`, and may have `accepted_at`; if it does, it waits in the Blue Team's *Awaiting RV* in a lote of its own. One in `fixing` also needs `fixing_at` and the `rv_id`; `accepted_at`, if not sent, is set to `fixing_at`. In `retesting`, it needs `retesting_at` too. A `fixed` one needs `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` and `rv_id`, and the retest is optional. A `risk_accepted` one needs `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` and the `risk_reason`.
 
-The dates must also follow the lifecycle's order: created, ready, sent, accepted, fixing, retesting, fixed, with the risk accepted after sending. When something doesn't fit, the `422` answer lists every problem at once, so you can fix the spreadsheet in a single pass. Beyond draft, the usual required fields apply too: `identifier`, `description` and `finding_detail`.
+The dates must also follow the lifecycle's order: created, ready, sent, accepted, fixing, retesting, fixed, with an acceptance without fix after sending. When something doesn't fit, the `422` answer lists every problem at once, so you can fix the spreadsheet in a single pass. Beyond draft, the usual required fields apply too: `identifier`, `description` and `finding_detail`.
 
 ## The original number
 
@@ -437,7 +437,7 @@ Through the API, reports are only read: creating, editing and sending them remai
 
 `GET /api/v1/reports` lists the reports that haven't been deleted, in pages and in last-change order. The `status` parameter filters by `draft` or `sent` (repeat it for both), and `client` searches the client's name. Paging and `updated_since` work as in [Formats, paging and syncing](#api-convencoes).
 
-Each item carries the `internal_id` (`OP-xxxx`, null until sent), the name, the client, the status, the operation's dates as `YYYY-MM-DD`, the sending date and three counts: `vulnerability_count`, how many vulnerabilities the report has, `fixed_count`, how many have been fixed, and `closed_count`, how many are fixed or have had their risk accepted.
+Each item carries the `internal_id` (`OP-xxxx`, null until sent), the name, the client, the status, the operation's dates as `YYYY-MM-DD`, the sending date and three counts: `vulnerability_count`, how many vulnerabilities the report has, `fixed_count`, how many have been fixed, and `closed_count`, how many are fixed or accepted without fix.
 
 ```
 curl -sS "https://<portal>/api/v1/reports?status=sent&limit=1" -H "X-API-Key: $PORTAL_KEY"

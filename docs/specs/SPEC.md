@@ -95,7 +95,7 @@ Statuses and their names on screen (D14, D17):
 | Em correção | `fixing` | *Solicitar reteste* → `retesting`; or the Blue Team's *Marcar como corrigida* → `fixed` |
 | Em reteste | `retesting` | *Aprovar reteste* → `fixed`; *Reprovar reteste* → `fixing` |
 | Corrigida | `fixed` | end |
-| Risco assumido | `risk_accepted` | end (the Blue Team may undo it → `sent`) |
+| Aceita sem correção | `risk_accepted` | end (the Blue Team may undo it → `sent`) |
 
 ### 2.1 Standalone Vulnerability
 
@@ -104,7 +104,7 @@ draft ──[Concluir]──────────► ready        (VULN-xxxx 
 ready ──[Enviar]────────────► sent         (delivered through the dispatcher, sent_at)
 sent  ──[Aceitar]───────────► sent         (accepted_at / accepted_by, rv_group_id: into a lote, §17)
 sent  ──[RV ID]────────────► fixing       (rv_id, fixing_at; implies acceptance if none yet)
-sent  ──[Assumir risco]─────► risk_accepted (risk_accepted_at / _by, risk_reason ≥ 5 chars)
+sent  ──[Aceitar s/ correção]► risk_accepted (risk_accepted_at / _by, risk_reason ≥ 5 chars)
 risk_accepted ──[Desfazer]──► sent         (back to Novas: acceptance and lote cleared)
 fixing ──[Solicitar reteste]► retesting    (retesting_at)
 fixing ──[Marcar corrigida]─► fixed        (Blue Team; retest skipped)
@@ -767,7 +767,7 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
 - Sees only sent vulnerabilities (`sent`, `fixing`, `retesting`, `fixed`, `risk_accepted`) and only
   what the red team sends: no internal notes, operators, sharing or creator, and of the report only
   its name. Report files are not shown, only the vuln's own.
-- Pages per section: *Novas*, *Aguardando RV*, *Em andamento*, *Corrigidas*, *Risco assumido*,
+- Pages per section: *Novas*, *Aguardando RV*, *Em andamento*, *Corrigidas*, *Aceitas sem correção*,
   each with the Hub's filter bar (status, cvss, id, report keys), pagination and the batch actions
   that section allows.
 - Actions: **accept** sent vulns; **record the RV ID** (→ `fixing`); **assume the risk** with a
@@ -855,7 +855,7 @@ for what they have just done. Imports (`vulns:import`) notify nobody. Dashboard 
 | `vuln.corrected` | an admin moved it back (D6): act on it again, with the reason | red team if it lands in draft or retesting; admins if in ready; the Blue Team if in sent or fixing | the vuln moves on |
 | `email.failed` | an email could not be delivered (any email the dispatcher sends: today a report's or a vuln's package; later the scheduled ones). Not about a record (`entity_type` `email`, a fixed id): one open notice per admin, counting the failures, with the latest subject (as its title) and error (as its tooltip); opens nothing | admins, the sender too | an email is delivered again |
 | `blue_team.new_vulns` | new vulns arrived: accept them or accept the risk (one notice per report, counting) | Blue Team | all of them are decided |
-| `vuln.risk_undone` | an accepted risk was undone: decide again | Blue Team | the vuln moves on |
+| `vuln.risk_undone` | an acceptance without fix was undone: decide again | Blue Team | the vuln moves on |
 | `vuln.retest_failed` | the retest failed: get it fixed again | Blue Team | the vuln moves on |
 
 "The vuln moves on" means any later status change or acceptance of it. A vuln sent within its

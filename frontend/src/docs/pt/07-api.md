@@ -358,7 +358,7 @@ As datas usam ISO 8601, com `Z` ou com fuso, e são convertidas para UTC. Nenhum
 
 O portal confere se as datas fazem sentido para o status. Cada status exige as datas das etapas que levam até ele, e nenhuma das etapas que viriam depois. Uma vulnerabilidade `sent` precisa de `created_at`, `ready_at` e `sent_at`, e pode ter `accepted_at`; se tiver, ela espera em *Aguardando RV* do Blue Team, num lote só dela. Uma em `fixing` precisa também de `fixing_at` e do `rv_id`; o `accepted_at`, se não vier, fica igual ao `fixing_at`. Em `retesting`, ela precisa também de `retesting_at`. Uma `fixed` precisa de `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` e `rv_id`, e o reteste é opcional. Uma `risk_accepted` precisa de `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` e da `risk_reason`.
 
-As datas também precisam seguir a ordem do ciclo: criada, pronta, enviada, aceita, em correção, em reteste, corrigida, com o risco assumido depois do envio. Quando algo não bate, a resposta `422` lista todos os problemas de uma vez, para que você corrija a planilha numa passada só. Fora do rascunho, valem também os campos obrigatórios de sempre: `identifier`, `description` e `finding_detail`.
+As datas também precisam seguir a ordem do ciclo: criada, pronta, enviada, aceita, em correção, em reteste, corrigida, com a aceitação sem correção depois do envio. Quando algo não bate, a resposta `422` lista todos os problemas de uma vez, para que você corrija a planilha numa passada só. Fora do rascunho, valem também os campos obrigatórios de sempre: `identifier`, `description` e `finding_detail`.
 
 ## O número original
 
@@ -437,7 +437,7 @@ Pela API, os relatórios são apenas lidos: criá-los, editá-los e enviá-los c
 
 `GET /api/v1/reports` lista os relatórios que não foram excluídos, em páginas e em ordem de última alteração. O parâmetro `status` filtra por `draft` ou `sent` (repita-o para os dois), e `client` procura no nome do cliente. A paginação e o `updated_since` funcionam como em [Formatos, paginação e sincronização](#api-convencoes).
 
-Cada item traz o `internal_id` (`OP-xxxx`, nulo até o envio), o nome, o cliente, o status, as datas da operação no formato `AAAA-MM-DD`, a data de envio e três contagens: `vulnerability_count`, quantas vulnerabilidades o relatório tem, `fixed_count`, quantas já foram corrigidas, e `closed_count`, quantas estão corrigidas ou com o risco assumido.
+Cada item traz o `internal_id` (`OP-xxxx`, nulo até o envio), o nome, o cliente, o status, as datas da operação no formato `AAAA-MM-DD`, a data de envio e três contagens: `vulnerability_count`, quantas vulnerabilidades o relatório tem, `fixed_count`, quantas já foram corrigidas, e `closed_count`, quantas estão corrigidas ou aceitas sem correção.
 
 ```
 curl -sS "https://<portal>/api/v1/reports?status=sent&limit=1" -H "X-API-Key: $PORTAL_KEY"

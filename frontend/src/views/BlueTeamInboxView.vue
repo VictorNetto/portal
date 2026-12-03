@@ -393,7 +393,7 @@ onUnmounted(() => {
             <tbody>
               <tr v-for="v in shownMembers(l)" :key="v.id" :class="{ selected: selected.has(v.id) }" @click="open(v)">
                 <td @click.stop><input type="checkbox" class="check" :checked="selected.has(v.id)" @change="toggleRow(v.id)" /></td>
-                <td class="val idcell" :title="v.identifier"><span class="mono iid">{{ v.internal_id }}</span>{{ v.identifier || '—' }}</td>
+                <td class="val idcell" :title="v.identifier">{{ v.identifier || '—' }}</td>
                 <td>
                   <span v-if="v.cvss_score != null" class="cvss" :class="sevClass(v.cvss_score)">{{ Number(v.cvss_score).toFixed(1) }}</span>
                   <span v-else>—</span>
@@ -533,7 +533,6 @@ tr.selected td { background: var(--accent-soft); }
 .loteTable td:nth-child(3) { width: 80px; }
 .loteTable td:nth-child(4) { width: 26%; }
 .loteTable td:nth-child(5) { width: 120px; }
-.iid { color: var(--accent); margin-right: 8px; }
 .more { text-align: center; cursor: default; }
 .empty { color: var(--muted); }
 p.empty { padding: 16px; margin: 0; }

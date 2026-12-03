@@ -50,7 +50,7 @@ Everyone in the portal has a **role**, set by an administrator, and the role dec
 | **Restricted editor** | What they created, what they are an operator of and what was shared with them | Create vulnerabilities and reports, change what they created or operate, delete only what they created |
 | **Restricted reader** | What they created, what they are an operator of and what was shared with them | Only look |
 | **Dashboards** | Only counts, never the vulnerabilities | Build dashboards and TV links |
-| **Blue Team** | Only sent vulnerabilities, without internal notes, operators or reports | Accept each one, record the RV ID or accept the risk |
+| **Blue Team** | Only sent vulnerabilities, without internal notes, operators or reports | Accept each one, record the RV ID or accept without fix |
 
 The restricted roles depend on two fields of each record. **Operators** are the people who work on the finding or the operation. **Shared with** is a list of people who may follow the record without working on it. For a Restricted reader to see a vulnerability, for example, add them to *Shared with*. A report's vulnerabilities follow the report's access: whoever sees the report sees all of them.
 
