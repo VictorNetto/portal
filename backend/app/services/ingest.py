@@ -255,6 +255,10 @@ def _import(session: Session, p: IngestVuln, key: ApiKey, request: Request) -> V
     except IntegrityError:  # the same number or RV ID imported at the same moment
         session.rollback()
         raise HTTPException(status.HTTP_409_CONFLICT, "internal_id or rv_id already exists") from None
+    if vuln.status == VulnStatus.sent and vuln.accepted_at is not None:
+        # Accepted and waiting for its RV ID: every such vuln is in a lote (D17), here its own.
+        from app.services.blue_team import new_group
+        vuln.rv_group_id = new_group(session, vuln.accepted_by, vuln.accepted_at).id
     audit.record(
         session, action=AuditAction.create, api_key_id=key.id,
         entity_type="vulnerability", entity_id=vuln.id,

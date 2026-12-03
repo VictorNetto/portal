@@ -102,10 +102,10 @@ Statuses and their names on screen (D14, D17):
 ```
 draft ──[Concluir]──────────► ready        (VULN-xxxx assigned, ready_at)
 ready ──[Enviar]────────────► sent         (delivered through the dispatcher, sent_at)
-sent  ──[Aceitar]───────────► sent         (accepted_at / accepted_by; a field, not a status)
+sent  ──[Aceitar]───────────► sent         (accepted_at / accepted_by, rv_group_id: into a lote, §17)
 sent  ──[RV ID]────────────► fixing       (rv_id, fixing_at; implies acceptance if none yet)
 sent  ──[Assumir risco]─────► risk_accepted (risk_accepted_at / _by, risk_reason ≥ 5 chars)
-risk_accepted ──[Desfazer]──► sent
+risk_accepted ──[Desfazer]──► sent         (back to Novas: acceptance and lote cleared)
 fixing ──[Solicitar reteste]► retesting    (retesting_at)
 fixing ──[Marcar corrigida]─► fixed        (Blue Team; retest skipped)
 retesting ──[Reprovar]──────► fixing       (retesting_at cleared)
@@ -150,8 +150,9 @@ progress.
 
 An admin may move a vuln back to an earlier status (*Ajustar status*, `POST
 /vulnerabilities/{id}/correction`, reason ≥ 5 chars). The dates of the undone stages are cleared;
-going back before `fixing` also removes the RV ID (the vuln waits for one again); going back
-before `sent` clears the acceptance; undoing a risk acceptance clears its reason. Always audited as
+going back before `fixing` also removes the RV ID; going back to `sent` or before clears the
+acceptance and the lote (the vuln returns to *Novas*, to be accepted again); undoing a risk
+acceptance clears its reason. Always audited as
 `correction` with the reason.
 
 ---
@@ -517,6 +518,7 @@ Old status names in past audit entries are kept as they were written (D14).
 | `report_seq` | `OP-%04d` | The report is sent (phase 1; a retry keeps it) |
 | `vuln_seq` | `VULN-%04d` | Standalone: *Concluir*. Report vuln: the report is sent (phase 1), unless it already had one. An import with its own number moves the counter past it |
 | `vuln_batch_seq` | `BATCH-%04d` | `POST /v1/batches` |
+| `rv_group_seq` | `Lote %d` (`rv_groups.number`) | The Blue Team accepts vulns (§17) |
 
 ### 15.3 Table: `users`
 
@@ -623,6 +625,7 @@ Extra sections only; the typed ones are columns on `reports`.
 | `accepted_at` / `accepted_by` | timestamp / FK users | NULL | D17 |
 | `risk_accepted_at` / `risk_accepted_by` / `risk_reason` | timestamp / FK users / text | NULL | D17 |
 | `batch_id` | text | FK vuln_batches(internal_id) NULL, indexed | §11 |
+| `rv_group_id` | uuid | FK rv_groups ON DELETE SET NULL, NULL, indexed | the lote it was accepted in (§17); kept after the RV ID |
 | `imported_at` | timestamp | NULL | §11 |
 | `created_by` | uuid | FK users NOT NULL | |
 | `created_at` | timestamp | NOT NULL | default now; may be set by hand or by an import |
@@ -637,6 +640,19 @@ Extra sections only; the typed ones are columns on `reports`.
 | `internal_id` | text | UNIQUE NOT NULL | `BATCH-0001`; what `vulnerabilities.batch_id` holds |
 | `api_key_id` | uuid | FK api_keys NULL | the key that asked for it |
 | `created_at` | timestamp | NOT NULL | |
+
+### 15.8.2 Table: `rv_groups`
+
+A lote (§17): the vulns the Blue Team accepted together. Its members are the vulns with its
+`rv_group_id` still `sent` and accepted; once none is left it is no longer listed.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id` | uuid | PK | |
+| `number` | integer | UNIQUE NOT NULL | from `rv_group_seq`: *Lote 7* |
+| `created_at` / `created_by` | timestamp / FK users | NOT NULL / NULL | who accepted, and when |
+| `exported_at` / `exported_by` | timestamp / FK users | NULL | the last export |
+| `export_count` | integer | NOT NULL default 0 | |
 
 ### 15.9 Tables: `vulnerability_operators`, `vulnerability_viewers`
 
@@ -754,9 +770,30 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
 - Pages per section: *Novas*, *Aguardando RV*, *Em andamento*, *Corrigidas*, *Risco assumido*,
   each with the Hub's filter bar (status, cvss, id, report keys), pagination and the batch actions
   that section allows.
-- Actions: **accept** a sent vuln; **record the RV ID** (→ `fixing`); **assume the risk** with a
-  reason (→ `risk_accepted`), and undo it; on a vuln being fixed, **request a retest** or **mark it
-  fixed** without one. The retest's outcome stays with the red team.
+- Actions: **accept** sent vulns; **record the RV ID** (→ `fixing`); **assume the risk** with a
+  reason (→ `risk_accepted`), and undo it (back to *Novas*); on a vuln being fixed, **request a
+  retest** or **mark it fixed** without one. The retest's outcome stays with the red team.
+- **Lotes.** In *Novas* any number of vulns can be selected, including every one the filter
+  matches across pages, and accepted in one request (`POST /blue-team/rv-groups`): they form one
+  **lote** (`rv_groups`, numbered). Accepting one vuln from its page makes a lote of one; vulns no
+  longer new when the request arrives are skipped and counted. *Aguardando RV* lists the lotes,
+  newest first, each with its members:
+  - Each lote shows only its vuln count and accept date: the number and the export record are
+    kept (API, audit, the file) but not shown in the UI.
+  - **Exportar** (`GET /blue-team/rv-groups/{id}/export?format=xlsx|csv`) gives the whole lote,
+    never part of it nor several lotes together, for the tool that opens the RVs; it can be
+    downloaded again, and the lote records the last export (when, who, how many times). Columns,
+    provisional: Lote, ID interno, Identificador, CVSS, Severidade, Vetor CVSS, CWE, Alvos,
+    Relatório, Enviada em, Aceita em, Descrição, Mitigação / Solução, Referências, and **ID RV**,
+    left blank for the tool. Sections left out of the documents are empty; CSV is UTF-8 with a
+    BOM, and text that a spreadsheet would run as a formula is prefixed with `'`.
+  - **Tirar do lote** (`DELETE /blue-team/rv-groups/{id}/vulnerabilities/{vid}`) and **Cancelar**
+    (`DELETE /blue-team/rv-groups/{id}`) return vulns to *Novas* (acceptance cleared).
+  - A member may still get its RV ID typed in, or its risk accepted: the first ends its wait (the
+    link to the lote stays, as a record), the second takes it out of the lote. An admin correction
+    back to `sent` returns it to *Novas*. An imported vuln that is accepted with no RV ID gets a
+    lote of its own.
+  - Bringing the RV IDs back from the tool's file (a reimport) is a later step.
 - Only the Blue Team (or a Blue Team tool through an `rv:write` key) records RV IDs.
 - A Blue Team account cannot be an operator or be shared with.
 
@@ -847,7 +884,7 @@ reader sees it with everything else waiting for the same action; a done one open
 | `blue_team.new_vulns` | *Novas*, `report:<OP-xxxx>` for a report (the notice keeps its number and name); *Novas* for a standalone vuln |
 | `vuln.risk_undone` | *Novas* |
 | `vuln.retest_failed`, `vuln.corrected` to fixing (Blue Team) | *Em correção*, `status:fixing` |
-| `vuln.corrected` to sent (Blue Team) | the vulnerability (it may be in *Novas* or *Aguardando RV*) |
+| `vuln.corrected` to sent (Blue Team) | the vulnerability (back in *Novas*) |
 
 Done: `/vulnerabilities/:id`, `/reports/:id`, the Hub filtered by `batch:`; for the Blue Team
 `/blue-team/vulnerabilities/:id`, or *Novas* for a report.
@@ -882,7 +919,7 @@ change without touching the rest.
 | Blue Team recipients | Every active Blue Team account, except whoever acted | Only the account that accepted the vuln; a team inbox |
 | Own actions | No to-do for what you just did; a failed email reaches the sender too | — |
 | Grouping | One to-do per report (Blue Team) and per tool batch (red team), with a count | One per vuln |
-| Left out | Vulns waiting for an RV ID after acceptance (the same person records it); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
+| Left out | Vulns waiting for an RV ID after acceptance (their lote is in *Aguardando RV*); reminders for stale to-dos; a report lock released by an admin | Time-based reminders (sent and not accepted for N days, retest pending for N days) |
 | Delivery | In-app only (bell) | Email through the dispatcher, per kind or as a daily digest |
 | Preferences | None | Mute a kind; mute a record |
 | Refresh | Polled every minute while the user is active, on focus, on navigation | Server push (SSE / WebSocket) |

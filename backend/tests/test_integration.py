@@ -349,6 +349,18 @@ def test_import_a_risk_accepted_vuln(importer, admin):
     assert v["status"] == "risk_accepted" and v["risk_reason"] == "legacy system" and v["rv_id"] is None
 
 
+def test_an_imported_accepted_vuln_waits_in_a_lote_of_its_own(importer):
+    from tests.conftest import blue_team_client
+
+    r = call(importer, "POST", "/vulnerabilities", json=past(accepted_at="2025-02-06T10:00:00Z"))
+    assert r.status_code == 201, r.text
+    bt = blue_team_client()
+    v = bt.get(f"/blue-team/vulnerabilities/{r.json()['id']}").json()
+    assert v["rv_group"] and {g["id"]: g for g in bt.get("/blue-team/rv-groups").json()}[v["rv_group_id"]]["vuln_count"] == 1
+    plain = call(importer, "POST", "/vulnerabilities", json=past())
+    assert bt.get(f"/blue-team/vulnerabilities/{plain.json()['id']}").json()["rv_group_id"] is None
+
+
 def test_import_checks_the_dates_against_the_status(importer):
     cases = [
         (past(status="fixing", rv_id="X-1"), "fixing_at"),                     # a step's date missing

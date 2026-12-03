@@ -94,6 +94,15 @@ export const blueTeamTransition = (id, to) =>
   api(`/blue-team/vulnerabilities/${id}/transition`, { method: 'POST', body: { to } })
 export const blueTeamSetRv = (id, rvId) =>
   api(`/blue-team/vulnerabilities/${id}/rv`, { method: 'POST', body: { rv_id: rvId } })
+// Lotes (D17): vulns accepted together, exported together for the RV tool.
+export const blueTeamAcceptMany = (ids) => api('/blue-team/rv-groups', { method: 'POST', body: { vuln_ids: ids } })
+export const blueTeamGroups = () => api('/blue-team/rv-groups')
+export const blueTeamCancelGroup = (id) => api(`/blue-team/rv-groups/${id}`, { method: 'DELETE' })
+export const blueTeamRemoveFromGroup = (groupId, vulnId) =>
+  api(`/blue-team/rv-groups/${groupId}/vulnerabilities/${vulnId}`, { method: 'DELETE' })
+export const blueTeamExportGroup = (group, format) =>
+  downloadAuthed(`/blue-team/rv-groups/${group.id}/export?format=${format}`,
+    `lote-${String(group.number).padStart(4, '0')}.${format}`)
 
 // --- User management ---
 export const listUsers = () => api('/users')

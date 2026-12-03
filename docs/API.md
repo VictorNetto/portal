@@ -122,7 +122,9 @@ Each status needs the dates of the steps that lead to it, and nothing later:
 Dates must follow each other (created ≤ ready ≤ sent ≤ accepted ≤ fixing ≤ retesting ≤ fixed, and
 sent ≤ risk accepted); the `422` lists every problem at once. The content rules are the usual ones
 (beyond `draft`: `identifier`, `description` and `finding_detail`), and `internal_notes`,
-`operators`, `batch_id` and `metadata` work as for any creation.
+`operators`, `batch_id` and `metadata` work as for any creation. A `sent` vulnerability imported
+with `accepted_at` (accepted, no RV ID yet) gets a lote of its own in the Blue Team's *Aguardando
+RV* (SPEC §17).
 
 Nothing is sent (no email), and no history is made up: the audit log has one creation entry
 with `"import": true`. The record keeps `imported_at` (in the reads and on its page, *Importada

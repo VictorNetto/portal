@@ -17,7 +17,7 @@ from app.models.notification import Notification
 from app.models.report import Report, ReportSection, report_operators
 from app.models.report_template import ReportTemplate
 from app.models.user import ApiKey, AuthSession, User
-from app.models.vulnerability import VulnBatch, Vulnerability, vulnerability_operators
+from app.models.vulnerability import RvGroup, VulnBatch, Vulnerability, vulnerability_operators
 
 __all__ = [
     "ApiKey",
@@ -35,6 +35,7 @@ __all__ = [
     "User",
     "UserRole",
     "VulnStatus",
+    "RvGroup",
     "VulnBatch",
     "Vulnerability",
     "report_operators",

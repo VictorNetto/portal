@@ -1,7 +1,7 @@
 <!-- page: blue-team -->
 # O Blue Team no portal
 
-O Red Team encontra vulnerabilidades, e o Blue Team decide o que fazer com elas. O portal é onde essas duas pontas se encontram. Cada vulnerabilidade que o Red Team envia chega até você, e para cada uma você diz o que vai acontecer. Ou ela será corrigida, e então você a **aceita** e registra o **RV** aberto para a correção, ou ela não será, e você **assume o risco**, explicando por quê. A partir daí, o portal acompanha a correção até que o reteste confirme que o problema acabou.
+O Red Team encontra vulnerabilidades, e o Blue Team decide o que fazer com elas. O portal é onde essas duas pontas se encontram. Cada vulnerabilidade que o Red Team envia chega até você, e para cada uma você diz o que vai acontecer. Ou ela será corrigida, e então você a **aceita**, junto com as outras que serão tratadas com ela, e registra o **RV** aberto para a correção, ou ela não será, e você **assume o risco**, explicando por quê. A partir daí, o portal acompanha a correção até que o reteste confirme que o problema acabou.
 
 ## Entrando
 
@@ -29,9 +29,9 @@ Depois de cinco tentativas de login sem sucesso em 15 minutos, a conta fica bloq
 
 Cada vulnerabilidade está numa seção do menu, conforme a etapa em que se encontra, e cada seção corresponde a uma decisão que espera por você, ou a nenhuma.
 
-**Novas** reúne as vulnerabilidades que o Red Team enviou e que ninguém do Blue Team aceitou ainda. É por ali que o trabalho começa: para cada uma, você decide entre **aceitar** e **assumir o risco**. As aceitas passam para **Aguardando RV**, onde esperam até que você registre o RV da correção, ou assuma o risco, se mudar de ideia. Com o RV registrado, a vulnerabilidade vai para **Em andamento**, onde fica enquanto é corrigida e retestada; ali, quando a correção estiver pronta, você pede o reteste ou a marca como corrigida. As que o reteste confirmou ficam em **Corrigidas**, apenas para consulta. E as que o Blue Team decidiu não corrigir ficam em **Risco assumido**, de onde a decisão pode ser desfeita.
+**Novas** reúne as vulnerabilidades que o Red Team enviou e que ninguém do Blue Team aceitou ainda. É por ali que o trabalho começa: para cada uma, você decide entre **aceitar** e **assumir o risco**. As aceitas juntas formam um **lote** e passam para **Aguardando RV**, onde o lote é exportado para a ferramenta que abre os RVs e espera até que os RVs sejam registrados; ali você ainda pode assumir o risco, se mudar de ideia. Com o RV registrado, a vulnerabilidade vai para **Em andamento**, onde fica enquanto é corrigida e retestada; ali, quando a correção estiver pronta, você pede o reteste ou a marca como corrigida. As que o reteste confirmou ficam em **Corrigidas**, apenas para consulta. E as que o Blue Team decidiu não corrigir ficam em **Risco assumido**, de onde a decisão pode ser desfeita.
 
-As listas mostram, para cada vulnerabilidade, o identificador, a situação, o CVSS (em vermelho a partir de 7, em laranja de 4 a 6,9), o relatório de origem, quando ela foi recebida e o ID do RV, com cinquenta vulnerabilidades por página. Clique numa linha para abrir a vulnerabilidade.
+As listas mostram, para cada vulnerabilidade, o identificador, a situação, o CVSS (em vermelho a partir de 7, em laranja de 4 a 6,9), o relatório de origem, quando ela foi recebida e o ID do RV, com cinquenta vulnerabilidades por página. *Aguardando RV* mostra lotes em vez de uma lista só, como explica [Aceitar, exportar e registrar o RV](#def-aceitar). Clique numa linha para abrir a vulnerabilidade.
 
 ## A página de uma vulnerabilidade
 
@@ -40,35 +40,47 @@ No topo da página ficam o título, a situação e o **ID interno**, como `VULN-
 Os botões de ação ficam no canto superior direito e mudam conforme a etapa. O caminho no topo, como *Novas › título*, volta para a seção de onde você abriu a vulnerabilidade.
 
 <!-- page: def-aceitar -->
-# Aceitar e registrar o RV
+# Aceitar, exportar e registrar o RV
 
-Começar a correção de uma vulnerabilidade leva dois passos, e eles são separados de propósito: aceitar diz ao Red Team que a vulnerabilidade foi recebida e será tratada, mesmo antes de existir um chamado para ela.
+Começar a correção leva três passos. **Aceitar** diz ao Red Team que as vulnerabilidades foram recebidas e serão tratadas, mesmo antes de existir um chamado para elas. **Exportar** leva as aceitas para a ferramenta onde os RVs são abertos. E **registrar o RV** liga cada vulnerabilidade ao seu chamado, e a correção começa.
 
-Em **Novas**, abra a vulnerabilidade e clique em **Aceitar**. Ela passa para *Aguardando RV*, com o seu nome e a data da aceitação. Depois, abra o RV no sistema da sua área e, na vulnerabilidade, informe o **ID do RV** e clique em **Registrar RV**. Ela passa para *Em andamento*, e a correção começa. É preciso aceitar antes de registrar o RV.
+## Aceitar: um lote
+
+Em **Novas**, selecione as vulnerabilidades que serão tratadas juntas, quantas forem, e use **Ações › Aceitar**. Elas formam um **lote** e passam juntas para *Aguardando RV*, com o seu nome e a data da aceitação. Aceitar uma vulnerabilidade sozinha, pelo botão **Aceitar** da página dela, cria um lote de uma. Se você aceitar três vezes, com 5, 1 e 152 vulnerabilidades, *Aguardando RV* terá três lotes, com 5, 1 e 152.
+
+## O lote em Aguardando RV
+
+*Aguardando RV* mostra um bloco por lote, do mais novo para o mais antigo, com o total de vulnerabilidades e a data em que foram aceitas. Clique no cabeçalho do lote para ver as vulnerabilidades dele; com um filtro ativo, os lotes aparecem abertos, só com as vulnerabilidades que correspondem, e os lotes sem nenhuma ficam escondidos.
+
+**Exportar** gera o arquivo, em Excel (`.xlsx`) ou CSV, com uma linha por vulnerabilidade e uma coluna **ID RV** em branco, para a ferramenta que abre os RVs. O lote é exportado sempre inteiro, qualquer que seja o filtro: não é possível exportar só parte de um lote, nem juntar lotes num arquivo. O arquivo pode ser baixado de novo quando for preciso.
+
+Para tirar uma vulnerabilidade do lote, selecione-a e use **Ações › Tirar do lote**: ela volta para *Novas*. **Cancelar** faz o mesmo com o lote inteiro, e um arquivo já exportado dele deixa de valer.
 
 ## O ID do RV
 
+O ID do RV é registrado na vulnerabilidade: abra-a e informe o **ID do RV**, ou selecione várias e use **Ações › Registrar RV**. Ela passa para *Em andamento*, e a correção começa; o lote continua com as que ainda esperam, e desaparece quando todas tiverem o seu RV. É preciso aceitar antes de registrar o RV.
+
 Cada vulnerabilidade tem o seu próprio RV. Um ID que já foi usado em outra vulnerabilidade é recusado, e a mensagem diz qual vulnerabilidade o tem. Maiúsculas e espaços não contam na comparação: `RV-1` e ` rv-1 ` são o mesmo ID.
 
-O ID não pode ser alterado depois de registrado. Se você registrou um ID errado, peça ao Red Team que o corrija: um administrador devolve a vulnerabilidade a *Aguardando RV*, e você registra o ID certo.
+O ID não pode ser alterado depois de registrado. Se você registrou um ID errado, peça ao Red Team que o corrija: um administrador devolve a vulnerabilidade a *Novas*, e você a aceita e registra o ID certo.
 
 <!-- page: def-risco -->
 # Assumir o risco
 
-Nem toda vulnerabilidade será corrigida. O sistema pode estar perto de ser desativado, pode haver um controle que compensa a falha, ou a área de negócio pode decidir conviver com ela. Nesses casos, em vez de aceitar, use **Assumir risco**, em *Novas* ou em *Aguardando RV*.
+Nem toda vulnerabilidade será corrigida. O sistema pode estar perto de ser desativado, pode haver um controle que compensa a falha, ou a área de negócio pode decidir conviver com ela. Nesses casos, em vez de aceitar, use **Assumir risco**, em *Novas* ou em *Aguardando RV*; num lote, a vulnerabilidade sai dele.
 
 O portal pede uma justificativa, de pelo menos cinco caracteres, e ela é obrigatória: é o registro de por que aquela falha continua existindo, e o Red Team a vê na linha do tempo. A vulnerabilidade vai para **Risco assumido**, e o caminho dela termina ali, como se tivesse sido corrigida. Um relatório é considerado concluído quando todas as suas vulnerabilidades estão corrigidas ou com o risco assumido.
 
-Se a decisão mudar, abra a vulnerabilidade em *Risco assumido* e use **Desfazer risco assumido**. Ela volta para *Novas*, ou para *Aguardando RV*, se já tinha sido aceita. A justificativa anterior não se perde: fica guardada no registro de auditoria.
+Se a decisão mudar, abra a vulnerabilidade em *Risco assumido* e use **Desfazer risco assumido**. Ela volta para *Novas*, mesmo que já tivesse sido aceita, e é aceita de novo num lote. A justificativa anterior não se perde: fica guardada no registro de auditoria.
 
 <!-- page: def-lote -->
 # Várias vulnerabilidades de uma vez
 
 Um relatório costuma trazer muitas vulnerabilidades, e tratá-las uma a uma seria lento. Nas seções com ações (*Novas*, *Aguardando RV*, *Em andamento* e *Risco assumido*), você pode agir sobre várias de uma vez.
 
-Para escolher as vulnerabilidades, marque as caixas à esquerda das linhas; a caixa do cabeçalho marca a página inteira. Há também um atalho para o caso mais comum: clicar no nome de um relatório seleciona todas as vulnerabilidades dele na seção, em todas as páginas e dentro do filtro atual, e um segundo clique desfaz a seleção. Com a seleção feita, clique em **Ações** e escolha; o menu mostra apenas o que a seção permite.
+Para escolher as vulnerabilidades, marque as caixas à esquerda das linhas; a caixa do cabeçalho marca a página inteira. Quando o filtro encontra mais vulnerabilidades do que cabem numa página, marcar a página inteira oferece **Selecionar todas as N**, que seleciona todas as que o filtro encontra, em todas as páginas; **Limpar seleção** desfaz. Há também um atalho para o caso mais comum: clicar no nome de um relatório seleciona todas as vulnerabilidades dele na seção, em todas as páginas e dentro do filtro atual, e um segundo clique desfaz a seleção. Em *Aguardando RV*, a caixa no cabeçalho de cada lote seleciona as vulnerabilidades dele. Com a seleção feita, clique em **Ações** e escolha; o menu mostra apenas o que a seção permite.
 
-A maioria das ações pede só uma confirmação: **Aceitar**, **Solicitar reteste**, **Marcar como corrigida** e **Desfazer risco assumido**. Solicitar reteste e marcar como corrigida valem apenas para as vulnerabilidades em correção; as que estão em reteste são ignoradas. **Assumir risco** pede uma justificativa, que vale para todas as selecionadas.
+**Aceitar**, em *Novas*, transforma toda a seleção num só lote, como explica [Aceitar, exportar e registrar o RV](#def-aceitar). As demais ações pedem só uma confirmação: **Tirar do lote**, **Solicitar reteste**, **Marcar como corrigida** e **Desfazer risco assumido**. Solicitar reteste e marcar como corrigida valem apenas para as vulnerabilidades em correção; as que estão em reteste são ignoradas. **Assumir risco** pede uma justificativa, que vale para todas as selecionadas.
 
 **Registrar RV** é diferente, porque cada vulnerabilidade tem o seu ID. A ação abre um formulário com uma linha por vulnerabilidade, com o ID interno, o título e um campo para o RV. Preencha o que já tiver; campos em branco ficam para depois. IDs repetidos no formulário, ou já usados em outra vulnerabilidade, são apontados na própria linha, e as linhas registradas saem do formulário, para que você veja o que falta.
 
@@ -111,6 +123,6 @@ A linha do tempo de cada vulnerabilidade mostra quando cada etapa aconteceu.
 
 O sino, no canto superior direito, ao lado do botão com o seu usuário, é a lista de pendências do time: ele avisa quando há algo para o Blue Team fazer, e o número sobre ele diz quantas você ainda não viu. Clique nele para ver a lista, com as pendentes em cima e as feitas recentemente embaixo; clicar numa notificação a marca como lida e abre a fila onde está o trabalho, já filtrada: as vulnerabilidades novas de um relatório abrem *Novas* com `report:` e o número do relatório; um reteste reprovado abre *Em correção* com `status:fixing`. Uma notificação já feita abre a vulnerabilidade.
 
-O time é avisado quando chegam **vulnerabilidades novas** para aceitar ou assumir o risco: uma pendência por relatório, com o número de vulnerabilidades, ou uma por vulnerabilidade avulsa. Também é avisado quando um **reteste é reprovado**, e a vulnerabilidade precisa ser corrigida de novo; quando um **risco assumido é desfeito**, e é preciso decidir de novo; e quando um administrador **devolve** uma vulnerabilidade para *Novas*, *Aguardando RV* ou *Em correção*, por exemplo para que um RV errado seja registrado de novo.
+O time é avisado quando chegam **vulnerabilidades novas** para aceitar ou assumir o risco: uma pendência por relatório, com o número de vulnerabilidades, ou uma por vulnerabilidade avulsa. Também é avisado quando um **reteste é reprovado**, e a vulnerabilidade precisa ser corrigida de novo; quando um **risco assumido é desfeito**, e é preciso decidir de novo; e quando um administrador **devolve** uma vulnerabilidade para *Novas* ou *Em correção*, por exemplo para que um RV errado seja registrado de novo.
 
 Como o time trabalha junto, todos os membros recebem as mesmas pendências, menos quem fez a ação, e uma pendência se resolve sozinha, para todos, quando alguém do time faz o que ela pedia. A de um relatório se resolve quando todas as suas vulnerabilidades foram aceitas ou tiveram o risco assumido. As pendências feitas há mais de 30 dias saem da lista.

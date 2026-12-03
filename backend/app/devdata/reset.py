@@ -32,7 +32,7 @@ from app.models.notification import Notification
 from app.models.report import Report, ReportSection
 from app.models.report_template import ReportTemplate, ShareStatus
 from app.models.user import User
-from app.models.vulnerability import VulnBatch, Vulnerability
+from app.models.vulnerability import RvGroup, VulnBatch, Vulnerability
 from app.seed import seed_first_admin
 from app.services import notifications as notif
 from app.services.report_lock import utcnow
@@ -56,7 +56,7 @@ TEAM = [
 ]
 OPERATORS = ["jonathan", "michelle", "benjamin", "samantha", "theodore"]
 ORDER = list(VulnStatus)
-WIPED = ("notifications, dashboard_links, dashboards, audit_logs, attachments, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
+WIPED = ("notifications, dashboard_links, dashboards, audit_logs, attachments, rv_groups, vuln_batches, api_keys, report_sections, report_operators, report_viewers, "
          "vulnerability_operators, vulnerability_viewers, vulnerabilities, reports, report_templates")
 
 
@@ -70,6 +70,7 @@ def wipe(session: Session) -> None:
     session.execute(text("ALTER SEQUENCE vuln_seq RESTART WITH 1"))
     session.execute(text("ALTER SEQUENCE report_seq RESTART WITH 1"))
     session.execute(text("ALTER SEQUENCE vuln_batch_seq RESTART WITH 1"))
+    session.execute(text("ALTER SEQUENCE rv_group_seq RESTART WITH 1"))
     session.commit()
 
 
@@ -280,6 +281,30 @@ class Builder:
             v.source, v.batch_id = "nuclei", batch.internal_id
             self.s.add(v)
 
+    def lotes(self) -> None:
+        """Aguardando RV: the accepted vulns still without an RV ID, in lotes as the Blue Team
+        accepts them (D17): a report's together, the standalone ones together. The oldest lote was
+        already exported for the RV tool."""
+        self.s.flush()
+        waiting = list(self.s.scalars(select(Vulnerability).where(
+            Vulnerability.deleted_at.is_(None), Vulnerability.status == VulnStatus.sent,
+            Vulnerability.accepted_at.is_not(None)).order_by(Vulnerability.accepted_at)))
+        by_origin: dict = {}
+        for v in waiting:
+            by_origin.setdefault(v.report_id, []).append(v)
+        groups = sorted(by_origin.values(), key=lambda vs: max(v.accepted_at for v in vs))
+        who = self.users["blueteam"]
+        for i, vulns in enumerate(groups):
+            at = max(v.accepted_at for v in vulns)
+            n = self.s.execute(text("SELECT nextval('rv_group_seq')")).scalar_one()
+            group = RvGroup(number=n, created_by=who.id, created_at=at)
+            if i == 0:
+                group.exported_at, group.exported_by, group.export_count = at + timedelta(hours=2), who.id, 1
+            self.s.add(group)
+            self.s.flush()
+            for v in vulns:
+                v.accepted_at, v.rv_group_id = at, group.id
+
     def notices(self) -> None:
         """The bell's sample, by the rules of services/notifications.py: the to-dos the sample
         state leaves open, and those of the last month already done (resolved when the action
@@ -357,6 +382,7 @@ def main() -> int:
             builder.report(spec)
         builder.standalone()
         builder.scanner_batch()
+        builder.lotes()
         builder.notices()
         for name, desc, variables, screens in c.DASHBOARDS:
             session.add(Dashboard(

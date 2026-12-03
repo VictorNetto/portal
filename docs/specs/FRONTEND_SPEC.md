@@ -134,6 +134,17 @@ One rail for every role, filtered by what the role may use (`AppShell.vue`):
 
 The Blue Team (D17) and dashboard accounts (D18) have their own short rails.
 
+Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with two additions (SPEC §17):
+- when the header checkbox selects a whole page and the filter matches more, a bar offers
+  *Selecionar todas as N* (every match, across pages) and then *Limpar seleção*;
+- *Aguardando RV* shows **lotes** instead of one list, 20 per page, newest first: a header per lote
+  (checkbox for its members, the vuln count, the accept date, **Exportar** with Excel/CSV,
+  **Cancelar**), collapsed until clicked. The lote's number and export record are kept by the API
+  but not shown; with
+  a filter on, lotes open showing only matching members and lotes with none are hidden. An open
+  lote lists up to 100 members, then *Mostrar todas (N)*. *Aceitar* in *Novas* is one request for
+  the whole selection and reports how many were accepted.
+
 ---
 
 ## 3. Visual System

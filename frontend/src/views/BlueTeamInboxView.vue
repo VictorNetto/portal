@@ -2,9 +2,16 @@
 // One section of the Blue Team's work (D17), laid out like the Hub: the filter bar,
 // pagination, and a batch menu with the actions that fit the section's vulns.
 // Each section is its own page in the left rail (blueTeamSections.js).
+//
+// Novas: any number of vulns can be selected (every one the filter matches, across pages) and
+// accepted together, as one lote. Aguardando RV lists those lotes: each is exported whole, for
+// the tool that opens the RVs, and waits for the RV IDs to come back.
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { blueTeamVulns, blueTeamAccept, blueTeamAcceptRisk, blueTeamSetRv, blueTeamTransition, blueTeamUndoRisk, ApiError } from '../api'
+import {
+  blueTeamVulns, blueTeamAcceptMany, blueTeamAcceptRisk, blueTeamSetRv, blueTeamTransition, blueTeamUndoRisk,
+  blueTeamGroups, blueTeamCancelGroup, blueTeamRemoveFromGroup, blueTeamExportGroup, ApiError,
+} from '../api'
 import { t } from '../i18n'
 import { fmtDate, fmtDateTime } from '../dates'
 import { confirmDialog, promptDialog } from '../dialog'
@@ -18,6 +25,7 @@ import { SECTIONS } from '../blueTeamSections'
 const router = useRouter()
 const route = useRoute()
 const items = ref([])
+const groups = ref([])
 const loading = ref(true)
 const error = ref('')
 const notice = ref('')
@@ -30,7 +38,7 @@ const riskAccepted = byKey.riskAccepted.test
 // team, and fixed is the end, so only "being fixed" has actions in Em andamento.
 const SECTION_ACTIONS = {
   new: ['accept', 'acceptRisk'],
-  awaitingRv: ['rv', 'acceptRisk'],
+  awaitingRv: ['rv', 'acceptRisk', 'removeFromLote'],
   inProgress: ['retest', 'markFixed'],
   fixed: [],
   riskAccepted: ['undoRisk'],
@@ -40,26 +48,51 @@ const section = computed(() => byKey[tab.value])
 const tabActions = computed(() => SECTION_ACTIONS[tab.value])
 // Selecting (checkboxes, and report names that select their vulns) only where something can follow.
 const selectable = computed(() => tabActions.value.length > 0)
+// Aguardando RV shows lotes, not one flat list.
+const isLotes = computed(() => tab.value === 'awaitingRv')
 
 // The filter applies within the tab (the report field is matched by name, as in the Hub).
 const query = ref('')
 const filterBar = ref(null)
+const filtering = computed(() => !!query.value.trim())
 const rows = computed(() => {
   let list = items.value.filter(section.value.test)
-  if (query.value.trim()) list = list.filter(parseQuery(query.value).predicate)
+  if (filtering.value) list = list.filter(parseQuery(query.value).predicate)
   return list
 })
 
-// Pagination, as in the Hub (fixed page size).
-const pageSize = 50
+// --- Lotes (Aguardando RV) -------------------------------------------------------------
+// Each lote with its members the filter matches; with a filter, lotes with none are hidden.
+const lotes = computed(() => {
+  if (!isLotes.value) return []
+  const members = new Map(groups.value.map((g) => [g.id, []]))
+  for (const v of rows.value) members.get(v.rv_group_id)?.push(v)
+  return groups.value.map((g) => ({ g, members: members.get(g.id) })).filter((l) => l.members.length || !filtering.value)
+})
+const expanded = ref(new Set())
+const showAll = ref(new Set())
+const LOTE_PREVIEW = 100   // rows shown in an open lote before "Mostrar todas"
+const isOpen = (l) => filtering.value || expanded.value.has(l.g.id)
+function toggleLote(id) {
+  expanded.value.has(id) ? expanded.value.delete(id) : expanded.value.add(id)
+  expanded.value = new Set(expanded.value)
+}
+const shownMembers = (l) => (showAll.value.has(l.g.id) ? l.members : l.members.slice(0, LOTE_PREVIEW))
+function revealAll(id) { showAll.value = new Set(showAll.value).add(id) }
+
+// Pagination, as in the Hub (fixed page size): vulns, or lotes in Aguardando RV.
+const pageSize = computed(() => (isLotes.value ? 20 : 50))
 const page = ref(1)
-const pageCount = computed(() => Math.max(1, Math.ceil(rows.value.length / pageSize)))
-const pageRows = computed(() => rows.value.slice((page.value - 1) * pageSize, page.value * pageSize))
+const listLength = computed(() => (isLotes.value ? lotes.value.length : rows.value.length))
+const pageCount = computed(() => Math.max(1, Math.ceil(listLength.value / pageSize.value)))
+const slice = (list) => list.slice((page.value - 1) * pageSize.value, page.value * pageSize.value)
+const pageRows = computed(() => (isLotes.value ? [] : slice(rows.value)))
+const pageLotes = computed(() => slice(lotes.value))
 const rangeLabel = computed(() => {
-  const total = rows.value.length
-  if (!total) return `0 ${t('hub.of')} 0`
-  const start = (page.value - 1) * pageSize + 1
-  return `${start}-${Math.min(page.value * pageSize, total)} ${t('hub.of')} ${total}`
+  const total = listLength.value
+  const from = total ? (page.value - 1) * pageSize.value + 1 : 0
+  const to = Math.min(page.value * pageSize.value, total)
+  return isLotes.value ? t('blue_team.lotesShowing', { from, to, total }) : `${from}-${to} ${t('hub.of')} ${total}`
 })
 
 // Each section starts clean; a new filter starts on page 1 with nothing selected.
@@ -77,49 +110,64 @@ function takeFromRoute() {
 takeFromRoute()
 watch(() => route.query.q, takeFromRoute)
 watch([tab, query], () => { page.value = 1; selected.value = new Set() })
+
+function setSelected(ids, on) {
+  for (const id of ids) on ? selected.value.add(id) : selected.value.delete(id)
+  selected.value = new Set(selected.value)
+}
 const allChecked = computed(() => pageRows.value.length > 0 && pageRows.value.every((v) => selected.value.has(v.id)))
 const someChecked = computed(() => pageRows.value.some((v) => selected.value.has(v.id)) && !allChecked.value)
-function toggleAll(e) {
-  for (const v of pageRows.value) e.target.checked ? selected.value.add(v.id) : selected.value.delete(v.id)
-  selected.value = new Set(selected.value)
-}
-function toggleRow(id) {
-  selected.value.has(id) ? selected.value.delete(id) : selected.value.add(id)
-  selected.value = new Set(selected.value)
-}
+function toggleAll(e) { setSelected(pageRows.value.map((v) => v.id), e.target.checked) }
+function toggleRow(id) { setSelected([id], !selected.value.has(id)) }
 const selectedRows = computed(() => items.value.filter((v) => selected.value.has(v.id)))
+// Beyond the page: every vuln the filter matches, however many pages they take.
+const manyPages = computed(() => !isLotes.value && rows.value.length > pageRows.value.length)
+const everyMatchSelected = computed(() => rows.value.length > 0 && rows.value.every((v) => selected.value.has(v.id)))
+function selectAllMatching() { setSelected(rows.value.map((v) => v.id), true) }
+function clearSelection() { selected.value = new Set() }
+
+// A lote's checkbox: all its members the filter matches.
+const loteState = (l) => {
+  const n = l.members.filter((v) => selected.value.has(v.id)).length
+  return { all: n > 0 && n === l.members.length, some: n > 0 && n < l.members.length }
+}
+function toggleLoteSel(l, e) { setSelected(l.members.map((v) => v.id), e.target.checked) }
 
 // Selects every vuln of the report in this tab (all pages, within the filter);
 // a second click, with all of them selected, clears them.
 function pickReport(report) {
   const ids = rows.value.filter((v) => v.report?.id === report.id).map((v) => v.id)
-  const all = ids.every((id) => selected.value.has(id))
-  for (const id of ids) all ? selected.value.delete(id) : selected.value.add(id)
-  selected.value = new Set(selected.value)
+  setSelected(ids, !ids.every((id) => selected.value.has(id)))
 }
 
 const sevClass = (s) => { const n = Number(s); return n >= 7 ? 'hi' : n >= 4 ? 'me' : 'lo' }
 // Where the vuln stands for the Blue Team; "sent" is split by acceptance.
 const stateLabel = (v) => (v.status === 'sent' ? t(v.accepted_at ? 'blue_team.awaitingRv' : 'blue_team.new') : t('status.' + v.status))
 const stateClass = (v) => (isNew(v) ? 's-ready' : 's-' + v.status)
+const open = (v) => router.push({ path: `/blue-team/vulnerabilities/${v.id}`, query: { from: tab.value } })
 
 async function load() {
   loading.value = true; error.value = ''
-  try { items.value = await blueTeamVulns() }
+  try { [items.value, groups.value] = await Promise.all([blueTeamVulns(), blueTeamGroups()]) }
   catch (e) { error.value = e instanceof ApiError ? e.detail : t('errors.load') }
   finally { loading.value = false }
 }
+const failure = (e, fallback = 'errors.register') => (e instanceof ApiError ? e.detail : t(fallback))
 
-// --- Batch actions ---------------------------------------------------------------
+// --- Menus: the batch actions, a lote's export formats ----------------------------------
 const batchOpen = ref(false)
 const batchPos = ref({})
+const exportFor = ref(null)   // the lote whose export menu is open
 function toggleBatch(ev) {
   batchOpen.value = !batchOpen.value
   if (!batchOpen.value) return
   const rect = ev.currentTarget.getBoundingClientRect()
   batchPos.value = { top: rect.bottom + 4 + 'px', right: window.innerWidth - rect.right + 'px' }
 }
-function onDocClick(e) { if (batchOpen.value && !e.target.closest('.batchWrap')) batchOpen.value = false }
+function onDocClick(e) {
+  if (batchOpen.value && !e.target.closest('.batchWrap')) batchOpen.value = false
+  if (exportFor.value && !e.target.closest('.exportWrap')) exportFor.value = null
+}
 function onKeydown(e) {
   const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)
   if (e.key === '/' && !typing) { e.preventDefault(); filterBar.value?.focusAndTrigger() }
@@ -139,14 +187,28 @@ async function runBatch(list, fn, label) {
   await load()
 }
 
+// Accepting is one request for the whole selection: it makes one lote.
+async function acceptAsLote(list) {
+  try {
+    const res = await blueTeamAcceptMany(list.map((v) => v.id))
+    notice.value = [
+      t('blue_team.acceptedMany', { count: res.accepted }),
+      res.skipped ? t('blue_team.acceptedSkipped', { n: res.skipped }) : '',
+    ].filter(Boolean).join(' ')
+  } catch (e) { error.value = failure(e) }
+  selected.value = new Set()
+  await load()
+}
+
 // `fits`: which vulns the action applies to. `ask`: what to confirm or ask first; it resolves
 // to the value the action needs (true for a plain confirmation), or false/null to stop.
-// `invalid`: an error message key when the value typed can't be used.
+// `invalid`: an error message key when the value typed can't be used. `all`: run once, with
+// the whole list, instead of `run` for each vuln.
 const ACTIONS = {
   accept: {
     label: 'blue_team.accept', fits: isNew,
-    ask: (n) => confirmDialog(t('blue_team.confirmBatchAccept', { n })),
-    run: (v) => blueTeamAccept(v.id),
+    ask: (n) => confirmDialog(t('blue_team.confirmAcceptLote', { n })),
+    all: acceptAsLote,
   },
   // Each vuln gets its own RV ID, so this one opens a form instead of a single question.
   rv: { label: 'rv.enter', fits: awaitingRv, form: true },
@@ -155,6 +217,11 @@ const ACTIONS = {
     ask: (n) => promptDialog(t('blue_team.riskPromptBatch', { n }), { ok: t('blue_team.acceptRisk') }),
     invalid: (reason) => (reason.trim().length >= 5 ? '' : 'blue_team.riskShort'),
     run: (v, reason) => blueTeamAcceptRisk(v.id, reason.trim()),
+  },
+  removeFromLote: {
+    label: 'blue_team.removeFromLote', fits: (v) => awaitingRv(v) && !!v.rv_group_id,
+    ask: (n) => confirmDialog(t('blue_team.confirmBatchRemove', { n })),
+    run: (v) => blueTeamRemoveFromGroup(v.rv_group_id, v.id),
   },
   retest: {
     label: 'blue_team.requestRetest', fits: (v) => v.status === 'fixing',
@@ -184,7 +251,31 @@ async function runAction(key) {
   if (value === null || value === false) return
   const invalid = action.invalid?.(value)
   if (invalid) { error.value = t(invalid); return }
+  if (action.all) { await action.all(list); return }
   await runBatch(list, (v) => action.run(v, value), t(action.label))
+}
+
+// --- A lote's own actions: export (whole), cancel ----------------------------------------
+const loteBusy = ref(null)
+async function exportLote(g, format) {
+  exportFor.value = null
+  error.value = ''; loteBusy.value = g.id
+  try {
+    await blueTeamExportGroup(g, format)
+    groups.value = await blueTeamGroups()   // when and by whom it was last exported
+  } catch (e) { error.value = failure(e, 'errors.load') }
+  finally { loteBusy.value = null }
+}
+async function cancelLote(g) {
+  if (!(await confirmDialog(t('blue_team.confirmLoteCancel', { count: g.vuln_count })))) return
+  error.value = ''; notice.value = ''; loteBusy.value = g.id
+  try {
+    await blueTeamCancelGroup(g.id)
+    notice.value = t('blue_team.loteCancelled', { count: g.vuln_count })
+    selected.value = new Set()
+    await load()
+  } catch (e) { error.value = failure(e) }
+  finally { loteBusy.value = null }
 }
 
 // --- Batch RV: one field per vuln --------------------------------------------------
@@ -259,12 +350,67 @@ onUnmounted(() => {
       <FlashMsg v-model="notice" />
       <FlashMsg v-model="error" kind="err" />
 
+      <!-- The page is selected: offer every vuln the filter matches, across pages. -->
+      <div v-if="selectable && manyPages && (allChecked || everyMatchSelected)" class="selectAll">
+        <template v-if="everyMatchSelected">
+          {{ t('blue_team.allMatchingSelected', { n: rows.length }) }}
+          <button class="linkBtn" @click="clearSelection">{{ t('blue_team.clearSelection') }}</button>
+        </template>
+        <template v-else>
+          {{ t('blue_team.pageAllSelected', { n: pageRows.length }) }}
+          <button class="linkBtn" @click="selectAllMatching">{{ t('blue_team.selectAllMatching', { n: rows.length }) }}</button>
+        </template>
+      </div>
+
       <div class="pagination top">
         <span class="pageInfo mono">{{ t('hub.showing') }} {{ rangeLabel }}</span>
         <PageButtons :page="page" :page-count="pageCount" @go="n => page = n" />
       </div>
 
-      <section class="panel tablePanel">
+      <!-- Aguardando RV: one block per lote, exported whole. -->
+      <section v-if="isLotes" class="lotes">
+        <div v-for="l in pageLotes" :key="l.g.id" class="panel lote" :class="{ open: isOpen(l) }">
+          <header class="loteHead" @click="toggleLote(l.g.id)">
+            <input type="checkbox" class="check" :aria-label="t('blue_team.loteCount', { n: l.g.vuln_count })"
+                   :checked="loteState(l).all" :indeterminate.prop="loteState(l).some" :disabled="!l.members.length"
+                   @click.stop @change="toggleLoteSel(l, $event)" />
+            <span class="caret" aria-hidden="true">{{ isOpen(l) ? '▾' : '▸' }}</span>
+            <strong class="loteName">{{ t('blue_team.loteCount', { n: l.g.vuln_count }) }}</strong>
+            <span class="loteMeta" :title="fmtDateTime(l.g.created_at)">{{ t('blue_team.loteAccepted', { when: fmtDate(l.g.created_at) }) }}</span>
+            <div class="loteActions" @click.stop>
+              <div class="exportWrap">
+                <button class="btn small" :disabled="loteBusy === l.g.id" :title="t('blue_team.loteExportHint', { n: l.g.vuln_count })"
+                        @click="exportFor = exportFor === l.g.id ? null : l.g.id">{{ t('blue_team.loteExport') }}</button>
+                <div v-if="exportFor === l.g.id" class="exportMenu">
+                  <button @click="exportLote(l.g, 'xlsx')">Excel (.xlsx)</button>
+                  <button @click="exportLote(l.g, 'csv')">CSV (.csv)</button>
+                </div>
+              </div>
+              <button class="btn small danger" :disabled="loteBusy === l.g.id" @click="cancelLote(l.g)">{{ t('blue_team.loteCancel') }}</button>
+            </div>
+          </header>
+          <table v-if="isOpen(l)" class="dtable loteTable">
+            <tbody>
+              <tr v-for="v in shownMembers(l)" :key="v.id" :class="{ selected: selected.has(v.id) }" @click="open(v)">
+                <td @click.stop><input type="checkbox" class="check" :checked="selected.has(v.id)" @change="toggleRow(v.id)" /></td>
+                <td class="val idcell" :title="v.identifier"><span class="mono iid">{{ v.internal_id }}</span>{{ v.identifier || '—' }}</td>
+                <td>
+                  <span v-if="v.cvss_score != null" class="cvss" :class="sevClass(v.cvss_score)">{{ Number(v.cvss_score).toFixed(1) }}</span>
+                  <span v-else>—</span>
+                </td>
+                <td class="val muted" :title="v.report?.name">{{ v.report?.name || '—' }}</td>
+                <td class="dateCell" :title="fmtDateTime(v.sent_at)">{{ fmtDate(v.sent_at) }}</td>
+              </tr>
+              <tr v-if="l.members.length > shownMembers(l).length">
+                <td colspan="5" class="more"><button class="linkBtn" @click="revealAll(l.g.id)">{{ t('blue_team.loteShowAll', { n: l.members.length }) }}</button></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p v-if="!loading && !pageLotes.length" class="panel empty">{{ t('blue_team.lotesEmpty') }}</p>
+      </section>
+
+      <section v-else class="panel tablePanel">
         <table class="dtable">
           <thead>
             <tr>
@@ -278,8 +424,7 @@ onUnmounted(() => {
             </tr>
           </thead>
           <tbody>
-            <tr v-for="v in pageRows" :key="v.id" :class="{ selected: selected.has(v.id) }"
-                @click="router.push({ path: `/blue-team/vulnerabilities/${v.id}`, query: { from: tab } })">
+            <tr v-for="v in pageRows" :key="v.id" :class="{ selected: selected.has(v.id) }" @click="open(v)">
               <td @click.stop><input v-if="selectable" type="checkbox" class="check" :checked="selected.has(v.id)" @change="toggleRow(v.id)" /></td>
               <td class="val idcell" :title="v.identifier">{{ v.identifier || '—' }}</td>
               <td><span class="pill" :class="stateClass(v)">{{ stateLabel(v) }}</span></td>
@@ -330,15 +475,18 @@ onUnmounted(() => {
 /* The Hub's layout: only the list scrolls. */
 .page { height: 100%; display: flex; flex-direction: column; }
 .page > * { flex: 0 0 auto; }
-.page > .tablePanel { flex: 0 1 auto; min-height: 0; overflow: auto; }
+.page > .tablePanel, .page > .lotes { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .top { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
 .filter { flex: 1 1 auto; min-width: 0; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex: 0 0 auto; }
 .selectionHint { color: var(--muted); font-size: 12px; }
 .batchWrap { position: relative; }
 .pagination.top { margin: 0 0 12px; }
-.msg { margin: 0 0 10px; font-size: 13px; }
-.ok { color: var(--accent); }
+.selectAll {
+  margin: 0 0 10px; padding: 8px 12px; border-radius: var(--radius); background: var(--accent-soft);
+  font-size: 13px; color: var(--text-2); display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+}
+.linkBtn { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; }
 
 thead th { position: sticky; top: 0; background: var(--panel); z-index: 1; box-shadow: inset 0 -1px 0 var(--line); }
 th { border-bottom: 0; }
@@ -358,12 +506,42 @@ tr.selected td { background: var(--accent-soft); }
 .repLink { color: var(--report-ink); cursor: pointer; }
 .repLink:hover { text-decoration: underline; }
 
+/* Lotes */
+.lotes { display: flex; flex-direction: column; gap: 10px; padding-bottom: 4px; }
+.lote { padding: 0; overflow: visible; }
+.loteHead {
+  display: flex; align-items: center; gap: 10px; padding: 10px 14px; cursor: pointer; flex-wrap: wrap;
+}
+.lote.open .loteHead { border-bottom: 1px solid var(--line); }
+.caret { color: var(--muted); width: 10px; font-size: 12px; }
+.loteName { font-size: 14px; color: var(--text); }
+.loteMeta { color: var(--muted); font-size: 13px; }
+.loteActions { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.exportWrap { position: relative; }
+.exportMenu {
+  position: absolute; right: 0; top: calc(100% + 4px); min-width: 150px; z-index: 20; display: flex; flex-direction: column;
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 4px;
+}
+.exportMenu button, .rowMenuInline button {
+  width: 100%; height: 30px; border: 0; background: transparent; color: var(--text-2); text-align: left;
+  border-radius: var(--radius-sm); padding: 0 10px; font-size: 13px;
+}
+.exportMenu button:hover, .rowMenuInline button:hover { background: var(--hover); }
+.btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
+.loteTable { width: 100%; }
+.loteTable td:nth-child(2) { width: auto; }
+.loteTable td:nth-child(3) { width: 80px; }
+.loteTable td:nth-child(4) { width: 26%; }
+.loteTable td:nth-child(5) { width: 120px; }
+.iid { color: var(--accent); margin-right: 8px; }
+.more { text-align: center; cursor: default; }
+.empty { color: var(--muted); }
+p.empty { padding: 16px; margin: 0; }
+
 .rowMenuInline {
   position: fixed; min-width: 160px; border: 1px solid var(--line); display: flex; flex-direction: column;
   background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow-pop); padding: 4px; z-index: 50;
 }
-.rowMenuInline button { width: 100%; height: 30px; border: 0; background: transparent; color: var(--text-2); text-align: left; border-radius: var(--radius-sm); padding: 0 10px; font-size: 13px; }
-.rowMenuInline button:hover { background: var(--hover); }
 
 .rvModal { width: min(720px, 100%); }
 .rvRows { display: grid; gap: 10px; max-height: 55vh; overflow: auto; padding-right: 4px; }

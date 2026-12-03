@@ -189,9 +189,10 @@ def test_undo_risk_returns_the_vuln_to_its_queue(writer, blue_team):
     assert r.json()["status"] == "sent" and r.json()["accepted_at"] is None   # back in Novas
     assert r.json()["risk_reason"] is None and r.json()["risk_accepted_at"] is None
     r = blue_team.post(f"/blue-team/vulnerabilities/{taken['id']}/risk-undo")
-    assert r.json()["status"] == "sent" and r.json()["accepted_at"]           # back to awaiting its RV
+    # Accepted before: still back to Novas, out of its lote, to be accepted again.
+    assert r.json()["status"] == "sent" and r.json()["accepted_at"] is None and r.json()["rv_group_id"] is None
     assert blue_team.post(f"/blue-team/vulnerabilities/{taken['id']}/risk-undo").status_code == 409
-    assert blue_team.post(f"/blue-team/vulnerabilities/{taken['id']}/rv", {"rv_id": f"RV-{tag()}"}).status_code == 200
+    assert blue_team.post(f"/blue-team/vulnerabilities/{taken['id']}/accept").status_code == 200
 
 
 def test_each_rv_id_belongs_to_one_vuln(writer, blue_team):

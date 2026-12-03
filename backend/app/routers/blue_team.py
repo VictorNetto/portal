@@ -1,10 +1,11 @@
 """The Blue Team's endpoints (D17). The only routes a Blue Team account can reach."""
 
 import uuid
+from typing import Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Request
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app import audit
@@ -13,7 +14,10 @@ from app.deps import get_blue_team_user
 from app.models.enums import AuditAction, VulnStatus
 from app.models.user import User
 from app.schemas.blue_team import (
+    BlueTeamAccept,
+    BlueTeamAcceptResult,
     BlueTeamAttachment,
+    BlueTeamGroup,
     BlueTeamRiskAccept,
     BlueTeamRv,
     BlueTeamTransition,
@@ -101,6 +105,66 @@ def transition(
     session: Session = Depends(get_session),
 ):
     return svc.transition(session, vuln_id, VulnStatus(body.to), user, request)
+
+
+# --- Lotes (RV groups): accepted together, exported together ------------------------------
+
+_MIME = {"csv": "text/csv; charset=utf-8",
+         "xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}
+
+
+@router.post("/rv-groups", response_model=BlueTeamAcceptResult, status_code=201)
+def accept_many(
+    body: BlueTeamAccept,
+    request: Request,
+    user: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+):
+    return svc.accept_many(session, body.vuln_ids, user, request)
+
+
+@router.get("/rv-groups", response_model=list[BlueTeamGroup])
+def list_groups(
+    _: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+) -> list:
+    return svc.list_groups(session)
+
+
+@router.get("/rv-groups/{group_id}/export")
+def export_group(
+    group_id: uuid.UUID,
+    request: Request,
+    format: Literal["csv", "xlsx"] = Query(default="xlsx"),
+    user: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+):
+    data, filename = svc.export_group(session, group_id, format, user, request)
+    return Response(data, media_type=_MIME[format], headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
+        "Cache-Control": "no-store",
+    })
+
+
+@router.delete("/rv-groups/{group_id}", status_code=204)
+def cancel_group(
+    group_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+) -> None:
+    svc.cancel_group(session, group_id, user, request)
+
+
+@router.delete("/rv-groups/{group_id}/vulnerabilities/{vuln_id}", response_model=BlueTeamVuln)
+def remove_from_group(
+    group_id: uuid.UUID,
+    vuln_id: uuid.UUID,
+    request: Request,
+    user: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+):
+    return svc.remove_from_group(session, group_id, vuln_id, user, request)
 
 
 @router.get("/vulnerabilities/{vuln_id}/attachments", response_model=list[BlueTeamAttachment])

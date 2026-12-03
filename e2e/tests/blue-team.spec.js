@@ -1,13 +1,15 @@
 import { expect, test } from '@playwright/test'
-import { adminToken, api, cleanup, createUser, fixingVuln, newReport, pngBuffer, recordRv, reportVuln, savedVuln, tag } from '../support/api.js'
+import { adminToken, api, cleanup, createUser, fixingVuln, login, newReport, pngBuffer, recordRv, reportVuln, savedVuln, tag } from '../support/api.js'
 
 let admin
 let blue_team
+let btToken
 const vulns = []
 
 test.beforeAll(async () => {
   admin = await adminToken()
   blue_team = await createUser(admin, 'blue_team')
+  btToken = await login(blue_team.username, blue_team.password)
 })
 test.afterAll(async () => cleanup(admin, { vulns }))
 
@@ -137,17 +139,21 @@ test('batch accept over a filtered selection', async ({ page }) => {
   await page.click('.batchWrap .btn')
   await page.click('.rowMenuInline button:has-text("Aceitar")')
   await page.locator('.appDialog .modal .modalActions .btn').last().click()
-  await expect(page.locator('.flash.ok .text')).toContainText('2')
-  // They left "Novas" and wait for their RV.
+  await expect(page.locator('.flash.ok .text')).toContainText('2 vulnerabilidade(s) aceita(s)')
+  // They left "Novas" and wait for their RV, together, in one lote.
   await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(0)
   await section(page, 'Aguardando RV')
   await expect(page.locator('.filterbar input')).toHaveValue('')                 // each section starts clean
   await page.fill('.filterbar input', `e2e-batch-${u}`)
-  await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(2)
+  await expect(page.locator('.lote')).toHaveCount(1)
+  await expect(page.locator('.lote tbody tr')).toHaveCount(2)
+  const groups = new Set()
   for (const v of made) {
     const { data } = await api(`/vulnerabilities/${v.id}`, { token: admin })
     expect(data.accepted_at).toBeTruthy()
+    groups.add((await api(`/blue-team/vulnerabilities/${v.id}`, { token: btToken })).data.rv_group_id)
   }
+  expect(groups.size).toBe(1)
 })
 
 test('a report name selects its vulns, and a quoted filter keeps spaces', async ({ page }) => {
@@ -209,10 +215,12 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await menu.filter({ hasText: 'Aceitar' }).click()
   await okDialog()
 
+  // Aguardando RV lists lotes: the lote's checkbox selects its vulns.
+  const openLoteMenu = async () => { await page.click('.loteHead .check'); await page.click('.batchWrap .btn') }
   await section(page, 'Aguardando RV')
   await filter()
-  await openMenu()
-  await expect(menu).toHaveText(['Registrar RV', 'Assumir risco'])
+  await openLoteMenu()
+  await expect(menu).toHaveText(['Registrar RV', 'Assumir risco', 'Tirar do lote'])
   await menu.filter({ hasText: 'Assumir risco' }).click()
   await page.locator('.appDialog .modal input').fill('Sistema em desativação')
   await okDialog()
@@ -226,10 +234,15 @@ test('each tab offers only the batch actions its vulns allow', async ({ page }) 
   await okDialog()
   await expect(page.locator('.flash.ok .text')).toContainText('2')
 
-  // Undone, they were accepted before: back to waiting for their RV, one id each.
-  await section(page, 'Aguardando RV')
+  // Undone, they go back to Novas; accepted again, they wait for their RV, one id each.
+  await section(page, 'Novas')
   await filter()
   await openMenu()
+  await menu.filter({ hasText: 'Aceitar' }).click()
+  await okDialog()
+  await section(page, 'Aguardando RV')
+  await filter()
+  await openLoteMenu()
   await menu.filter({ hasText: 'Registrar RV' }).click()
   const form = page.locator('.rvModal')
   const fields = form.locator('.rvRow input')
@@ -264,7 +277,7 @@ test('the documentation shows the Blue Team only its own guide', async ({ page }
   await expect(page).toHaveURL(/\/docs\/blue-team$/)                         // its guide is the whole book
   await expect(page.locator('.toc .chapterLink')).toHaveText(['1.O Blue Team no portal'])
   await expect(page.locator('.toc .sections .tocLink')).toHaveText([
-    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar e registrar o RV', '1.5.Assumir o risco',
+    '1.1.A sessão', '1.2.Notificações', '1.3.As seções e as vulnerabilidades', '1.4.Aceitar, exportar e registrar o RV', '1.5.Assumir o risco',
     '1.6.Várias vulnerabilidades de uma vez', '1.7.Filtros', '1.8.Depois do RV',
   ])
   await page.click('.toc .tocLink:has-text("Filtros")')
@@ -309,4 +322,85 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   await okDialog()
   await expect(page.locator('.flash.ok .text')).toContainText('2')
   for (const v of batch) expect((await api(`/vulnerabilities/${v.id}`, { token: admin })).data.status).toBe('retesting')
+})
+
+test('a lote is exported whole, loses a vuln taken out, and is cancelled back to Novas', async ({ page }) => {
+  const u = tag()
+  const made = []
+  for (const s of ['a', 'b', 'c']) {
+    const v = await savedVuln(admin, { identifier: `e2e-lote-${u}-${s}` })
+    vulns.push(v.id); made.push(v)
+    await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
+  }
+  const res = await api('/blue-team/rv-groups', { token: btToken, method: 'POST', body: { vuln_ids: made.map((v) => v.id) } })
+  const lote = res.data.group
+  const okDialog = () => page.locator('.appDialog .modal .modalActions .btn').last().click()
+  const filter = async (q) => { await page.fill('.filterbar input', q); await page.keyboard.press('Escape') }
+  await loginBlueTeam(page)
+  await section(page, 'Aguardando RV')
+  await filter(`e2e-lote-${u}`)
+  const head = page.locator('.loteHead')
+  await expect(head).toHaveCount(1)
+  // Only the count and the accept date: no lote number, no export record on screen.
+  await expect(head.locator('.loteName')).toHaveText('3 vulnerabilidade(s)')
+  await expect(head).toContainText('aceitas em')
+  await expect(head).not.toContainText(`Lote`)
+  await expect(head.locator('.exportWrap .btn')).toHaveText('Exportar')
+  await expect(head.locator('.btn.danger')).toHaveText('Cancelar')
+
+  // Export: the whole lote, whatever the filter shows.
+  await filter(`e2e-lote-${u}-a`)
+  await expect(page.locator('.lote tbody tr')).toHaveCount(1)
+  await head.locator('.exportWrap .btn').click()
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('.exportMenu button:has-text("CSV")')])
+  expect(download.suggestedFilename()).toBe(`lote-${String(lote.number).padStart(4, '0')}.csv`)
+  const csv = await (await download.createReadStream()).toArray().then((c) => Buffer.concat(c).toString('utf-8'))
+  for (const v of made) expect(csv).toContain(v.identifier)
+  const after = (await api('/blue-team/rv-groups', { token: btToken })).data.find((g) => g.id === lote.id)
+  expect(after.export_count).toBe(1)
+
+  // One out: back to Novas; the lote keeps the other two.
+  await page.click('.loteHead .check')
+  await page.click('.batchWrap .btn')
+  await page.click('.rowMenuInline button:has-text("Tirar do lote")')
+  await okDialog()
+  await expect(page.locator('.flash.ok .text')).toContainText('1')
+  await filter(`e2e-lote-${u}`)
+  await expect(head.locator('.loteName')).toHaveText('2 vulnerabilidade(s)')
+
+  // Cancelled: the rest go back to Novas.
+  await head.locator('.btn.danger').click()
+  await okDialog()
+  await expect(page.locator('.flash.ok .text')).toContainText('2 vulnerabilidade(s) voltaram para Novas')
+  await expect(head).toHaveCount(0)
+  await section(page, 'Novas')
+  await page.fill('.filterbar input', `e2e-lote-${u}`)
+  await expect(page.locator('tbody tr:not(:has(td.empty))')).toHaveCount(3)
+})
+
+test('accepting every vuln the filter matches, across pages, makes one lote', async ({ page }) => {
+  const u = tag()
+  const made = []
+  for (let i = 0; i < 53; i++) {
+    const v = await savedVuln(admin, { identifier: `e2e-many-${u}-${String(i).padStart(2, '0')}` })
+    vulns.push(v.id); made.push(v)
+    await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
+  }
+  await loginBlueTeam(page)
+  await page.fill('.filterbar input', `e2e-many-${u}`)
+  await page.keyboard.press('Escape')
+  await page.click('thead .check')
+  await expect(page.locator('.selectAll')).toContainText('As 50 desta página estão selecionadas.')
+  await page.click('.selectAll .linkBtn')
+  await expect(page.locator('.selectAll')).toContainText('Todas as 53 estão selecionadas.')
+  await expect(page.locator('.selectionHint')).toContainText('53')
+  await page.click('.batchWrap .btn')
+  await page.click('.rowMenuInline button:has-text("Aceitar")')
+  await page.locator('.appDialog .modal .modalActions .btn').last().click()
+  await expect(page.locator('.flash.ok .text')).toContainText('53 vulnerabilidade(s) aceita(s)')
+  await section(page, 'Aguardando RV')
+  await page.fill('.filterbar input', `e2e-many-${u}`)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.lote')).toHaveCount(1)
+  await expect(page.locator('.lote tbody tr')).toHaveCount(53)
 })

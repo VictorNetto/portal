@@ -29,9 +29,9 @@ After five failed sign-in attempts within 15 minutes, the account is locked for 
 
 Each vulnerability sits in a section of the menu, according to the stage it is at, and each section stands for a decision waiting for you, or for none.
 
-**New** holds the vulnerabilities the Red Team sent that nobody on the Blue Team has accepted yet. That is where the work starts: for each one, you decide between **accepting** it and **accepting the risk**. Accepted ones move to **Awaiting RV**, where they wait until you record the fix's RV ID, or accept the risk, if you change your mind. With the RV ID recorded, the vulnerability goes to **In progress**, where it stays while it is fixed and retested; there, when the fix is ready, you request the retest or mark it as fixed. Those the retest confirmed are in **Fixed**, for reference only. And those the Blue Team decided not to fix are in **Risk accepted**, from where the decision can be undone.
+**New** holds the vulnerabilities the Red Team sent that nobody on the Blue Team has accepted yet. That is where the work starts: for each one, you decide between **accepting** it and **accepting the risk**. Those accepted together form a **lote** and move to **Awaiting RV**, where the lote is exported to the tool that opens the RVs and waits until the RV IDs are recorded; there you can still accept the risk, if you change your mind. With the RV ID recorded, the vulnerability goes to **In progress**, where it stays while it is fixed and retested; there, when the fix is ready, you request the retest or mark it as fixed. Those the retest confirmed are in **Fixed**, for reference only. And those the Blue Team decided not to fix are in **Risk accepted**, from where the decision can be undone.
 
-The lists show, for each vulnerability, the identifier, the state, the CVSS (red from 7, orange from 4 to 6.9), the originating report, when it was received and the RV ID, fifty vulnerabilities per page. Click a row to open the vulnerability.
+The lists show, for each vulnerability, the identifier, the state, the CVSS (red from 7, orange from 4 to 6.9), the originating report, when it was received and the RV ID, fifty vulnerabilities per page. *Awaiting RV* shows lotes instead of a single list, as [Accepting, exporting and recording the RV ID](#def-aceitar) explains. Click a row to open the vulnerability.
 
 ## A vulnerability's page
 
@@ -40,35 +40,47 @@ At the top of the page are the title, the state and the **internal ID**, such as
 The action buttons are in the top right corner and change with the stage. The path at the top, such as *New › title*, goes back to the section you opened the vulnerability from.
 
 <!-- page: def-aceitar -->
-# Accepting and recording the RV ID
+# Accepting, exporting and recording the RV ID
 
-Starting the fix of a vulnerability takes two steps, and they are separate on purpose: accepting tells the Red Team the vulnerability was received and will be dealt with, even before there is a ticket for it.
+Starting the fix takes three steps. **Accepting** tells the Red Team the vulnerabilities were received and will be dealt with, even before there is a ticket for them. **Exporting** takes the accepted ones to the tool where the RVs are opened. And **recording the RV ID** links each vulnerability to its ticket, and the fix begins.
 
-In **New**, open the vulnerability and click **Accept**. It moves to *Awaiting RV*, with your name and the date of acceptance. Then open the RV in your team's system and, on the vulnerability, enter the **RV ID** and click **Record RV**. It moves to *In progress*, and the fix begins. You have to accept before recording the RV ID.
+## Accepting: a lote
+
+In **New**, select the vulnerabilities that will be dealt with together, as many as needed, and use **Actions › Accept**. They form a **lote** and move together to *Awaiting RV*, with your name and the date of acceptance. Accepting a single vulnerability, with the **Accept** button on its page, makes a lote of one. If you accept three times, with 5, 1 and 152 vulnerabilities, *Awaiting RV* will have three lotes, with 5, 1 and 152.
+
+## The lote in Awaiting RV
+
+*Awaiting RV* shows one block per lote, newest first, with the total of vulnerabilities and the date they were accepted. Click a lote's header to see its vulnerabilities; with a filter on, lotes show open, only with the vulnerabilities that match, and lotes with none are hidden.
+
+**Export** makes the file, in Excel (`.xlsx`) or CSV, with one row per vulnerability and a blank **ID RV** column, for the tool that opens the RVs. A lote is always exported whole, whatever the filter: you can't export part of a lote, nor put lotes together in one file. The file can be downloaded again whenever needed.
+
+To take a vulnerability out of its lote, select it and use **Actions › Take out of the lote**: it goes back to *New*. **Cancel** does the same with the whole lote, and a file already exported from it no longer applies.
 
 ## The RV ID
 
+The RV ID is recorded on the vulnerability: open it and enter the **RV ID**, or select several and use **Actions › Record RV**. It moves to *In progress*, and the fix begins; the lote keeps those still waiting, and disappears once all have their RV ID. You have to accept before recording the RV ID.
+
 Each vulnerability has its own RV ID. An ID already used on another vulnerability is refused, and the message says which vulnerability has it. Case and spaces don't count in the comparison: `RV-1` and ` rv-1 ` are the same ID.
 
-The ID can't be changed once recorded. If you recorded a wrong ID, ask the Red Team to correct it: an administrator returns the vulnerability to *Awaiting RV*, and you record the right ID.
+The ID can't be changed once recorded. If you recorded a wrong ID, ask the Red Team to correct it: an administrator returns the vulnerability to *New*, and you accept it and record the right ID.
 
 <!-- page: def-risco -->
 # Accepting the risk
 
-Not every vulnerability will be fixed. The system may be about to be retired, there may be a control that compensates for the flaw, or the business may decide to live with it. In those cases, instead of accepting, use **Accept risk**, in *New* or in *Awaiting RV*.
+Not every vulnerability will be fixed. The system may be about to be retired, there may be a control that compensates for the flaw, or the business may decide to live with it. In those cases, instead of accepting, use **Accept risk**, in *New* or in *Awaiting RV*; in a lote, the vulnerability leaves it.
 
 The portal asks for a reason, at least five characters long, and it is required: it is the record of why that flaw still exists, and the Red Team sees it in the timeline. The vulnerability goes to **Risk accepted**, and its path ends there, as if it had been fixed. A report counts as completed when all its vulnerabilities are fixed or have had their risk accepted.
 
-If the decision changes, open the vulnerability in *Risk accepted* and use **Undo accepted risk**. It goes back to *New*, or to *Awaiting RV* if it had already been accepted. The earlier reason isn't lost: it stays in the audit record.
+If the decision changes, open the vulnerability in *Risk accepted* and use **Undo accepted risk**. It goes back to *New*, even if it had been accepted, and is accepted again in a lote. The earlier reason isn't lost: it stays in the audit record.
 
 <!-- page: def-lote -->
 # Several vulnerabilities at once
 
 A report usually brings many vulnerabilities, and dealing with them one by one would be slow. In the sections with actions (*New*, *Awaiting RV*, *In progress* and *Risk accepted*), you can act on several at once.
 
-To choose the vulnerabilities, tick the boxes to the left of the rows; the header box ticks the whole page. There is also a shortcut for the most common case: clicking a report's name selects all of its vulnerabilities in the section, across every page and within the current filter, and a second click clears the selection. With the selection made, click **Actions** and choose; the menu only shows what the section allows.
+To choose the vulnerabilities, tick the boxes to the left of the rows; the header box ticks the whole page. When the filter finds more vulnerabilities than fit on one page, ticking the whole page offers **Select all N**, which selects every one the filter finds, across all pages; **Clear selection** undoes it. There is also a shortcut for the most common case: clicking a report's name selects all of its vulnerabilities in the section, across every page and within the current filter, and a second click clears the selection. In *Awaiting RV*, the box on each lote's header selects its vulnerabilities. With the selection made, click **Actions** and choose; the menu only shows what the section allows.
 
-Most actions only ask for a confirmation: **Accept**, **Request retest**, **Mark as fixed** and **Undo accepted risk**. Requesting a retest and marking as fixed only apply to vulnerabilities being fixed; those being retested are skipped. **Accept risk** asks for a reason, which applies to all the selected ones.
+**Accept**, in *New*, turns the whole selection into a single lote, as [Accepting, exporting and recording the RV ID](#def-aceitar) explains. The other actions only ask for a confirmation: **Take out of the lote**, **Request retest**, **Mark as fixed** and **Undo accepted risk**. Requesting a retest and marking as fixed only apply to vulnerabilities being fixed; those being retested are skipped. **Accept risk** asks for a reason, which applies to all the selected ones.
 
 **Record RV** is different, because each vulnerability has its own ID. The action opens a form with one line per vulnerability, with the internal ID, the title and a field for the RV ID. Fill in what you have; blank fields are left for later. IDs repeated in the form, or already used on another vulnerability, are pointed out on their line, and the lines recorded leave the form, so you see what is left.
 
@@ -111,6 +123,6 @@ Each vulnerability's timeline shows when each stage happened.
 
 The bell in the top right corner, next to the button with your user, is the team's to-do list: it tells you when there is something for the Blue Team to do, and the number on it says how many you haven't seen yet. Click it to see the list, with the ones to do at the top and the recently done ones below; clicking a notification marks it as read and opens the queue the work is in, already filtered: a report's new vulnerabilities open *New* with `report:` and the report's number; a failed retest opens *In progress* with `status:fixing`. A notification already done opens the vulnerability.
 
-The team is told when **new vulnerabilities** arrive to accept or accept the risk of: one to-do per report, with the number of vulnerabilities, or one per standalone vulnerability. It is also told when a **retest fails**, and the vulnerability must be fixed again; when an **accepted risk is undone**, and it must decide again; and when an administrator **moves a vulnerability back** to *New*, *Awaiting RV* or *In progress*, for example so that a wrong RV ID can be recorded again.
+The team is told when **new vulnerabilities** arrive to accept or accept the risk of: one to-do per report, with the number of vulnerabilities, or one per standalone vulnerability. It is also told when a **retest fails**, and the vulnerability must be fixed again; when an **accepted risk is undone**, and it must decide again; and when an administrator **moves a vulnerability back** to *New* or *In progress*, for example so that a wrong RV ID can be recorded again.
 
 Since the team works together, every member gets the same to-dos, except whoever took the action, and a to-do resolves itself, for everyone, when someone on the team does what it asked for. A report's to-do is resolved when all its vulnerabilities have been accepted or had their risk accepted. To-dos done more than 30 days ago leave the list.

@@ -29,17 +29,19 @@ the full spec is [SPEC §2, §4, §9, §10.2](specs/SPEC.md).
 
 *Accepted* is not a state. It is a mark on a sent vulnerability (`accepted_at`, `accepted_by`):
 the Blue Team took it and an RV ID is pending. On the Blue Team's pages, a sent vulnerability
-appears in **Novas** before acceptance and in **Aguardando RV** after it.
+appears in **Novas** before acceptance and in **Aguardando RV** after it, inside its **lote**: the
+vulns accepted together, which are exported together (whole) for the tool that opens the RVs.
+Taking a vuln out of its lote, or cancelling the lote, returns it to Novas.
 
 ```mermaid
 stateDiagram-v2
     [*] --> draft
     draft --> ready: Concluir (writers; in a report, under its lock)
     ready --> sent: Enviar (admins; a report's vulns go with the report, all ready)
-    sent --> sent: Aceitar (Blue Team)
+    sent --> sent: Aceitar, into a lote (Blue Team)
     sent --> fixing: RV ID (Blue Team, after accepting; or an rv:write key)
     sent --> risk_accepted: Assumir risco (Blue Team)
-    risk_accepted --> sent: Desfazer (Blue Team)
+    risk_accepted --> sent: Desfazer, back to Novas (Blue Team)
     fixing --> retesting: Solicitar reteste (Blue Team or writers)
     fixing --> fixed: Marcar como corrigida (Blue Team)
     retesting --> fixed: Aprovar reteste (writers)
@@ -62,15 +64,17 @@ stateDiagram-v2
 | `draft`, `ready` (standalone) | **Vincular** to a draft report | same status, in the report | Writers holding the report's lock | Keeps its number |
 | `draft`, `ready` (in a report) | **Desvincular** | same status, standalone | Writers holding the report's lock | A ready one without a number gets it then |
 | `ready` (in a report) | **Enviar** the report | `sent` (with every vuln of the report) | **Admins only** | Only when the report has vulns and all are ready (otherwise *Enviar* is disabled with the reason); not while someone else is editing it; numbers assigned by severity; a failed delivery leaves the report frozen until *Tentar novamente* |
-| `sent` | **Aceitar** | `sent` (accepted) | Blue Team | Required before the RV ID |
+| `sent` (Novas) | **Aceitar** | `sent` (accepted, in a lote) | Blue Team | Any number at once, across pages: they form one lote. From the vuln's page, a lote of one. Required before the RV ID |
+| `sent` (in a lote) | **Exportar** | same | Blue Team | The whole lote, as XLSX or CSV, for the RV tool; can be downloaded again |
+| `sent` (in a lote) | **Tirar do lote** / **Cancelar** (the lote) | `sent` (Novas) | Blue Team | Acceptance cleared |
 | `sent` | **Registrar RV** | `fixing` | Blue Team (after accepting); `rv:write` key (accepts as well) | The RV ID is unique and never changes afterwards (except by an admin correction) |
-| `sent` | **Assumir risco** | `risk_accepted` | Blue Team | Reason of at least 5 characters; allowed before or after accepting |
-| `risk_accepted` | **Desfazer** | `sent` | Blue Team | Clears the reason; the team decides again |
+| `sent` | **Assumir risco** | `risk_accepted` | Blue Team | Reason of at least 5 characters; allowed before or after accepting (it leaves its lote) |
+| `risk_accepted` | **Desfazer** | `sent` (Novas) | Blue Team | Clears the reason and any acceptance; the team decides again |
 | `fixing` | **Solicitar reteste** | `retesting` | Blue Team; writers | |
 | `fixing` | **Marcar como corrigida** | `fixed` | Blue Team | Closes without a retest |
 | `retesting` | **Aprovar reteste** | `fixed` | Writers | |
 | `retesting` | **Reprovar reteste** | `fixing` | Writers | The Blue Team has to fix it again |
-| any state after `ready` | **Ajustar status** (correction) | an earlier state: `ready`, `sent`, `fixing` or `retesting` | **Admins only** | Reason of at least 5 characters, audited. Clears the dates of the undone stages; before `fixing` it removes the RV ID; before `sent` it removes the acceptance. Never back to `draft`. |
+| any state after `ready` | **Ajustar status** (correction) | an earlier state: `ready`, `sent`, `fixing` or `retesting` | **Admins only** | Reason of at least 5 characters, audited. Clears the dates of the undone stages; before `fixing` it removes the RV ID; to `sent` or before it removes the acceptance. Never back to `draft`. Back to `sent`, the vuln returns to Novas (acceptance and lote cleared). |
 | any | Internal notes, operators, *Compartilhado com* | same | Writers | In any state, except in a report that is being sent |
 | any | *No documento* (sections in the exports) | same | Writers | Not content: saved at once, no new version |
 | any | Delete | — | Admins and Editor (todos); a restricted editor only what it created | Inside a draft report, under the lock |
