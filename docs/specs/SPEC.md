@@ -153,7 +153,10 @@ An admin may move a vuln back to an earlier status (*Ajustar status*, `POST
 going back before `fixing` also removes the RV ID; going back to `sent` or before clears the
 acceptance and the lote (the vuln returns to *Novas*, to be accepted again); undoing a risk
 acceptance clears its reason. Always audited as
-`correction` with the reason.
+`correction` with the reason. A correction never lands in `risk_accepted` (that is the Blue Team's
+decision, with its reason): the targets are `ready`, `sent`, `fixing` and `retesting`. A vuln of a
+report that was already sent stands alone: corrected back to `ready`, it is edited and sent on its
+own (only a vuln of a *draft* report is "inside a report").
 
 ---
 
@@ -861,7 +864,9 @@ for what they have just done. Imports (`vulns:import`) notify nobody. Dashboard 
 | `vuln.retest_failed` | the retest failed: get it fixed again | Blue Team | the vuln moves on |
 
 "The vuln moves on" means any later status change or acceptance of it. A vuln sent within its
-report also settles its own and its batch's to-dos.
+report also settles its own and its batch's to-dos. Linking a ready vuln into a draft report
+resolves its *vuln.to_send* (it goes with the report); taking a ready one out raises it again.
+Deleting a vuln or a draft report resolves the to-dos about them.
 
 **Text.** The row keeps `kind` and `params` (number, name, statuses, reason, count, batch, the
 actor's shown name for the red team); the UI shows, in the reader's language, only the fact

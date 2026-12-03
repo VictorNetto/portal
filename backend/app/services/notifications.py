@@ -132,6 +132,11 @@ def _settle_groups(session: Session, vuln: Vulnerability) -> None:
             resolve(session, "batch", batch.id)
 
 
+def _in_draft_report(vuln: Vulnerability) -> bool:
+    from app.services.vulnerability import is_in_report
+    return is_in_report(vuln)
+
+
 def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor, **extra) -> None:
     """A lifecycle step: what it asked for is done, and it may ask something of someone else."""
     resolve(session, "vulnerability", vuln.id)
@@ -140,7 +145,7 @@ def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor
     if to == "retesting":
         _add(session, _red_team(session, vuln), "vuln.retest_requested", "vulnerability", vuln.id,
              _vuln_params(vuln, actor), skip=skip)
-    elif (frm, to) == ("draft", "ready") and not vuln.report_id:
+    elif (frm, to) == ("draft", "ready") and not _in_draft_report(vuln):
         _add(session, _senders(session), "vuln.to_send", "vulnerability", vuln.id,
              _vuln_params(vuln, actor), skip=skip)
     elif (frm, to) == ("retesting", "fixing"):
@@ -149,9 +154,34 @@ def vuln_changed(session: Session, vuln: Vulnerability, frm: str, to: str, actor
     elif (frm, to) == ("risk_accepted", "sent"):
         _add(session, _blue_team_team(session), "vuln.risk_undone", "vulnerability", vuln.id,
              _blue_team_params(vuln), skip=skip)
-    elif (frm, to) == ("ready", "sent") and not vuln.report_id:
+    elif (frm, to) == ("ready", "sent"):   # sent alone (a report's vulns are announced by report_sent)
         _add(session, _blue_team_team(session), "blue_team.new_vulns", "vulnerability", vuln.id,
              _blue_team_params(vuln, count=1), skip=skip)
+
+
+def vuln_gone(session: Session, vuln: Vulnerability) -> None:
+    """Deleted: nothing is left to do on it, and the groups it was in may be settled."""
+    resolve(session, "vulnerability", vuln.id)
+    _settle_groups(session, vuln)
+
+
+def report_gone(session: Session, report: Report, vulns: list[Vulnerability]) -> None:
+    """A draft report deleted with its vulns: their to-dos and its own go too."""
+    for v in vulns:
+        resolve(session, "vulnerability", v.id)
+    resolve(session, "report", report.id)
+
+
+def vuln_joined_report(session: Session, vuln: Vulnerability) -> None:
+    """Linked into a draft report: it is sent with the report, so "send it" no longer applies."""
+    resolve(session, "vulnerability", vuln.id, ("vuln.to_send",))
+
+
+def vuln_left_report(session: Session, vuln: Vulnerability, actor) -> None:
+    """Taken out of a draft report: a ready one is a standalone ready vuln, for an admin to send."""
+    if vuln.status == VulnStatus.ready:
+        _add(session, _senders(session), "vuln.to_send", "vulnerability", vuln.id,
+             _vuln_params(vuln, actor), skip=actor.id if isinstance(actor, User) else None)
 
 
 def vuln_accepted(session: Session, vuln: Vulnerability, actor) -> None:

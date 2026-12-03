@@ -284,7 +284,7 @@ async function exportRow(id, format) {
 // "Enviar" (administrators only) applies to vulnerabilities that are ready; the rest are
 // skipped, not failed. Inside a report they go with the report.
 const mayDispatch = computed(() => canSend(auth.user))
-const canSendRow = (v) => mayDispatch.value && v.status === 'ready' && !v.report
+const canSendRow = (v) => mayDispatch.value && v.status === 'ready' && !inOpenReport(v)
 // A draft report with vulnerabilities, unless someone else is editing it (the server says so too).
 const offersReportSend = (r) => mayDispatch.value && r.status === 'draft' && !(r.lock && !r.lock.mine)
 // Why a draft report cannot be sent yet (shown on its disabled Enviar): no vulns, or some still in draft.
@@ -339,7 +339,8 @@ async function sendSelected() {
 
 async function deleteSelected() {
   batchOpen.value = false
-  const rows = selectedRows.value.filter((r) => mayDelete(r) && !(isVulns.value && inOpenReport(r)))
+  // As in the row menu: a vuln of an open report goes through its report; a sent report stays.
+  const rows = selectedRows.value.filter((r) => mayDelete(r) && (isVulns.value ? !inOpenReport(r) : r.status === 'draft' && !(r.lock && !r.lock.mine)))
   if (!rows.length) return
   if (!(await confirmDialog(t('hub.confirmBatchDelete', { n: rows.length }), { danger: true, ok: t('dialog.delete') }))) return
   error.value = ''; notice.value = ''
@@ -524,7 +525,7 @@ onMounted(load)
                     <button @click="exportRow(r.id, 'pdf')">{{ t('rowActions.export') }}</button>
                     <button v-if="offersReportSend(r)" :disabled="!!reportSendBlock(r)" :title="reportSendBlock(r) || undefined"
                             @click="sendReportRow(r)">{{ t('actions.send') }}<small v-if="reportSendBlock(r)" class="why">{{ reportSendBlock(r) }}</small></button>
-                    <button v-if="mayDelete(r) && r.status === 'draft'" class="danger" @click="removeRow(r.id)">{{ t('rowActions.delete') }}</button>
+                    <button v-if="mayDelete(r) && r.status === 'draft' && !(r.lock && !r.lock.mine)" class="danger" @click="removeRow(r.id)">{{ t('rowActions.delete') }}</button>
                   </div>
                 </div>
               </td>

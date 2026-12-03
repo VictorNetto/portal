@@ -27,7 +27,7 @@ from app.schemas.report import (
     SectionUpdate,
 )
 from app.schemas.vulnerability import OperatorRef, VulnCreate, VulnListItem
-from app.services import report_lock
+from app.services import notifications, report_lock
 from app.services.vulnerability import _resolve_operators
 
 # Pre-filled on creation (SPEC §6/§7); the operator rewrites it.
@@ -315,6 +315,7 @@ def delete(session: Session, report_id: uuid.UUID, user: User, request: Request)
         entity_type="report", entity_id=report.id,
         detail={"vulns_removed": len(vulns)}, request=request,
     )
+    notifications.report_gone(session, report, vulns)
     session.commit()
 
 
@@ -549,6 +550,7 @@ def link_vulns(
             entity_type="vulnerability", entity_id=vuln.id,
             detail={"linked_to_report": str(report.id), "from": was.value}, request=request,
         )
+        notifications.vuln_joined_report(session, vuln)
     audit.record(
         session, action=AuditAction.update, user_id=user.id,
         entity_type="report", entity_id=report.id,
@@ -583,6 +585,7 @@ def unlink_vuln(
         entity_type="vulnerability", entity_id=vuln.id,
         detail={"unlinked_from_report": str(report.id)}, request=request,
     )
+    notifications.vuln_left_report(session, vuln, user)
     audit.record(
         session, action=AuditAction.update, user_id=user.id,
         entity_type="report", entity_id=report.id,

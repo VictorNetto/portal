@@ -59,8 +59,11 @@ const vuln = ref(null)
 // A vuln inside a draft report is edited under that report's lock (SPEC §3): it is
 // read-only unless this user holds the lock, and it is saved through the report.
 const reportCtx = ref(null)
-const reportId = computed(() =>
-  route.params.rid || (vuln.value && vuln.value.status === 'draft' ? vuln.value.report_id : null) || null)
+// Draft or ready inside a report that is still a draft; a vuln of a sent report stands alone
+// (also when a correction returns it to ready).
+const reportId = computed(() => route.params.rid ||
+  (vuln.value && ['draft', 'ready'].includes(vuln.value.status) && vuln.value.report?.status === 'draft'
+    ? vuln.value.report_id : null) || null)
 const inReport = computed(() => !!reportId.value)
 // The report it belongs to, also after being sent (when it no longer depends on it).
 const crumbReport = computed(() => vuln.value?.report || (reportId.value ? reportCtx.value || { id: reportId.value, name: '…' } : null))

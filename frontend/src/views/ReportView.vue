@@ -526,7 +526,7 @@ async function saveTemplate() {
             </p>
           </div>
           <div class="pageActions" v-if="report">
-            <button v-if="status === 'draft' && !frozen && mayDelete" class="btn danger" @click="remove">{{ t('rowActions.delete') }}</button>
+            <button v-if="status === 'draft' && !frozen && !lockOther && mayDelete" class="btn danger" @click="remove">{{ t('rowActions.delete') }}</button>
             <ExportMenu :options="exportOptions" @export="exportAs" />
             <button v-if="canSaveTemplate" class="btn" @click="openTemplateModal">{{ t('tpl.saveAs') }}</button>
             <button v-if="canTakeLock" class="btn primary" @click="takeLock">{{ t('rpt.edit') }}</button>
