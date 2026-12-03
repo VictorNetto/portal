@@ -26,6 +26,8 @@ const mayChange = (rec) => canWriteRecord(auth.user, rec)
 const mayDelete = (rec) => canDeleteRecord(auth.user, rec)
 // A vuln of a report that is not sent yet is changed through its report (under the lock).
 const inOpenReport = (v) => !!v.report && v.report.status !== 'sent'
+// What reached the Blue Team stays (like a sent report): only drafts and ready vulns are deleted.
+const deletableVuln = (v) => mayDelete(v) && !inOpenReport(v) && ['draft', 'ready'].includes(v.status)
 
 // Entity switcher (§5.4): vulnerabilities or reports.
 // The tab lives in the URL (/hub?entity=reports) so reload and the back button keep it.
@@ -340,7 +342,7 @@ async function sendSelected() {
 async function deleteSelected() {
   batchOpen.value = false
   // As in the row menu: a vuln of an open report goes through its report; a sent report stays.
-  const rows = selectedRows.value.filter((r) => mayDelete(r) && (isVulns.value ? !inOpenReport(r) : r.status === 'draft' && !(r.lock && !r.lock.mine)))
+  const rows = selectedRows.value.filter((r) => mayDelete(r) && (isVulns.value ? deletableVuln(r) : r.status === 'draft' && !(r.lock && !r.lock.mine)))
   if (!rows.length) return
   if (!(await confirmDialog(t('hub.confirmBatchDelete', { n: rows.length }), { danger: true, ok: t('dialog.delete') }))) return
   error.value = ''; notice.value = ''
@@ -472,7 +474,7 @@ onMounted(load)
                     <button @click="goDetail(v.id)">{{ t('rowActions.open') }}</button>
                     <button @click="exportRow(v.id, 'pdf')">{{ t('rowActions.export') }}</button>
                     <button v-if="canSendRow(v)" @click="sendRow(v)">{{ t('actions.send') }}</button>
-                    <button v-if="mayDelete(v) && !inOpenReport(v)" class="danger" @click="removeRow(v.id)">{{ t('rowActions.delete') }}</button>
+                    <button v-if="deletableVuln(v)" class="danger" @click="removeRow(v.id)">{{ t('rowActions.delete') }}</button>
                   </div>
                 </div>
               </td>

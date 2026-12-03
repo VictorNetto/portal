@@ -566,7 +566,7 @@ watch(() => route.fullPath, () => {
           <p v-else-if="isNew">{{ t('vform.createHint') }}</p>
         </div>
         <div class="pageActions">
-          <button v-if="!isNew && mayDelete" class="btn danger" @click="remove">{{ t('rowActions.delete') }}</button>
+          <button v-if="!isNew && mayDelete && ['draft', 'ready'].includes(vuln?.status)" class="btn danger" @click="remove">{{ t('rowActions.delete') }}</button>
           <ExportMenu v-if="!isNew" :options="exportOptions" @export="exportAs" />
           <button v-if="isAdmin && correctionTargets.length" class="btn" @click="openCorrection">
             {{ t('correction.button') }}

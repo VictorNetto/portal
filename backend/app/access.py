@@ -192,11 +192,11 @@ def resolve_users(
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY, f"Unknown {what} id(s): {', '.join(missing)}"
         )
-    blue_team = [u.username for u in users if u.role == UserRole.blue_team]
-    if blue_team:  # D17: the Blue Team receives vulns, it does not work on them
+    outside = [u.username for u in users if u.role in (UserRole.blue_team, UserRole.dashboard)]
+    if outside:  # D17, D18: the Blue Team and dashboard accounts never work on red-team records
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
-            f"A Blue Team account cannot be a {what}: {', '.join(blue_team)}",
+            f"A Blue Team or dashboard account cannot be a {what}: {', '.join(outside)}",
         )
     already = {u.id for u in keep or []}
     inactive = [u.username for u in users if not u.is_active and u.id not in already]

@@ -633,7 +633,7 @@ Extra sections only; the typed ones are columns on `reports`.
 | `created_by` | uuid | FK users NOT NULL | |
 | `created_at` | timestamp | NOT NULL | default now; may be set by hand or by an import |
 | `updated_at` | timestamp | NOT NULL | |
-| `deleted_at` | timestamp | NULL | soft delete |
+| `deleted_at` | timestamp | NULL | soft delete; only `draft` and `ready` vulns (what reached the Blue Team stays, like a sent report) |
 
 ### 15.8.1 Table: `vuln_batches`
 

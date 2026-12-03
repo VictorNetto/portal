@@ -93,6 +93,8 @@ Do lado do Red Team, não é preciso fazer nada para isso acontecer, mas dá par
 
 Às vezes um status muda por engano, ou um RV é registrado na vulnerabilidade errada. Nesses casos, um administrador pode usar **Ajustar status** para devolver a vulnerabilidade a uma etapa anterior, informando o motivo, e o ajuste fica registrado nos logs de auditoria. No caso de um RV errado, o administrador devolve a vulnerabilidade a *Enviada*, e o Blue Team registra o ID certo.
 
+O que já foi enviado não se exclui: uma vulnerabilidade só pode ser excluída enquanto é *Rascunho* ou *Pronta*. Depois do envio, como um relatório enviado, ela faz parte do histórico do que foi entregue ao Blue Team. Se ela não devia ter sido enviada, o caminho é o **Ajustar status**.
+
 <!-- page: vuln-conflitos -->
 # Edições simultâneas
 

@@ -93,6 +93,8 @@ On the Red Team's side, nothing needs to be done for this to happen, but you can
 
 Sometimes a status changes by mistake, or an RV ID is recorded on the wrong vulnerability. In those cases, an administrator can use **Adjust status** to return the vulnerability to an earlier stage, giving the reason, and the adjustment is kept in the audit logs. For a wrong RV ID, the administrator returns the vulnerability to *Sent*, and the Blue Team records the right ID.
 
+What was sent is not deleted: a vulnerability can only be deleted while it is a *Draft* or *Ready*. After sending, like a sent report, it is part of the record of what was delivered to the Blue Team. If it shouldn't have been sent, the way back is **Adjust status**.
+
 <!-- page: vuln-conflitos -->
 # Simultaneous edits
 

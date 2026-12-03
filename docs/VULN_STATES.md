@@ -77,7 +77,7 @@ stateDiagram-v2
 | any state after `ready` | **Ajustar status** (correction) | an earlier state: `ready`, `sent`, `fixing` or `retesting` | **Admins only** | Reason of at least 5 characters, audited. Clears the dates of the undone stages; before `fixing` it removes the RV ID; to `sent` or before it removes the acceptance. Never back to `draft`. Back to `sent`, the vuln returns to Novas (acceptance and lote cleared). |
 | any | Internal notes, operators, *Compartilhado com* | same | Writers | In any state, except in a report that is being sent |
 | any | *No documento* (sections in the exports) | same | Writers | Not content: saved at once, no new version |
-| any | Delete | — | Admins and Editor (todos); a restricted editor only what it created | Inside a draft report, under the lock |
+| `draft`, `ready` | Delete | — | Admins and Editor (todos); a restricted editor only what it created | Inside a draft report, under the lock. Once sent, a vulnerability is never deleted (like a sent report) |
 
 A vulnerability **inside a draft report** is written and completed (*Concluir*) under the
 report's lock and is sent with the report, never alone; the report can be sent only when every

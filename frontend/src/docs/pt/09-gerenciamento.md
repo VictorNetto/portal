@@ -12,7 +12,7 @@ Como administrador, você vê e altera tudo no portal, e vê também a documenta
 
 A página **Usuários**, no menu, lista todas as contas. Você pode buscar pelo login e filtrar por papel ou por situação, e o usuário selecionado fica no endereço da página, para que você possa mandar o link a outro administrador.
 
-Para criar uma conta, use **Novo usuário** e informe o login, uma senha temporária e o papel. Entregue a senha à pessoa por um canal seguro; no primeiro acesso, ela será obrigada a trocá-la. O papel pode ser mudado depois, na ficha do usuário, e a mudança vale imediatamente.
+Para criar uma conta, use **Novo usuário** e informe o login, uma senha temporária e o papel. Entregue a senha à pessoa por um canal seguro; no primeiro acesso, ela será obrigada a trocá-la. O papel pode ser mudado depois, na ficha do usuário, e a mudança vale imediatamente. Quem passa a Blue Team ou a Dashboards sai das listas de operadores e de compartilhamento de todas as vulnerabilidades e relatórios, porque esses papéis não trabalham nos registros do Red Team.
 
 Quando alguém esquece a senha, **Redefinir senha** define uma nova senha temporária e obriga a troca no próximo acesso; as sessões abertas dessa pessoa ficam bloqueadas até a troca. Quando alguém sai da equipe, **Desativar** bloqueia o acesso na hora, inclusive nas sessões que estiverem abertas. Você não pode desativar a sua própria conta.
 

@@ -12,7 +12,7 @@ As an administrator, you see and change everything in the portal, and you also s
 
 The **Users** page, in the menu, lists every account. You can search by username and filter by role or state, and the selected user is kept in the page's address, so you can send the link to another administrator.
 
-To create an account, use **New user** and enter the username, a temporary password and the role. Give the password to the person through a secure channel; at their first sign-in, they will have to change it. The role can be changed later on the user's page, and the change applies at once.
+To create an account, use **New user** and enter the username, a temporary password and the role. Give the password to the person through a secure channel; at their first sign-in, they will have to change it. The role can be changed later on the user's page, and the change applies at once. Someone who becomes Blue Team or Dashboards leaves the operator and sharing lists of every vulnerability and report, since those roles don't work on the Red Team's records.
 
 When someone forgets their password, **Reset password** sets a new temporary password and forces the change at the next sign-in; that person's open sessions are blocked until they change it. When someone leaves the team, **Deactivate** blocks their access at once, open sessions included. You can't deactivate your own account.
 

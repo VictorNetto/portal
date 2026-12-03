@@ -57,3 +57,32 @@ def test_deleting_a_vuln_closes_its_to_dos(writer):
     assert open_notices(admin, v["id"], "vuln.to_send")
     assert admin.delete(f"/vulnerabilities/{v['id']}").status_code == 204
     assert not open_notices(admin, v["id"], "vuln.to_send")
+
+
+def test_a_sent_vuln_is_never_deleted(writer):
+    from tests.conftest import fixing_vuln, send_vuln
+
+    admin = admin_client()
+    sent = saved_vuln(writer)
+    assert send_vuln(sent["id"]).status_code == 200
+    for v in (sent, fixing_vuln(writer)):
+        r = admin.delete(f"/vulnerabilities/{v['id']}")
+        assert r.status_code == 409 and "already sent" in r.json()["detail"]
+    assert admin.delete(f"/vulnerabilities/{saved_vuln(writer)['id']}").status_code == 204   # ready: still fine
+
+
+def test_becoming_blue_team_or_dashboard_leaves_every_record(admin, writer):
+    from tests.conftest import make_user, new_vuln
+
+    for role in ("blue_team", "dashboard"):
+        person = make_user(admin, "write_all")
+        uid = person.user["id"]
+        v = new_vuln(writer, operator_ids=[uid], viewer_ids=[uid])
+        rep = new_report(writer, operator_ids=[uid])
+        assert admin.patch(f"/users/{uid}", {"role": role}).status_code == 200
+        assert uid not in [o["id"] for o in writer.get(f"/vulnerabilities/{v['id']}").json()["operators"]]
+        assert uid not in [o["id"] for o in writer.get(f"/vulnerabilities/{v['id']}").json()["viewers"]]
+        assert uid not in [o["id"] for o in writer.get(f"/reports/{rep['id']}").json()["operators"]]
+        # And they can't be put back.
+        r = writer.post("/vulnerabilities", {"identifier": f"pytest-{tag()}", "operator_ids": [uid]})
+        assert r.status_code == 422
