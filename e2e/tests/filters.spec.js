@@ -47,6 +47,18 @@ test.describe('filter menu', () => {
     await expect(menu(page)).toHaveCount(0)
   })
 
+  test('the reports tab offers only what a report has', async ({ page }) => {
+    await loginUI(page, writer.username, writer.password)
+    await page.click('.tabs .tab:has-text("Relatórios")')
+    const input = page.locator('.filterbar input')
+    await input.fill('/')
+    await expect(menu(page)).toHaveText(['status', 'cvss', 'operator', 'client', 'Mais filtros…'])
+    await menu(page).filter({ hasText: 'Mais filtros…' }).click()
+    await expect(menu(page)).toHaveText(['status', 'cvss', 'operator', 'client', 'created', 'updated', 'sent'])
+    await input.fill('status:')
+    await expect(menu(page)).toHaveText(['draft', 'sent'])
+  })
+
   test('keyboard: Enter on "Mais filtros…" expands, Enter again picks the key', async ({ page }) => {
     await loginUI(page, writer.username, writer.password)
     const input = page.locator('.filterbar input')
@@ -136,8 +148,13 @@ test.describe('date filters', () => {
 
     const input = page.locator('.filterbar input')
     await input.fill('/')
-    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'target', 'Mais filtros…'])
+    // No status key (each tab is one status), and only the dates a vuln in the tab can have.
+    await expect(menu(page)).toHaveText(['cvss', 'report', 'target', 'Mais filtros…'])
     await menu(page).filter({ hasText: 'Mais filtros…' }).click()
-    await expect(menu(page)).toHaveText(['status', 'cvss', 'report', 'target', 'sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk'])
+    await expect(menu(page)).toHaveText(['cvss', 'report', 'target', 'sent'])
+    await page.goto('/blue-team/fixed')
+    await input.fill('/')
+    await menu(page).filter({ hasText: 'Mais filtros…' }).click()
+    await expect(menu(page)).toHaveText(['cvss', 'report', 'target', 'sent', 'accepted', 'fixing', 'retesting', 'fixed'])
   })
 })

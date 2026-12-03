@@ -15,7 +15,7 @@ import FlashMsg from '../components/FlashMsg.vue'
 import PageButtons from '../components/PageButtons.vue'
 import FilterBar from '../components/FilterBar.vue'
 import VulnTimeline from '../components/VulnTimeline.vue'
-import { parseQuery } from '../filterQuery'
+import { FILTER_KEYS, REPORT_FILTER_KEYS, parseQuery } from '../filterQuery'
 import { fmtDate, fmtDateTime, fmtPlainDate } from '../dates'
 
 const router = useRouter()
@@ -399,6 +399,8 @@ onMounted(load)
       <!-- Filter bar occupies the space between the tabs and the Criar button.
            Future: each entity (vulns/reports) will carry its own filter state. -->
       <FilterBar ref="filterBar" class="hubFilter" v-model="query"
+                 :keys="entity === 'vulns' ? FILTER_KEYS : REPORT_FILTER_KEYS"
+                 :help="entity === 'vulns' ? 'filter.help' : 'filter.reportHelp'"
                  :dynamic-values="dynamicFilterValues" />
 
       <!-- Only when it has something to show, so the filter reaches the right edge otherwise. -->

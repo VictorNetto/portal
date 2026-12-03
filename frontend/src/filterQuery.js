@@ -62,13 +62,31 @@ export const FILTER_KEYS = [
   ...Object.keys(DATE_KEYS).map(dateKey),
 ]
 
-// The Blue Team's list (D17): only released statuses and their dates; no operator or source.
-export const BLUE_TEAM_FILTER_KEYS = [
-  { key: 'status', enumerable: true, values: ['sent', 'fixing', 'retesting', 'fixed', 'risk_accepted'] },
+// The Blue Team's lists (D17): no operator or source, and no status key, since each tab already
+// is one status. The date keys are those a vuln in that tab can have (blueTeamSections keys).
+const BLUE_TEAM_DATES = {
+  new: ['sent'],
+  awaitingRv: ['sent', 'accepted'],
+  fixing: ['sent', 'accepted', 'fixing'],
+  retesting: ['sent', 'accepted', 'fixing', 'retesting'],
+  fixed: ['sent', 'accepted', 'fixing', 'retesting', 'fixed'],
+  riskAccepted: ['sent', 'accepted', 'risk'],
+}
+export const blueTeamFilterKeys = (section) => [
   { key: 'cvss', enumerable: true, values: CVSS_VALUES },
   { key: 'report', enumerable: false, values: [] },
   { key: 'target', enumerable: false, values: [] },
-  ...['sent', 'accepted', 'fixing', 'retesting', 'fixed', 'risk'].map(dateKey),
+  ...(BLUE_TEAM_DATES[section] || ['sent']).map(dateKey),
+]
+
+// The Hub's Relatórios tab: what a report row has. The predicate reads report fields under the
+// vuln names (HubView: identifier = number, name and client; cvss = the highest of its vulns).
+export const REPORT_FILTER_KEYS = [
+  { key: 'status', enumerable: true, values: ['draft', 'sent'] },
+  { key: 'cvss', enumerable: true, values: CVSS_VALUES },
+  { key: 'operator', enumerable: true, values: [] },
+  { key: 'client', enumerable: false, values: [] },
+  ...['created', 'updated', 'sent'].map(dateKey),
 ]
 
 // --- dates ------------------------------------------------------------------
@@ -202,7 +220,7 @@ function makeToken(raw) {
     return { raw, negate, key, op: '>=', value: Number(value), valid: isValidCvss(value) }
   if (key === 'batch')
     return { raw, negate, key, op: 'eq', value: value.toUpperCase(), valid: value.length > 0 }
-  if (key === 'source' || key === 'operator' || key === 'report' || key === 'target')
+  if (key === 'source' || key === 'operator' || key === 'report' || key === 'target' || key === 'client')
     return { raw, negate, key, op: 'contains', value, valid: value.length > 0 }
   if (key in DATE_KEYS) {
     const period = parsePeriod(value)
@@ -223,6 +241,8 @@ function baseMatch(tok, r) {
     }
     case 'target':
       return targetMatch(r, tok.value.toLowerCase())
+    case 'client':
+      return (r) => (r.client_name || '').toLowerCase().includes(tok.value.toLowerCase())
     case 'source':
       return (r.source || '').toLowerCase().includes(tok.value.toLowerCase())
     case 'report': {

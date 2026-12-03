@@ -76,7 +76,7 @@ test('the Blue Team accepts a received vuln and records its RV id', async ({ pag
   await page.click('.profileBtn')
 
   const row = page.locator('tbody tr', { hasText: id })
-  await expect(row).toContainText('Nova')
+  await expect(row.locator('td')).toHaveCount(5)                               // one status per tab: no status column
   await row.click()
   await expect(page).toHaveURL(/\/blue-team\/vulnerabilities\//)
   await expect(page.locator('h1')).toHaveText(id)

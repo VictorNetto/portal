@@ -142,7 +142,15 @@ through `data-entity` like the Hub's reports: `bt-new` blue, `bt-wait` amber, `b
 style.css). A vuln opened from a tab keeps its color. Em reteste has no actions (the outcome is
 the red team's).
 
-Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with two additions (SPEC §17):
+The Hub's Relatórios tab has its own filter keys (`REPORT_FILTER_KEYS`: status draft/sent, cvss =
+highest of its vulns, operator, client, created/updated/sent dates) and help text; the vulns tab
+keeps `FILTER_KEYS`.
+
+Blue Team sections (`BlueTeamInboxView`) work like the Hub's list, with these differences (SPEC §17):
+- each tab is one status: no status column or status filter key; the date keys are only those a
+  vuln in that tab can have; besides *Recebida em*, a column with the date it entered the tab
+  (Em correção desde, Reteste pedido em, Corrigida em, Aceita em), and *ID do RV* only in Em
+  correção, Em reteste and Corrigidas;
 - when the header checkbox selects a whole page and the filter matches more, a bar offers
   *Selecionar todas as N* (every match, across pages) and then *Limpar seleção*;
 - *Aguardando RV* shows **lotes** instead of one list, 20 per page, newest first: a header per lote

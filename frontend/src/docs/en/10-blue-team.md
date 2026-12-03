@@ -93,9 +93,11 @@ Each section has the **Filter** box at the top. Free text searches the vulnerabi
 
 | Filter | Shows |
 |---|---|
-| `status:fixing` | The exact state: `sent`, `fixing`, `retesting`, `fixed` or `risk_accepted` |
 | `cvss:7` | Those with a CVSS of 7 or more |
 | `report:Data` | Those from a report whose name contains the text; `report:none`, those that didn't come from a report |
+| `target:10.0.0.5` | Those with a target (IP, domain, URL) that contains the text |
+
+There is no status filter: each tab already holds the vulnerabilities of a single status.
 
 Several terms combine, and all of them must hold at once. A `-` before the key excludes what matches. The value runs up to the first space, so for values with spaces, use quotes: `report:"Data Center Network"`. Each section starts with no filter.
 

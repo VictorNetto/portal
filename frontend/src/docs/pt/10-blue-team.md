@@ -93,9 +93,11 @@ Cada seção tem, no topo, a caixa **Filtrar**. O texto livre procura no identif
 
 | Filtro | O que mostra |
 |---|---|
-| `status:fixing` | A situação exata: `sent`, `fixing`, `retesting`, `fixed` ou `risk_accepted` |
 | `cvss:7` | As com CVSS maior ou igual a 7 |
 | `report:Data` | As de um relatório cujo nome contém o texto; `report:none`, as que não vieram de um relatório |
+| `target:10.0.0.5` | As que têm um alvo (IP, domínio, URL) que contém o texto |
+
+Não há filtro de situação: cada aba já reúne as vulnerabilidades de uma só situação.
 
 Vários termos se combinam, e todos precisam valer ao mesmo tempo. Um `-` antes da chave exclui o que corresponde. O valor vai até o primeiro espaço, então, para valores com espaços, use aspas: `report:"Rede do Data Center"`. Cada seção começa sem filtro.
 

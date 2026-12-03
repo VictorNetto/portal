@@ -25,6 +25,8 @@ Os termos se combinam, e todos precisam valer ao mesmo tempo: `status:sent cvss:
 
 O valor de um filtro vai até o primeiro espaço. Se ele tem espaços, como o nome de um relatório, use aspas: `report:"Rede do Data Center"`.
 
+Na aba de relatórios, o filtro oferece só o que um relatório tem: o texto livre procura no número, no nome e no cliente, e as chaves são `status` (`draft` ou `sent`), `cvss` (a vulnerabilidade mais grave do relatório), `operator` e `client`.
+
 No fim do menu do `/`, **Mais filtros…** mostra os filtros menos usados, como `source:nuclei`, que procura na fonte do achado, e os filtros por data, que têm uma página só para eles.
 
 <!-- page: filtros-datas -->

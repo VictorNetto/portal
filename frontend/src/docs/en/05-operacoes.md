@@ -25,6 +25,8 @@ Terms combine, and all of them must hold at once: `status:sent cvss:7` shows the
 
 A filter's value runs up to the first space. If it has spaces, like a report's name, use quotes: `report:"Data Center Network"`.
 
+On the reports tab, the filter offers only what a report has: free text searches the number, the name and the client, and the keys are `status` (`draft` or `sent`), `cvss` (the report's most severe vulnerability), `operator` and `client`.
+
 At the end of the `/` menu, **More filters…** shows the less common filters, such as `source:nuclei`, which searches the finding's source, and the date filters, which have a page of their own.
 
 <!-- page: filtros-datas -->

@@ -769,7 +769,8 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
   its name. Report files are not shown, only the vuln's own.
 - Pages per section: *Novas*, *Aguardando RV*, *Em correção*, *Em reteste*, *Corrigidas*, *Aceitas sem correção*
   (shown as three pages with two tabs each: Recebidas, Em andamento, Encerradas),
-  each with the Hub's filter bar (status, cvss, id, report keys), pagination and the batch actions
+  each with the Hub's filter bar (cvss, report, target and date keys; no status key, since each
+  tab is one status), pagination and the batch actions
   that section allows.
 - Actions: **accept** sent vulns; **record the RV ID** (→ `fixing`); **assume the risk** with a
   reason (→ `risk_accepted`), and undo it (back to *Novas*); on a vuln being fixed, **request a

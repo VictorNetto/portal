@@ -15,7 +15,7 @@ import {
 import { t } from '../i18n'
 import { fmtDate, fmtDateTime } from '../dates'
 import { confirmDialog, promptDialog } from '../dialog'
-import { BLUE_TEAM_FILTER_KEYS, parseQuery } from '../filterQuery'
+import { blueTeamFilterKeys, parseQuery } from '../filterQuery'
 import AppShell from '../components/AppShell.vue'
 import FlashMsg from '../components/FlashMsg.vue'
 import PageButtons from '../components/PageButtons.vue'
@@ -151,9 +151,13 @@ function pickReport(report) {
 }
 
 const sevClass = (s) => { const n = Number(s); return n >= 7 ? 'hi' : n >= 4 ? 'me' : 'lo' }
-// Where the vuln stands for the Blue Team; "sent" is split by acceptance.
-const stateLabel = (v) => (v.status === 'sent' ? t(v.accepted_at ? 'blue_team.awaitingRv' : 'blue_team.new') : t('status.' + v.status))
-const stateClass = (v) => (isNew(v) ? 's-ready' : 's-' + v.status)
+// Each tab is one status, so the list has no status column; it shows the date the vuln entered
+// the tab, and the RV ID only where there is one.
+const filterKeys = computed(() => blueTeamFilterKeys(tab.value))
+const STAGE_DATE = { fixing: 'fixing_at', retesting: 'retesting_at', fixed: 'fixed_at', riskAccepted: 'risk_accepted_at' }
+const stageDate = computed(() => STAGE_DATE[tab.value])
+const showsRv = computed(() => ['fixing', 'retesting', 'fixed'].includes(tab.value))
+const columns = computed(() => 4 + (stageDate.value ? 1 : 0) + (showsRv.value ? 1 : 0))
 const open = (v) => router.push({ path: `/blue-team/vulnerabilities/${v.id}`, query: { from: tab.value } })
 
 async function load() {
@@ -350,7 +354,7 @@ onUnmounted(() => {
             {{ t('blue_team.tabs.' + k) }}
           </button>
         </div>
-        <FilterBar ref="filterBar" v-model="query" class="filter" :keys="BLUE_TEAM_FILTER_KEYS" help="filter.blueTeamHelp" />
+        <FilterBar ref="filterBar" v-model="query" class="filter" :keys="filterKeys" help="filter.blueTeamHelp" />
         <!-- Only while something is selected, so the filter reaches the right edge otherwise. -->
         <div v-if="selected.size" class="toolbar">
           <span class="selectionHint mono">{{ selected.size }} {{ t('hub.selected') }}</span>
@@ -432,18 +436,17 @@ onUnmounted(() => {
             <tr>
               <th><input v-if="selectable" type="checkbox" class="check" :checked="allChecked" :indeterminate.prop="someChecked" @change="toggleAll" /></th>
               <th>{{ t('cols.identifier') }}</th>
-              <th>{{ t('blue_team.state') }}</th>
-              <th>{{ t('cols.cvss') }}</th>
-              <th>{{ t('blue_team.report') }}</th>
-              <th>{{ t('blue_team.receivedAt') }}</th>
-              <th>{{ t('rv.rvId') }}</th>
+              <th class="c-cvss">{{ t('cols.cvss') }}</th>
+              <th class="c-report">{{ t('blue_team.report') }}</th>
+              <th class="c-date">{{ t('blue_team.receivedAt') }}</th>
+              <th v-if="stageDate" class="c-date">{{ t('blue_team.stageAt.' + tab) }}</th>
+              <th v-if="showsRv" class="c-rv">{{ t('rv.rvId') }}</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="v in pageRows" :key="v.id" :class="{ selected: selected.has(v.id) }" @click="open(v)">
               <td @click.stop><input v-if="selectable" type="checkbox" class="check" :checked="selected.has(v.id)" @change="toggleRow(v.id)" /></td>
               <td class="val idcell" :title="v.identifier">{{ v.identifier || '—' }}</td>
-              <td><span class="pill" :class="stateClass(v)">{{ stateLabel(v) }}</span></td>
               <td>
                 <span v-if="v.cvss_score != null" class="cvss" :class="sevClass(v.cvss_score)">{{ Number(v.cvss_score).toFixed(1) }}</span>
                 <span v-else>—</span>
@@ -453,9 +456,10 @@ onUnmounted(() => {
                 <template v-else>{{ v.report?.name || '—' }}</template>
               </td>
               <td class="dateCell" :title="fmtDateTime(v.sent_at)">{{ fmtDate(v.sent_at) }}</td>
-              <td class="val mono">{{ v.rv_id || '—' }}</td>
+              <td v-if="stageDate" class="dateCell" :title="fmtDateTime(v[stageDate])">{{ fmtDate(v[stageDate]) }}</td>
+              <td v-if="showsRv" class="val mono">{{ v.rv_id || '—' }}</td>
             </tr>
-            <tr v-if="!loading && !pageRows.length"><td colspan="7" class="empty">{{ t('blue_team.empty') }}</td></tr>
+            <tr v-if="!loading && !pageRows.length"><td :colspan="columns" class="empty">{{ t('blue_team.empty') }}</td></tr>
           </tbody>
         </table>
       </section>
@@ -516,11 +520,10 @@ th, td { white-space: nowrap; }
 td { cursor: pointer; }
 .val { overflow: hidden; text-overflow: ellipsis; }
 .dtable th:nth-child(1), .dtable td:nth-child(1) { width: 48px; }
-.dtable th:nth-child(3), .dtable td:nth-child(3) { width: 150px; }
-.dtable th:nth-child(4), .dtable td:nth-child(4) { width: 80px; }
-.dtable th:nth-child(5), .dtable td:nth-child(5) { width: 26%; }
-.dtable th:nth-child(6), .dtable td:nth-child(6) { width: 120px; }
-.dtable th:nth-child(7), .dtable td:nth-child(7) { width: 160px; }
+.dtable th.c-cvss { width: 80px; }
+.dtable th.c-report { width: 26%; }
+.dtable th.c-date { width: 130px; }
+.dtable th.c-rv { width: 160px; }
 .dateCell { color: var(--muted); font-variant-numeric: tabular-nums; }
 .mono { font-family: var(--mono); font-size: 12px; }
 tr.selected td { background: var(--accent-soft); }
