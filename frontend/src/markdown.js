@@ -37,8 +37,10 @@ function inline(text) {
     const raw = unescapeUrl(url)
     const att = raw.match(ATTACHMENT_URL)
     if (att) return keep(`<img alt="${alt}" data-att="${att[1]}">`)
+    // An image from another site is shown as a link: loading it would tell that site who reads
+    // the finding and when, and the production CSP (img-src 'self') blocks it anyway.
     if (/^https?:\/\//i.test(raw)) {
-      return keep(`<img alt="${alt}" src="${url}" referrerpolicy="no-referrer" loading="lazy">`)
+      return keep(`<a href="${url}" target="_blank" rel="noopener noreferrer">${alt || url}</a>`)
     }
     return m
   })

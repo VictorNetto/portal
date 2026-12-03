@@ -55,7 +55,7 @@ X-API-Key: <your key>
 Content-Type: application/json
 ```
 
-A missing, unknown, revoked or expired key always gets the same answer, `401`, so that nobody can find out by trial which keys exist. A valid key without the endpoint's scope gets `403`, naming the missing scope. Outside `/api/v1`, no key works, whatever its scopes.
+A key works while the account of the administrator who created it is active: deactivating that account turns its keys off until it is reactivated. A missing, unknown, revoked or expired key, or one of a deactivated account, always gets the same answer, `401`, so that nobody can find out by trial which keys exist. A valid key without the endpoint's scope gets `403`, naming the missing scope. Outside `/api/v1`, no key works, whatever its scopes.
 
 ## What is recorded
 

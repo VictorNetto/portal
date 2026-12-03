@@ -160,6 +160,11 @@ def get_api_key(
     now = datetime.now(UTC).replace(tzinfo=None)
     if key is None or key.revoked_at is not None or (key.expires_at and key.expires_at <= now):
         raise unauthorized
+    # A key speaks for the administrator who made it: deactivating that account stops its keys
+    # too (someone who left must not keep a way in through a script).
+    creator = session.get(User, key.created_by)
+    if creator is None or not creator.is_active:
+        raise unauthorized
     key.last_used_at = now
     session.commit()  # record usage even if the request is later rejected
     return key

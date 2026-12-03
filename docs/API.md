@@ -8,7 +8,9 @@ developer summary.
 ## Authentication and scopes
 
 An **admin** creates a key under *Chaves de API* with one or more scopes and an optional expiry.
-The plaintext is shown **once**; only a SHA-256 hash and the 8-char prefix are stored (D7).
+The plaintext is shown **once**; only a SHA-256 hash and the 8-char prefix are stored (D7). A key
+speaks for the admin who made it: deactivating that account stops its keys (`401`) until it is
+reactivated.
 
 ```
 X-API-Key: <key>

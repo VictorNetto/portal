@@ -55,7 +55,7 @@ X-API-Key: <sua chave>
 Content-Type: application/json
 ```
 
-Uma chave ausente, desconhecida, revogada ou expirada recebe sempre a mesma resposta, `401`, para que ninguém descubra por tentativa quais chaves existem. Uma chave válida, mas sem o escopo do endpoint, recebe `403`, com o nome do escopo que faltou. Fora de `/api/v1`, nenhuma chave funciona, qualquer que seja o escopo.
+Uma chave vale enquanto a conta do administrador que a criou estiver ativa: desativar essa conta desliga as suas chaves, até que ela seja reativada. Uma chave ausente, desconhecida, revogada ou expirada, ou de uma conta desativada, recebe sempre a mesma resposta, `401`, para que ninguém descubra por tentativa quais chaves existem. Uma chave válida, mas sem o escopo do endpoint, recebe `403`, com o nome do escopo que faltou. Fora de `/api/v1`, nenhuma chave funciona, qualquer que seja o escopo.
 
 ## O que fica registrado
 

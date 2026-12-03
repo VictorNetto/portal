@@ -695,6 +695,15 @@ Future usage:
 - report internal notes;
 - other Markdown-based fields.
 
+### 10.2.1 Rendering safety
+
+`markdown.js` HTML-escapes all input first; only the tags it generates reach the page. Links
+accept only `http(s)://`, `mailto:` and `#`. Images are shown only for the portal's own
+attachments (`/api/attachments/<id>/content`, fetched with the user's token); an image pointing
+to another site becomes a plain link, so opening a finding never tells an outside server who read
+it (the production CSP, `img-src 'self'`, would block it anyway). Documents (PDF/Word) embed only
+the record's own attachments.
+
 ### 10.3 Modes
 
 #### Edition mode
