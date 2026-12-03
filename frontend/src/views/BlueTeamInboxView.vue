@@ -98,7 +98,7 @@ const rangeLabel = computed(() => {
   const total = listLength.value
   const from = total ? (page.value - 1) * pageSize.value + 1 : 0
   const to = Math.min(page.value * pageSize.value, total)
-  return isLotes.value ? t('blue_team.lotesShowing', { from, to, total }) : `${from}-${to} ${t('hub.of')} ${total}`
+  return `${from}-${to} ${t('hub.of')} ${total}`
 })
 
 // Each section starts clean; a new filter starts on page 1 with nothing selected.
