@@ -60,7 +60,17 @@ function remove(part, i) { layout.value[part].splice(i, 1) }
 // The key: one export column identifies each vuln; the returned file brings that value back in
 // its own key column, and the RV column next to it is applied to that vuln.
 const keyable = (c) => info.value?.key_fields.includes(c.field)
-function setKey(i) { layout.value.export.forEach((c, j) => { c.key = j === i }) }
+const isKey = (part, c) => (part === 'export' ? !!c.key : c.field === 'key')
+// "Definir como chave", the same in both tables. In the import, the old key column becomes Ignorar;
+// the only RV column can't become the key (the RV column is always there).
+const canBeKey = (part, c) => (part === 'export' ? keyable(c) : !(c.field === 'rv_id' && only('rv_id')))
+function setKey(part, i) {
+  if (part === 'export') { layout.value.export.forEach((c, j) => { c.key = j === i }); return }
+  layout.value.import.forEach((c, j) => {
+    if (j === i) c.field = 'key'
+    else if (c.field === 'key') c.field = 'ignore'
+  })
+}
 const keyIndex = computed(() => layout.value.export.findIndex((c) => c.key))
 // The import's key and RV columns are always there: the last of each can't be removed.
 const only = (field) => layout.value.import.filter((c) => c.field === field).length === 1
@@ -145,12 +155,11 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
             <th class="n">#</th>
             <th class="head">{{ t('btLayout.header') }}</th>
             <th class="data">{{ t('btLayout.data') }}</th>
-            <th v-if="part === 'export'" class="keyCol">{{ t('btLayout.key') }}</th>
             <th class="tools"></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(c, i) in layout[part]" :key="i" :class="{ isKey: part === 'export' ? c.key : c.field === 'key' }">
+          <tr v-for="(c, i) in layout[part]" :key="i" :class="{ isKey: isKey(part, c) }">
             <td class="n mono">{{ letter(i) }}</td>
             <td class="head"><input v-model="c.header" class="headerInput" maxlength="100" :aria-label="t('btLayout.header')" /></td>
             <td class="data">
@@ -164,14 +173,13 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
                        :placeholder="t('btLayout.value')" :aria-label="t('btLayout.value')" />
               </div>
             </td>
-            <td v-if="part === 'export'" class="keyCol">
-              <input type="radio" name="exportKey" :checked="!!c.key" :disabled="!keyable(c)"
-                     :title="keyable(c) ? t('btLayout.keyHint') : t('btLayout.notKeyable')" :aria-label="t('btLayout.key')"
-                     @change="setKey(i)" />
-            </td>
             <td class="tools">
               <button class="link" :disabled="i === 0" @click="move(part, i, -1)">{{ t('btLayout.up') }}</button>
               <button class="link" :disabled="i === layout[part].length - 1" @click="move(part, i, 1)">{{ t('btLayout.down') }}</button>
+              <button v-if="isKey(part, c)" class="link keyBtn keyTag" tabindex="-1" aria-disabled="true">{{ t('btLayout.key') }}</button>
+              <button v-else class="link keyBtn" :disabled="!canBeKey(part, c)"
+                      :title="canBeKey(part, c) ? '' : t(part === 'export' ? 'btLayout.notKeyable' : 'btLayout.rvNotKey')"
+                      @click="setKey(part, i)">{{ t('btLayout.setKey') }}</button>
               <button class="link danger" :disabled="!removable(part, c)" :title="removable(part, c) ? '' : t('btLayout.cantRemove')"
                       @click="remove(part, i)">{{ t('btLayout.remove') }}</button>
             </td>
@@ -215,8 +223,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 .cols th.tools, .cols td.tools { text-align: left; white-space: nowrap; padding-left: 16px; }
 .cols th.head, .cols td.head { width: 26%; }
 .cols th.data, .cols td.data { width: 38%; }
-.cols th.keyCol, .cols td.keyCol { width: 60px; text-align: center; }
-.keyCol input { accent-color: var(--accent); }
+.tools .keyBtn { width: 140px; padding: 0; text-align: center; }
+.tools .keyTag { color: var(--accent); font-weight: 500; cursor: default; text-decoration: none; }
 .cols tr.isKey td.n { color: var(--accent); font-weight: 500; }
 .keyHead, .keyCell { background: var(--accent-soft); }
 .keyHead { color: var(--accent) !important; }

@@ -15,6 +15,7 @@ are the export's own key column and its empty "ID RV" column, so a file goes out
 unchanged.
 """
 
+import uuid
 from datetime import datetime
 from decimal import Decimal
 from types import SimpleNamespace
@@ -33,12 +34,12 @@ KEY = "blue_team_layout"
 
 # Export data: key -> what fills the column. "fixed" takes the column's own `value`.
 EXPORT_FIELDS = (
-    "lote", "internal_id", "identifier", "cvss", "severity", "cvss_vector", "cwe", "targets",
+    "lote", "uuid", "internal_id", "identifier", "cvss", "severity", "cvss_vector", "cwe", "targets",
     "report", "report_number", "report_name", "sent_at", "accepted_at", "description",
     "mitigation", "references", "fixed", "empty",
 )
 # The export columns that may be the key: values that tell one vuln from another.
-KEY_FIELDS = ("internal_id", "identifier")
+KEY_FIELDS = ("uuid", "internal_id", "identifier")
 # Import data: what a column of the returned file holds.
 IMPORT_FIELDS = ("key", "rv_id", "ignore")
 
@@ -189,6 +190,8 @@ def _value(col: dict, v, group):
     shown = lambda key: render.shown(v, key)  # noqa: E731 - a section left out of the documents is empty
     if f == "lote":
         return group.number
+    if f == "uuid":
+        return str(v.id)
     if f == "cvss":
         return float(v.cvss_score) if v.cvss_score is not None else None
     if f == "severity":
@@ -252,7 +255,7 @@ def sample() -> tuple[SimpleNamespace, list[SimpleNamespace]]:
     now = datetime.utcnow()
     report = SimpleNamespace(internal_id="OP-0012", name="Avaliação da Rede do Data Center")
     vulns = [SimpleNamespace(
-        internal_id=iid, identifier=ident, cvss_score=Decimal(score), cvss_vector=vector, cwe=cwe,
+        id=uuid.uuid5(uuid.NAMESPACE_URL, f"sample/{iid}"), internal_id=iid, identifier=ident, cvss_score=Decimal(score), cvss_vector=vector, cwe=cwe,
         targets=targets, references=["https://owasp.org/www-project-top-ten/"],
         report=report if in_report else None, sent_at=now, accepted_at=now, export_hidden=[],
         description=desc, mitigation=fix,

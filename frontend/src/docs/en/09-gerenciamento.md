@@ -40,17 +40,17 @@ The Blue Team exports each lote of accepted vulnerabilities to the tool where th
 
 ## The export columns
 
-The **Export** section is the list of the file's columns, in the order they appear in it, lettered as in a spreadsheet (A, B, C…). Each column has a **header**, the name the tool expects, written however you like, and a **data**, what the portal puts in it, picked from a list: the internal ID, the identifier, the CVSS score, the severity, the CVSS vector, the CWE, the targets, the report, the sending and acceptance dates, the description, the mitigation, the references and the lote number. There is also **fixed text**, which repeats the same text on every row, such as your team's name, and **empty**, a blank column for the tool to fill in, like the RV ID's. Internal notes and operators are not in the list: they never go to the Blue Team.
+The **Export** section is the list of the file's columns, in the order they appear in it, lettered as in a spreadsheet (A, B, C…). Each column has a **header**, the name the tool expects, written however you like, and a **data**, what the portal puts in it, picked from a list: the internal ID, the identifier, the CVSS score, the severity, the CVSS vector, the CWE, the targets, the report, the sending and acceptance dates, the UUID, the description, the mitigation, the references and the lote number. There is also **fixed text**, which repeats the same text on every row, such as your team's name, and **empty**, a blank column for the tool to fill in, like the RV ID's. Internal notes and operators are not in the list: they never go to the Blue Team.
 
 Use **Add column** to create one, **Move up** and **Move down** to change the order and **Remove** to take it out. Two headers can't be the same.
 
-One of the columns is the **key**, marked in the *Key* column: the value that identifies each vulnerability in the file, the internal ID by default (the identifier can be the key too). The tool must bring that same value back, because that is how the portal knows which vulnerability each RV belongs to. In the preview, the key column is highlighted.
+One of the columns is the **key**, chosen with **Set as key**: the value that identifies each vulnerability in the file, the internal ID by default (the UUID and the identifier can be the key too). The tool must bring that same value back, because that is how the portal knows which vulnerability each RV belongs to. In the preview, the key column is highlighted.
 
 Below the list, the **preview** shows the header and five rows with sample vulnerabilities, the way the file will come out, and **Download sample** makes that file in Excel or CSV, so you can try it in the tool before saving.
 
 ## The import columns
 
-The **Import** section describes the columns of the file that comes back, in the order they come. Each one is the **Key**, the **RV ID** or **Ignore**. The Key is compared with the export's key column: if the export's key is in column C and the import's in column E, each row's value in E is looked up among the values the export put in C, and the vulnerability found gets the RV from the RV ID column. The Key and RV ID columns are always there and can't be removed. The portal finds the columns by their header, ignoring case and spaces. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
+The **Import** section describes the columns of the file that comes back, in the order they come. Each one is the **Key** (chosen, as in the export, with **Set as key**), the **RV ID** or **Ignore**. The Key is compared with the export's key column: if the export's key is in column C and the import's in column E, each row's value in E is looked up among the values the export put in C, and the vulnerability found gets the RV from the RV ID column. The Key and RV ID columns are always there and can't be removed. The portal finds the columns by their header, ignoring case and spaces. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
 
 ## Saving
 

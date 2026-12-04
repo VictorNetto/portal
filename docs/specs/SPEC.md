@@ -794,11 +794,11 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     UTF-8 with a BOM, and text that a spreadsheet would run as a formula is prefixed with `'`.
   - **Layout (Integração Blue Team, admins; `GET/PUT /blue-team-layout`, `POST
     /blue-team-layout/preview` and `/sample?format=`).** Export: an ordered list of columns, each a
-    free header and a data from a fixed catalog (`lote`, `internal_id`, `identifier`, `cvss`,
+    free header and a data from a fixed catalog (`lote`, `uuid`, `internal_id`, `identifier`, `cvss`,
     `severity`, `cvss_vector`, `cwe`, `targets`, `report`, `report_number`, `report_name`, `sent_at`,
     `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, `empty`); no
     internal notes or operators. Exactly one export column is the **key** (`key: true`; only
-    `internal_id` or `identifier`). Import: the returned file's columns in order, each `key`,
+    `uuid`, `internal_id` or `identifier`; set with *Definir como chave* in both tables). Import: the returned file's columns in order, each `key`,
     `rv_id` or `ignore`, found by header (case and spaces ignored); exactly one `key` and one
     `rv_id`, always. Each row's key value is compared with what the export wrote in its key column
     (case and spaces ignored) to find the vuln, which gets that row's RV ID. Headers unique, 1–40

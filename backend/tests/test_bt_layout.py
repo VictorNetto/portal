@@ -33,7 +33,7 @@ def test_default_layout_is_the_current_file(admin):
     assert body["layout"]["export"][1] == {"header": "ID interno", "field": "internal_id", "key": True}
     assert body["layout"]["import"] == [{"header": "ID interno", "field": "key"}, {"header": "ID RV", "field": "rv_id"}]
     assert "fixed" in body["export_fields"] and body["import_fields"] == ["key", "rv_id", "ignore"]
-    assert body["key_fields"] == ["internal_id", "identifier"]
+    assert body["key_fields"] == ["uuid", "internal_id", "identifier"] and "uuid" in body["export_fields"]
 
 
 def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
@@ -43,6 +43,7 @@ def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
             {"header": "Título", "field": "identifier"},
             {"header": "Área", "field": "fixed", "value": "Segurança"},
             {"header": "Criticidade", "field": "severity"},
+            {"header": "UUID", "field": "uuid"},
             {"header": "RV", "field": "empty"},
         ],
         "import": [{"header": "Obs", "field": "ignore"}, {"header": "Chave", "field": "key"}, {"header": "RV", "field": "rv_id"}],
@@ -56,10 +57,10 @@ def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
     g = bt.post("/blue-team/rv-groups", {"vuln_ids": [v["id"]]}).json()["group"]
     rows = list(csv.reader(io.StringIO(
         bt.get(f"/blue-team/rv-groups/{g['id']}/export", params={"format": "csv"}).content.decode("utf-8-sig"))))
-    assert rows[0] == ["Chave", "Título", "Área", "Criticidade", "RV"]
-    assert rows[1] == [v["internal_id"], v["identifier"], "Segurança", "Crítica", ""]
+    assert rows[0] == ["Chave", "Título", "Área", "Criticidade", "UUID", "RV"]
+    assert rows[1] == [v["internal_id"], v["identifier"], "Segurança", "Crítica", v["id"], ""]
     ws = load_workbook(io.BytesIO(bt.get(f"/blue-team/rv-groups/{g['id']}/export").content)).active
-    assert [c.value for c in ws[1]] == ["Chave", "Título", "Área", "Criticidade", "RV"]
+    assert [c.value for c in ws[1]] == ["Chave", "Título", "Área", "Criticidade", "UUID", "RV"]
 
     logs = admin.get("/audit-logs", params={"entity_type": "setting", "page_size": 20}).json()["items"]
     assert any(x["detail"].get("setting") == "blue_team_layout" for x in logs)

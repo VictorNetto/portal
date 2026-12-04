@@ -237,17 +237,21 @@ test('Blue Team integration: the export and import columns, with a live preview'
     expect(data.layout.export[0]).toEqual({ header: 'Área', field: 'fixed', value: 'Segurança' })
 
     // The key: ID interno (now column C) by default; only an identifying column can be it.
-    const keyRadio = (i) => exp.locator('.cols tbody tr').nth(i).locator('.keyCol input')
-    await expect(keyRadio(2)).toBeChecked()
-    await expect(keyRadio(0)).toBeDisabled()                                        // fixed text: never a key
-    await expect(exp.locator('.cols tbody tr').nth(2).locator('.tools .danger')).toBeDisabled()
+    const row = (i) => exp.locator('.cols tbody tr').nth(i)
+    await expect(row(2).locator('.keyTag')).toHaveText('Chave')
+    await expect(row(0).locator('.keyBtn')).toBeDisabled()                          // fixed text: never a key
+    await expect(row(2).locator('.tools .danger')).toBeDisabled()
     await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Chave')          // renamed above
-    await keyRadio(3).check()                                                       // Identificador
+    await row(3).locator('.keyBtn').click()                                          // Identificador
+    await expect(row(3).locator('.keyTag')).toHaveText('Chave')
+    await expect(row(2).locator('.keyBtn')).toHaveText('Definir como chave')
     await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Identificador')
 
     // The import always keeps its key and RV columns; others may be added and ignored.
     const imp = page.locator('[data-part="import"]')
     for (const i of [0, 1]) await expect(imp.locator('.cols tbody tr').nth(i).locator('.tools .danger')).toBeDisabled()
+    await expect(imp.locator('.cols tbody tr').nth(0).locator('.keyTag')).toHaveText('Chave')     // the same buttons
+    await expect(imp.locator('.cols tbody tr').nth(1).locator('.keyBtn')).toBeDisabled()          // the only RV column
     await imp.locator('.addBtn').click()
     await imp.locator('.cols tbody tr').last().locator('.headerInput').fill('Observação')
     await expect(imp.locator('.cols tbody tr').last().locator('select')).toHaveValue('ignore')
