@@ -81,6 +81,34 @@ def _cleanup():
         s.commit()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _bt_layout():
+    """Lotes export only with a saved Integração Blue Team layout (there is no default): the
+    tests run with the demo one, and the portal's own is put back afterwards."""
+    from app.devdata.content import BT_LAYOUT
+    from app.models.app_setting import AppSetting
+    with SessionLocal() as s:
+        row = s.get(AppSetting, "blue_team_layout")
+        before = (row.value, row.version, row.updated_by) if row else None
+        if row is None:
+            s.add(AppSetting(key="blue_team_layout", value=BT_LAYOUT, version=1))
+        else:
+            row.value = BT_LAYOUT
+        s.commit()
+    yield
+    with SessionLocal() as s:
+        row = s.get(AppSetting, "blue_team_layout")
+        if before is None:
+            if row is not None:
+                s.delete(row)
+        else:
+            if row is None:
+                row = AppSetting(key="blue_team_layout")
+                s.add(row)
+            row.value, row.version, row.updated_by = before
+        s.commit()
+
+
 @pytest.fixture(scope="session")
 def admin() -> Client:
     r = login(ADMIN_USER, ADMIN_PASSWORD)

@@ -52,7 +52,7 @@ Em **Novas**, selecione as vulnerabilidades que serão tratadas juntas, quantas 
 
 *Aguardando RV* mostra um bloco por lote, do mais novo para o mais antigo, com o total de vulnerabilidades e a data em que foram aceitas. Clique no cabeçalho do lote para ver as vulnerabilidades dele; com um filtro ativo, os lotes aparecem abertos, só com as vulnerabilidades que correspondem, e os lotes sem nenhuma ficam escondidos.
 
-**Exportar** gera o arquivo, em Excel (`.xlsx`) ou CSV, com uma linha por vulnerabilidade e uma coluna **ID RV** em branco, para a ferramenta que abre os RVs. O lote é exportado sempre inteiro, qualquer que seja o filtro: não é possível exportar só parte de um lote, nem juntar lotes num arquivo. O arquivo pode ser baixado de novo quando for preciso.
+**Exportar** gera o arquivo, em Excel (`.xlsx`) ou CSV, com uma linha por vulnerabilidade, para a ferramenta que abre os RVs. As colunas do arquivo são as que o administrador definiu na Integração Blue Team; enquanto ele não as definir, a exportação não está disponível. O lote é exportado sempre inteiro, qualquer que seja o filtro: não é possível exportar só parte de um lote, nem juntar lotes num arquivo. O arquivo pode ser baixado de novo quando for preciso.
 
 Para tirar uma vulnerabilidade do lote, selecione-a e use **Ações › Tirar do lote**: ela volta para *Novas*. **Cancelar** faz o mesmo com o lote inteiro, e um arquivo já exportado dele deixa de valer.
 

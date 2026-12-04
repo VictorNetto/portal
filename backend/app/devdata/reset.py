@@ -24,6 +24,7 @@ from app import security
 from app.config import settings
 from app.db import SessionLocal
 from app.devdata import content as c
+from app.models.app_setting import AppSetting
 from app.models.attachment import Attachment
 from app.models.audit import AuditLog
 from app.models.dashboard import Dashboard
@@ -383,6 +384,8 @@ def main() -> int:
         builder.standalone()
         builder.scanner_batch()
         builder.lotes()
+        session.add(AppSetting(key="blue_team_layout", value=c.BT_LAYOUT, version=1,
+                               updated_by=session.scalar(select(User.id).where(User.username == settings.first_admin_username))))
         builder.notices()
         for name, desc, variables, screens in c.DASHBOARDS:
             session.add(Dashboard(

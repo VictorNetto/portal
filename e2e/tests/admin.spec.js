@@ -197,11 +197,10 @@ test.describe('administration', () => {
 })
 
 test('Blue Team integration: the export and import columns, with a live preview', async ({ page }) => {
-  const restore = async () => {
-    const { data } = await api('/blue-team-layout', { token: admin })
-    await api('/blue-team-layout', { token: admin, method: 'PUT', body: data.default })
-  }
-  await restore()
+  // There is no default: the dev data's admin saved the layout this starts from, put back at the end.
+  const original = (await api('/blue-team-layout', { token: admin })).data.layout
+  expect(original).not.toBeNull()
+  const restore = () => api('/blue-team-layout', { token: admin, method: 'PUT', body: original })
   try {
     autoDialogs(page)
     await loginUI(page, 'admin', 'admin')
@@ -216,7 +215,7 @@ test('Blue Team integration: the export and import columns, with a live preview'
     await exp.locator('.addBtn').click()
     const last = exp.locator('.cols tbody tr').last()
     await last.locator('.headerInput').fill('Área')
-    await last.locator('select').selectOption('fixed')
+    await last.locator('td.data select').selectOption('fixed')
     await last.locator('.valueInput').fill('Segurança')
     await expect(exp.locator('.previewTable thead th').nth(1)).toHaveText('Chave')
     await expect(exp.locator('.previewTable tbody tr')).toHaveCount(5)
@@ -239,7 +238,8 @@ test('Blue Team integration: the export and import columns, with a live preview'
     // The key: ID interno (now column C) by default; only an identifying column can be it.
     const row = (i) => exp.locator('.cols tbody tr').nth(i)
     await expect(row(2).locator('.keyTag')).toHaveText('Chave')
-    await expect(row(0).locator('.keyBtn')).toBeDisabled()                          // fixed text: never a key
+    await expect(row(0).locator('button.keyBtn')).toHaveCount(0)                    // fixed text: never a key
+    await expect(row(2)).toHaveClass(/isKey/)                                        // the key row is highlighted
     await expect(row(2).locator('.tools .danger')).toBeDisabled()
     await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Chave')          // renamed above
     await row(3).locator('.keyBtn').click()                                          // Identificador
@@ -247,11 +247,20 @@ test('Blue Team integration: the export and import columns, with a live preview'
     await expect(row(2).locator('.keyBtn')).toHaveText('Definir como chave')
     await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Identificador')
 
+    // Options: the targets joined by "; ", a short description, the severity as a number.
+    await row(8).locator('select[data-opt="sep"]').selectOption('semicolon')            // Alvos
+    await expect(exp.locator('.previewTable tbody tr').first().locator('td').nth(8)).toHaveText('10.0.0.5; portal.exemplo.com.br')
+    await row(5).locator('select[data-opt="labels"]').selectOption('number')            // Severidade
+    await expect(exp.locator('.previewTable tbody tr').first().locator('td').nth(5)).toHaveText('4')
+    await row(12).locator('.limitInput').fill('12')                                     // Descrição
+    await expect(exp.locator('.previewTable tbody tr').first().locator('td').nth(12)).toHaveText(/^.{11}…$/)
+    await expect(row(1).locator('td.opts')).toHaveText('—')                            // Lote: no options
+
     // The import always keeps its key and RV columns; others may be added and ignored.
     const imp = page.locator('[data-part="import"]')
     for (const i of [0, 1]) await expect(imp.locator('.cols tbody tr').nth(i).locator('.tools .danger')).toBeDisabled()
     await expect(imp.locator('.cols tbody tr').nth(0).locator('.keyTag')).toHaveText('Chave')     // the same buttons
-    await expect(imp.locator('.cols tbody tr').nth(1).locator('.keyBtn')).toBeDisabled()          // the only RV column
+    await expect(imp.locator('.cols tbody tr').nth(1).locator('button.keyBtn')).toHaveCount(0)    // the only RV column
     await imp.locator('.addBtn').click()
     await imp.locator('.cols tbody tr').last().locator('.headerInput').fill('Observação')
     await expect(imp.locator('.cols tbody tr').last().locator('select')).toHaveValue('ignore')
@@ -259,6 +268,8 @@ test('Blue Team integration: the export and import columns, with a live preview'
     await expect(page.locator('.flash.ok .text')).toContainText('Layout salvo')
     const saved = (await api('/blue-team-layout', { token: admin })).data.layout
     expect(saved.export.find((c) => c.key).field).toBe('identifier')
+    expect(saved.export.find((c) => c.field === 'targets').sep).toBe('semicolon')
+    expect(saved.export.find((c) => c.field === 'description').limit).toBe(12)
     expect(saved.import.map((c) => c.field)).toEqual(['key', 'rv_id', 'ignore'])
   } finally {
     await restore()

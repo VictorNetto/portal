@@ -797,14 +797,19 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     free header and a data from a fixed catalog (`lote`, `uuid`, `internal_id`, `identifier`, `cvss`,
     `severity`, `cvss_vector`, `cwe`, `targets`, `report`, `report_number`, `report_name`, `sent_at`,
     `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, `empty`); no
-    internal notes or operators. Exactly one export column is the **key** (`key: true`; only
+    internal notes or operators. Options, by data: `sep` for `targets`/`references` (`newline`,
+    `semicolon`, `comma`), `date` for the dates (`datetime` dd/mm/aaaa hh:mm, `date`, `iso`),
+    `labels` for `severity` (`name`, `number` 4–0), `decimal` for `cvss` (`point` number, `comma`
+    text), `limit` (1–32000 characters, cut with "…") for `identifier`, `description`, `mitigation`;
+    a missing choice is the first. Exactly one export column is the **key** (`key: true`; only
     `uuid`, `internal_id` or `identifier`; set with *Definir como chave* in both tables). Import: the returned file's columns in order, each `key`,
     `rv_id` or `ignore`, found by header (case and spaces ignored); exactly one `key` and one
     `rv_id`, always. Each row's key value is compared with what the export wrote in its key column
     (case and spaces ignored) to find the vuln, which gets that row's RV ID. Headers unique, 1–40
     columns.
-    Stored in `app_settings` (`blue_team_layout`, with a version); every save audited. The default
-    is the original file, and the import mirrors its key and empty RV columns.
+    Stored in `app_settings` (`blue_team_layout`, with a version); every save audited. There is
+    **no default**: until an admin saves a layout, `GET` returns `layout: null` and exporting a lote
+    is refused (409).
   - **Tirar do lote** (`DELETE /blue-team/rv-groups/{id}/vulnerabilities/{vid}`) and **Cancelar**
     (`DELETE /blue-team/rv-groups/{id}`) return vulns to *Novas* (acceptance cleared).
   - A member may still get its RV ID typed in, or its risk accepted: the first ends its wait (the

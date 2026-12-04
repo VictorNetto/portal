@@ -170,3 +170,30 @@ DASHBOARDS = [
         ]),
     ]),
 ]
+
+
+# The Blue Team integration layout the demo admin saved (there is no default: a fresh portal
+# can't export lotes until an admin sets one). The tests use it too.
+BT_LAYOUT = {
+    "export": [
+        {"header": "Lote", "field": "lote"},
+        {"header": "ID interno", "field": "internal_id", "key": True},
+        {"header": "Identificador", "field": "identifier"},
+        {"header": "CVSS", "field": "cvss", "decimal": "point"},
+        {"header": "Severidade", "field": "severity", "labels": "name"},
+        {"header": "Vetor CVSS", "field": "cvss_vector"},
+        {"header": "CWE", "field": "cwe"},
+        {"header": "Alvos", "field": "targets", "sep": "newline"},
+        {"header": "Relatório", "field": "report"},
+        {"header": "Enviada em", "field": "sent_at", "date": "datetime"},
+        {"header": "Aceita em", "field": "accepted_at", "date": "datetime"},
+        {"header": "Descrição", "field": "description"},
+        {"header": "Mitigação / Solução", "field": "mitigation"},
+        {"header": "Referências", "field": "references", "sep": "newline"},
+        {"header": "ID RV", "field": "empty"},
+    ],
+    "import": [
+        {"header": "ID interno", "field": "key"},
+        {"header": "ID RV", "field": "rv_id"},
+    ],
+}

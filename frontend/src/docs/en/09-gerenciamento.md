@@ -44,17 +44,19 @@ The **Export** section is the list of the file's columns, in the order they appe
 
 Use **Add column** to create one, **Move up** and **Move down** to change the order and **Remove** to take it out. Two headers can't be the same.
 
-One of the columns is the **key**, chosen with **Set as key**: the value that identifies each vulnerability in the file, the internal ID by default (the UUID and the identifier can be the key too). The tool must bring that same value back, because that is how the portal knows which vulnerability each RV belongs to. In the preview, the key column is highlighted.
+Some data have **options**, in the column next to it. Targets and references choose the **separator** between items: line break, semicolon or comma. Dates choose the **format**: day and time, the day only, or ISO 8601, the format tools usually read without ambiguity. Severity can be written as a name (Crítica, Alta, Média, Baixa) or as a number (4 to 0). The CVSS score can use a point or a comma as the decimal mark; with a comma it goes as text, the way a Portuguese spreadsheet writes it. The identifier, the description and the mitigation take a character **limit**, for tools that don't accept long texts: text past the limit is cut and ends in "…". The fixed text is in the options too.
+
+One of the columns is the **key**, chosen with **Set as key**: the value that identifies each vulnerability in the file. Only the UUID, the internal ID and the identifier can be the key, and only those rows show the button. The tool must bring that same value back, because that is how the portal knows which vulnerability each RV belongs to. The key's row is highlighted, and so is its column in the preview.
 
 Below the list, the **preview** shows the header and five rows with sample vulnerabilities, the way the file will come out, and **Download sample** makes that file in Excel or CSV, so you can try it in the tool before saving.
 
 ## The import columns
 
-The **Import** section describes the columns of the file that comes back, in the order they come. Each one is the **Key** (chosen, as in the export, with **Set as key**), the **RV ID** or **Ignore**. The Key is compared with the export's key column: if the export's key is in column C and the import's in column E, each row's value in E is looked up among the values the export put in C, and the vulnerability found gets the RV from the RV ID column. The Key and RV ID columns are always there and can't be removed. The portal finds the columns by their header, ignoring case and spaces. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
+The **Import** section describes the columns of the file that comes back, in the order they come. Each one is the **Key** (chosen, as in the export, with **Set as key**), the **RV ID** or **Ignore**. The Key is compared with the export's key column: if the export's key is in column C and the import's in column E, each row's value in E is looked up among the values the export put in C, and the vulnerability found gets the RV from the RV ID column. The Key and RV ID columns are always there and can't be removed. The portal finds the columns by their header, ignoring case and spaces. The simplest setup repeats the export's key column and its empty RV column in the import, so the file goes out and comes back without any adjustment.
 
 ## Saving
 
-Nothing changes until you click **Save**; leaving the page with changes asks first. The next exports use the new columns. **Restore default** brings back the original columns, which also only apply once saved. Each change is kept in the audit logs, and the page shows the current version, when and by whom it was saved.
+Nothing changes until you click **Save**; leaving the page with changes asks first. The next exports use the new columns. There are no default columns: on a new portal both tables start empty, and the Blue Team can only export lotes once an admin has saved the configuration. Each change is kept in the audit logs, and the page shows the current version, when and by whom it was saved.
 
 <!-- page: adm-templates -->
 # Approving templates

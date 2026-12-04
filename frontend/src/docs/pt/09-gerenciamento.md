@@ -44,17 +44,19 @@ A seção **Exportação** é a lista das colunas do arquivo, na ordem em que ap
 
 Use **Adicionar coluna** para criar uma, **Subir** e **Descer** para mudar a ordem e **Remover** para tirá-la. Dois cabeçalhos não podem ser iguais.
 
-Uma das colunas é a **chave**, escolhida com **Definir como chave**: o valor que identifica cada vulnerabilidade no arquivo, o ID interno por padrão (o UUID e o identificador também podem ser a chave). A ferramenta precisa devolver esse mesmo valor, porque é por ele que o portal sabe a qual vulnerabilidade cada RV pertence. Na prévia, a coluna-chave aparece destacada.
+Alguns dados têm **opções**, na coluna ao lado. Os alvos e as referências escolhem o **separador** entre os itens: quebra de linha, ponto e vírgula ou vírgula. As datas escolhem o **formato**: dia e hora, só o dia, ou ISO 8601, o formato que as ferramentas costumam ler sem ambiguidade. A severidade pode sair como nome (Crítica, Alta, Média, Baixa) ou como número (de 4 a 0). A nota CVSS pode usar ponto ou vírgula como separador decimal; com vírgula, ela vai como texto, do jeito que uma planilha em português a escreve. O identificador, a descrição e a mitigação aceitam um **limite** de caracteres, para ferramentas que não aceitam textos longos: o texto que passa do limite é cortado e termina em "…". O texto fixo também fica nas opções.
+
+Uma das colunas é a **chave**, escolhida com **Definir como chave**: o valor que identifica cada vulnerabilidade no arquivo. Só o UUID, o ID interno e o identificador podem ser a chave, e só essas linhas mostram o botão. A ferramenta precisa devolver esse mesmo valor, porque é por ele que o portal sabe a qual vulnerabilidade cada RV pertence. A linha da chave aparece destacada, e a coluna dela também, na prévia.
 
 Abaixo da lista, a **prévia** mostra o cabeçalho e cinco linhas com vulnerabilidades de exemplo, do jeito que o arquivo vai sair, e **Baixar exemplo** gera esse arquivo em Excel ou CSV, para você testar na ferramenta antes de salvar.
 
 ## As colunas da importação
 
-A seção **Importação** descreve as colunas do arquivo que volta, na ordem em que vêm. Cada uma é a **Chave** (escolhida, como na exportação, com **Definir como chave**), o **ID do RV** ou **Ignorar**. A Chave é comparada com a coluna-chave da exportação: se a chave da exportação está na coluna C e a da importação na coluna E, o valor de cada linha em E é procurado entre os valores que a exportação pôs em C, e a vulnerabilidade encontrada recebe o RV da coluna ID do RV. As colunas Chave e ID do RV estão sempre presentes e não podem ser removidas. O portal procura as colunas pelo cabeçalho, sem se importar com maiúsculas e espaços. O padrão são as mesmas colunas da exportação, a do ID interno e a coluna vazia do RV, para que o arquivo saia e volte sem nenhum ajuste.
+A seção **Importação** descreve as colunas do arquivo que volta, na ordem em que vêm. Cada uma é a **Chave** (escolhida, como na exportação, com **Definir como chave**), o **ID do RV** ou **Ignorar**. A Chave é comparada com a coluna-chave da exportação: se a chave da exportação está na coluna C e a da importação na coluna E, o valor de cada linha em E é procurado entre os valores que a exportação pôs em C, e a vulnerabilidade encontrada recebe o RV da coluna ID do RV. As colunas Chave e ID do RV estão sempre presentes e não podem ser removidas. O portal procura as colunas pelo cabeçalho, sem se importar com maiúsculas e espaços. A forma mais simples é repetir na importação a coluna-chave e a coluna vazia do RV da exportação, para que o arquivo saia e volte sem nenhum ajuste.
 
 ## Salvar
 
-Nada muda até você clicar em **Salvar**; ao sair da página com alterações, o portal pergunta antes. As exportações seguintes já usam as colunas novas. **Restaurar padrão** traz de volta as colunas originais, que também só valem depois de salvas. Cada mudança fica nos logs de auditoria, e a página mostra a versão atual, quando e por quem foi salva.
+Nada muda até você clicar em **Salvar**; ao sair da página com alterações, o portal pergunta antes. As exportações seguintes já usam as colunas novas. Não há colunas padrão: num portal novo as duas tabelas começam vazias, e o Blue Team só consegue exportar lotes depois que um administrador salvar a configuração. Cada mudança fica nos logs de auditoria, e a página mostra a versão atual, quando e por quem foi salva.
 
 <!-- page: adm-templates -->
 # Aprovação de templates

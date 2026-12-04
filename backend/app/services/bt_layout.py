@@ -8,11 +8,14 @@ notes, operators) can be put in a file.
 One export column is the **key** (`key: true`): the value that identifies each vuln in the file
 (its internal ID by default). The returned file must bring that same value back.
 
+Some export data have options: the list separator, the date format, how severity is written,
+the CVSS decimal mark, a length limit for long texts, and the text of a fixed column.
+
 Import: the columns of the returned file, in order (A, B, C…), each a header and what it holds:
 the key (`key`, compared with the export's key column to find the vuln), the RV ID (`rv_id`) or
-nothing the portal reads (`ignore`). Exactly one key and one RV column, always. By default they
-are the export's own key column and its empty "ID RV" column, so a file goes out and comes back
-unchanged.
+nothing the portal reads (`ignore`). Exactly one key and one RV column, always.
+
+There is no default: until an admin saves a layout, lotes can't be exported.
 """
 
 import uuid
@@ -46,30 +49,30 @@ IMPORT_FIELDS = ("key", "rv_id", "ignore")
 MAX_COLUMNS = 40
 MAX_HEADER = 100
 MAX_FIXED = 200
+MAX_LIMIT = 32000   # a text cell's length limit (Excel holds 32 767 characters)
 
-DEFAULT = {
-    "export": [
-        {"header": "Lote", "field": "lote"},
-        {"header": "ID interno", "field": "internal_id", "key": True},
-        {"header": "Identificador", "field": "identifier"},
-        {"header": "CVSS", "field": "cvss"},
-        {"header": "Severidade", "field": "severity"},
-        {"header": "Vetor CVSS", "field": "cvss_vector"},
-        {"header": "CWE", "field": "cwe"},
-        {"header": "Alvos", "field": "targets"},
-        {"header": "Relatório", "field": "report"},
-        {"header": "Enviada em", "field": "sent_at"},
-        {"header": "Aceita em", "field": "accepted_at"},
-        {"header": "Descrição", "field": "description"},
-        {"header": "Mitigação / Solução", "field": "mitigation"},
-        {"header": "Referências", "field": "references"},
-        {"header": "ID RV", "field": "empty"},
-    ],
-    "import": [
-        {"header": "ID interno", "field": "key"},
-        {"header": "ID RV", "field": "rv_id"},
-    ],
+# The options of each export data: option -> its choices, the first being the default.
+_SEP = {"sep": ("newline", "semicolon", "comma")}
+OPTIONS = {
+    "targets": _SEP,
+    "references": _SEP,
+    "sent_at": {"date": ("datetime", "date", "iso")},
+    "accepted_at": {"date": ("datetime", "date", "iso")},
+    "severity": {"labels": ("name", "number")},
+    "cvss": {"decimal": ("point", "comma")},
 }
+# The data that may be cut to a length (`limit`, characters; none = the whole text).
+LIMITED = ("identifier", "description", "mitigation")
+_JOIN = {"newline": "\n", "semicolon": "; ", "comma": ", "}
+_DATE = {"datetime": "%d/%m/%Y %H:%M", "date": "%d/%m/%Y"}
+_SEVERITY_NUMBER = {"Crítica": 4, "Alta": 3, "Média": 2, "Baixa": 1, "Nenhuma": 0}
+
+
+class NotConfigured(HTTPException):
+    def __init__(self):
+        super().__init__(status.HTTP_409_CONFLICT,
+                         "The Blue Team integration is not configured yet: an admin must set the "
+                         "export columns (Administração › Integração Blue Team)")
 
 
 # --- reading and saving ------------------------------------------------------------------
@@ -111,6 +114,17 @@ def validate(layout: dict) -> dict:
                 if len(value) > MAX_FIXED:
                     problems.append(f"export column {i}: fixed text longer than {MAX_FIXED} characters")
                 clean["value"] = value
+            if part == "export":
+                for opt, choices in OPTIONS.get(field, {}).items():
+                    choice = col.get(opt) or choices[0]
+                    if choice not in choices:
+                        problems.append(f"export column {i}: unknown {opt} '{choice}'")
+                    clean[opt] = choice
+                if field in LIMITED and col.get("limit") is not None:
+                    limit = col.get("limit")
+                    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= MAX_LIMIT:
+                        problems.append(f"export column {i}: the limit must be between 1 and {MAX_LIMIT}")
+                    clean["limit"] = limit
             out[part].append(clean)
     keys = sum(1 for c in out["export"] if c.get("key"))
     if keys != 1:
@@ -136,9 +150,18 @@ def _upgrade(layout: dict) -> dict:
     return {"export": export, "import": imp}
 
 
-def get(session: Session) -> tuple[dict, AppSetting | None]:
+def get(session: Session) -> tuple[dict | None, AppSetting | None]:
+    """The saved layout, or None if no admin has set one."""
     row = session.get(AppSetting, KEY)
-    return (_upgrade(row.value) if row else DEFAULT), row
+    return (_upgrade(row.value) if row else None), row
+
+
+def required(session: Session) -> dict:
+    """The saved layout, for an export: 409 while there is none."""
+    layout, _row = get(session)
+    if layout is None:
+        raise NotConfigured()
+    return layout
 
 
 def key_value(layout: dict, group, vuln) -> str:
@@ -175,16 +198,31 @@ def save(session: Session, layout: dict, user: User, request: Request) -> tuple[
 _TZ = ZoneInfo(settings.portal_timezone)
 
 
-def _local(d) -> str:
+def _local(d, fmt: str = "datetime") -> str:
     if not d:
         return ""
     if d.tzinfo is None:   # stored as UTC
         from datetime import UTC
         d = d.replace(tzinfo=UTC)
-    return d.astimezone(_TZ).strftime("%d/%m/%Y %H:%M")
+    d = d.astimezone(_TZ)
+    return d.isoformat(timespec="seconds") if fmt == "iso" else d.strftime(_DATE[fmt])
+
+
+def _cut(text: str, limit) -> str:
+    """At most `limit` characters, ending in "…" when cut."""
+    if not limit or len(text) <= limit:
+        return text
+    return text[: max(limit - 1, 0)].rstrip() + "…"
 
 
 def _value(col: dict, v, group):
+    value = _raw(col, v, group)
+    if col["field"] in LIMITED and isinstance(value, str):
+        return _cut(value, col.get("limit"))
+    return value
+
+
+def _raw(col: dict, v, group):
     f = col["field"]
     report = getattr(v, "report", None)
     shown = lambda key: render.shown(v, key)  # noqa: E731 - a section left out of the documents is empty
@@ -193,13 +231,18 @@ def _value(col: dict, v, group):
     if f == "uuid":
         return str(v.id)
     if f == "cvss":
-        return float(v.cvss_score) if v.cvss_score is not None else None
+        if v.cvss_score is None:
+            return None
+        if col.get("decimal") == "comma":   # a text, as a pt-BR spreadsheet writes it
+            return f"{float(v.cvss_score):.1f}".replace(".", ",")
+        return float(v.cvss_score)
     if f == "severity":
-        return render.severity_label(v.cvss_score)
+        label = render.severity_label(v.cvss_score)
+        return _SEVERITY_NUMBER.get(label, "") if col.get("labels") == "number" else label
     if f == "targets":
-        return "\n".join(render.vuln_targets(v))
+        return _JOIN[col.get("sep") or "newline"].join(render.vuln_targets(v))
     if f == "references":
-        return "\n".join(render.vuln_refs(v))
+        return _JOIN[col.get("sep") or "newline"].join(render.vuln_refs(v))
     if f == "report":
         return render.report_label(report) if report else ""
     if f == "report_number":
@@ -207,7 +250,7 @@ def _value(col: dict, v, group):
     if f == "report_name":
         return report.name if report else ""
     if f in ("sent_at", "accepted_at"):
-        return _local(getattr(v, f))
+        return _local(getattr(v, f), col.get("date") or "datetime")
     if f in ("description", "mitigation"):
         return (getattr(v, f) or "") if shown(f) else ""
     if f == "fixed":

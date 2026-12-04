@@ -25,6 +25,12 @@ class Column(BaseModel):
     field: str = Field(max_length=50)
     value: str | None = Field(default=None, max_length=1000)   # the text of a "fixed" column
     key: bool | None = None                                     # the export's key column
+    # Options of some export data (bt_layout.OPTIONS, LIMITED).
+    sep: str | None = Field(default=None, max_length=20)
+    date: str | None = Field(default=None, max_length=20)
+    labels: str | None = Field(default=None, max_length=20)
+    decimal: str | None = Field(default=None, max_length=20)
+    limit: int | None = None
 
 
 class Layout(BaseModel):
@@ -41,9 +47,11 @@ class Layout(BaseModel):
 def _out(session: Session, layout: dict, row) -> dict:
     who = session.get(User, row.updated_by) if row and row.updated_by else None
     return {
-        "layout": layout, "default": svc.DEFAULT,
+        "layout": layout,   # None until an admin saves one: there is no default
         "export_fields": list(svc.EXPORT_FIELDS), "import_fields": list(svc.IMPORT_FIELDS),
         "key_fields": list(svc.KEY_FIELDS),
+        "options": {f: {o: list(c) for o, c in opts.items()} for f, opts in svc.OPTIONS.items()},
+        "limited": list(svc.LIMITED),
         "version": row.version if row else 0,
         "updated_at": row.updated_at if row else None,
         "updated_by": who.shown_name if who else None,

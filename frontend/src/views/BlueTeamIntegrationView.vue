@@ -1,7 +1,8 @@
 <script setup>
 // Integração Blue Team (admins, D17): the columns of the file the Blue Team exports from each lote
 // for the tool that opens the RVs, and of the file that comes back with the RV IDs. Each table is
-// an ordered list of columns: a header (what the tool expects) and the data (from a fixed catalog).
+// an ordered list of columns: a header (what the tool expects), the data (from a fixed catalog) and
+// the data's options. There is no default: until an admin saves one, lotes can't be exported.
 // Nothing changes until Salvar; the preview and the sample file use what is on the screen.
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
@@ -16,26 +17,38 @@ const loading = ref(true)
 const saving = ref(false)
 const error = ref('')
 const notice = ref('')
-const info = ref(null)          // { default, export_fields, import_fields, version, updated_at, updated_by }
+const info = ref(null)          // { layout|null, export_fields, import_fields, key_fields, options, limited, version, … }
 const layout = ref({ export: [], import: [] })
 const savedJson = ref('')
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
-// The API keeps `value` only on fixed-text columns, and `key` only on the export's key column.
-const plain = (l) => ({
-  export: l.export.map((c) => ({
-    header: c.header, field: c.field,
-    ...(c.field === 'fixed' ? { value: c.value || '' } : {}),
-    ...(c.key ? { key: true } : {}),
-  })),
-  import: l.import.map((c) => ({ header: c.header, field: c.field })),
-})
+// The options a data takes ({ sep: ['newline', …] }), and whether its text can be cut to a length.
+const optionsOf = (c) => info.value?.options[c.field] || {}
+const limited = (c) => !!info.value?.limited.includes(c.field)
+const hasOptions = (c) => c.field === 'fixed' || limited(c) || Object.keys(optionsOf(c)).length > 0
+// What the API keeps: `value` only on fixed-text columns, `key` only on the export's key column, and
+// only the options of the column's data (a missing choice is the first one).
+function plain(l) {
+  return {
+    export: l.export.map((c) => {
+      const out = { header: c.header, field: c.field }
+      if (c.field === 'fixed') out.value = c.value || ''
+      if (c.key) out.key = true
+      for (const [opt, choices] of Object.entries(optionsOf(c))) out[opt] = c[opt] || choices[0]
+      const limit = Number(c.limit)
+      if (limited(c) && c.limit !== '' && c.limit != null && limit > 0) out.limit = Math.floor(limit)
+      return out
+    }),
+    import: l.import.map((c) => ({ header: c.header, field: c.field })),
+  }
+}
 const dirty = computed(() => !loading.value && JSON.stringify(plain(layout.value)) !== savedJson.value)
 
 function take(body) {
   info.value = body
-  layout.value = clone(body.layout)
-  savedJson.value = JSON.stringify(plain(body.layout))
+  const l = body.layout || { export: [], import: [] }   // nothing saved yet: empty tables, no default
+  layout.value = clone(l)
+  savedJson.value = JSON.stringify(plain(l))
 }
 
 async function load() {
@@ -52,8 +65,11 @@ function move(part, i, d) {
   if (j < 0 || j >= cols.length) return
   ;[cols[i], cols[j]] = [cols[j], cols[i]]
 }
+// A new import column holds what is still missing: the key, then the RV ID, then nothing.
 function add(part) {
-  layout.value[part].push(part === 'export' ? { header: '', field: 'identifier' } : { header: '', field: 'ignore' })
+  if (part === 'export') { layout.value.export.push({ header: '', field: 'identifier' }); return }
+  const has = (f) => layout.value.import.some((c) => c.field === f)
+  layout.value.import.push({ header: '', field: !has('key') ? 'key' : !has('rv_id') ? 'rv_id' : 'ignore' })
 }
 function remove(part, i) { layout.value[part].splice(i, 1) }
 
@@ -75,10 +91,6 @@ const keyIndex = computed(() => layout.value.export.findIndex((c) => c.key))
 // The import's key and RV columns are always there: the last of each can't be removed.
 const only = (field) => layout.value.import.filter((c) => c.field === field).length === 1
 const removable = (part, c) => part === 'export' ? !c.key : !(['key', 'rv_id'].includes(c.field) && only(c.field))
-async function restore() {
-  if (!(await confirmDialog(t('btLayout.restoreConfirm')))) return
-  layout.value = clone(info.value.default)
-}
 
 async function save() {
   saving.value = true; error.value = ''; notice.value = ''
@@ -95,6 +107,7 @@ watch(() => JSON.stringify(plain(layout.value)), () => {
   clearTimeout(timer)
   timer = setTimeout(async () => {
     if (loading.value) return
+    if (!layout.value.export.length) { preview.value = null; previewError.value = ''; return }
     try { preview.value = await previewBtLayout(plain(layout.value)); previewError.value = '' }
     catch (e) { previewError.value = e instanceof ApiError ? e.detail : '' }
   }, 300)
@@ -133,7 +146,6 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
       </div>
       <div class="actions">
         <span v-if="dirty" class="unsaved">{{ t('btLayout.unsaved') }}</span>
-        <button class="btn" :disabled="loading" @click="restore">{{ t('btLayout.restore') }}</button>
         <button class="btn primary" :disabled="loading || saving || !dirty" @click="save">{{ t('btLayout.save') }}</button>
       </div>
     </div>
@@ -143,18 +155,20 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 
     <p v-if="info" class="meta">
       <template v-if="info.version">{{ t('btLayout.version', { n: info.version, when: fmtDateTime(info.updated_at), user: info.updated_by || '—' }) }}</template>
-      <template v-else>{{ t('btLayout.neverSaved') }}</template>
+      <template v-else><span class="notSet">{{ t('btLayout.neverSaved') }}</span></template>
     </p>
 
     <section v-for="part in ['export', 'import']" v-show="!loading" :key="part" class="panel layoutCard" :data-part="part">
       <h2 class="secTitle">{{ t('btLayout.' + part) }}</h2>
       <p class="hint">{{ t('btLayout.' + part + 'Hint') }}</p>
+      <div class="colsWrap">
       <table class="cols">
         <thead>
           <tr>
             <th class="n">#</th>
             <th class="head">{{ t('btLayout.header') }}</th>
             <th class="data">{{ t('btLayout.data') }}</th>
+            <th class="opts">{{ t('btLayout.options') }}</th>
             <th class="tools"></th>
           </tr>
         </thead>
@@ -163,29 +177,44 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
             <td class="n mono">{{ letter(i) }}</td>
             <td class="head"><input v-model="c.header" class="headerInput" maxlength="100" :aria-label="t('btLayout.header')" /></td>
             <td class="data">
-              <div class="dataCell">
-                <select v-model="c.field" :aria-label="t('btLayout.data')">
-                  <option v-for="f in (part === 'export' ? info.export_fields : info.import_fields)" :key="f" :value="f">
-                    {{ t((part === 'export' ? 'btLayout.fields.' : 'btLayout.importFields.') + f) }}
-                  </option>
-                </select>
+              <select v-model="c.field" :aria-label="t('btLayout.data')">
+                <option v-for="f in (part === 'export' ? info.export_fields : info.import_fields)" :key="f" :value="f">
+                  {{ t((part === 'export' ? 'btLayout.fields.' : 'btLayout.importFields.') + f) }}
+                </option>
+              </select>
+            </td>
+            <td class="opts">
+              <div v-if="part === 'export' && hasOptions(c)" class="optCell">
                 <input v-if="c.field === 'fixed'" v-model="c.value" class="valueInput" maxlength="200"
                        :placeholder="t('btLayout.value')" :aria-label="t('btLayout.value')" />
+                <label v-for="(choices, opt) in optionsOf(c)" :key="opt" class="opt">
+                  <span>{{ t('btLayout.opt.' + opt) }}</span>
+                  <select :value="c[opt] || choices[0]" :data-opt="opt" @change="c[opt] = $event.target.value">
+                    <option v-for="ch in choices" :key="ch" :value="ch">{{ t('btLayout.opt.' + opt + '_' + ch) }}</option>
+                  </select>
+                </label>
+                <label v-if="limited(c)" class="opt">
+                  <span>{{ t('btLayout.opt.limit') }}</span>
+                  <input v-model="c.limit" class="limitInput" type="number" min="1" max="32000" step="1"
+                         :placeholder="t('btLayout.opt.noLimit')" />
+                </label>
               </div>
+              <span v-else class="muted">—</span>
             </td>
-            <td class="tools">
+            <td class="tools"><div class="toolRow">
               <button class="link" :disabled="i === 0" @click="move(part, i, -1)">{{ t('btLayout.up') }}</button>
               <button class="link" :disabled="i === layout[part].length - 1" @click="move(part, i, 1)">{{ t('btLayout.down') }}</button>
               <button v-if="isKey(part, c)" class="link keyBtn keyTag" tabindex="-1" aria-disabled="true">{{ t('btLayout.key') }}</button>
-              <button v-else class="link keyBtn" :disabled="!canBeKey(part, c)"
-                      :title="canBeKey(part, c) ? '' : t(part === 'export' ? 'btLayout.notKeyable' : 'btLayout.rvNotKey')"
-                      @click="setKey(part, i)">{{ t('btLayout.setKey') }}</button>
+              <button v-else-if="canBeKey(part, c)" class="link keyBtn" @click="setKey(part, i)">{{ t('btLayout.setKey') }}</button>
+              <button v-else class="link keyBtn keyNone" tabindex="-1" aria-hidden="true"></button>
               <button class="link danger" :disabled="!removable(part, c)" :title="removable(part, c) ? '' : t('btLayout.cantRemove')"
                       @click="remove(part, i)">{{ t('btLayout.remove') }}</button>
-            </td>
+            </div></td>
           </tr>
         </tbody>
       </table>
+      </div>
+      <p v-if="!layout[part].length" class="empty">{{ t('btLayout.noColumns') }}</p>
       <button class="btn addBtn" @click="add(part)">{{ t('btLayout.addColumn') }}</button>
 
       <template v-if="part === 'export'">
@@ -197,7 +226,8 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
             <button class="btn small" @click="sample('csv')">CSV (.csv)</button>
           </div>
         </div>
-        <p v-if="previewError" class="previewError">{{ previewError }}</p>
+        <p v-if="!layout.export.length" class="muted small">{{ t('btLayout.previewEmpty') }}</p>
+        <p v-else-if="previewError" class="previewError">{{ previewError }}</p>
         <div v-else-if="preview" class="previewWrap">
           <table class="previewTable">
             <thead><tr><th v-for="(h, i) in preview.headers" :key="i" :class="{ keyHead: i === keyIndex }">{{ h }}</th></tr></thead>
@@ -218,22 +248,32 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 .layoutCard { margin-bottom: 18px; padding: 18px 20px; }
 .layoutCard .secTitle { margin: 0; }
 .hint { color: var(--muted); font-size: 13px; margin: 4px 0 12px; }
-.cols { width: 100%; table-layout: fixed; }
-.cols th.n, .cols td.n { width: 40px; color: var(--muted); }
-.cols th.tools, .cols td.tools { text-align: left; white-space: nowrap; padding-left: 16px; }
-.cols th.head, .cols td.head { width: 26%; }
-.cols th.data, .cols td.data { width: 38%; }
-.tools .keyBtn { width: 140px; padding: 0; text-align: center; }
+/* The rows fill the card: number and tools fixed, header and data a share, the options the rest. */
+.colsWrap { overflow-x: auto; }
+.cols { width: 100%; min-width: 980px; table-layout: fixed; }
+.cols th.n, .cols td.n { width: 44px; color: var(--muted); }
+.cols th.head, .cols td.head { width: 20%; }
+.cols th.data, .cols td.data { width: 22%; }
+.cols th.tools, .cols td.tools { width: 400px; padding-left: 12px; }
+.toolRow { display: flex; justify-content: flex-end; align-items: center; gap: 2px; white-space: nowrap; }
+.tools .keyBtn { flex: 0 0 150px; padding: 0; text-align: center; }
+.tools .keyNone { visibility: hidden; }
 .tools .keyTag { color: var(--accent); font-weight: 500; cursor: default; text-decoration: none; }
+.cols tr.isKey td { background: var(--accent-soft); }
 .cols tr.isKey td.n { color: var(--accent); font-weight: 500; }
 .keyHead, .keyCell { background: var(--accent-soft); }
 .keyHead { color: var(--accent) !important; }
 .cols td { padding-top: 6px; padding-bottom: 6px; }
 .cols td { vertical-align: middle; }
-.headerInput { width: 100%; }
-.dataCell { display: flex; gap: 8px; }
-.dataCell select { flex: 1 1 50%; min-width: 0; }
-.valueInput { flex: 1 1 50%; min-width: 0; }
+.headerInput, .data select { width: 100%; }
+.optCell { display: flex; gap: 10px; align-items: center; }
+.optCell > * { flex: 1 1 0; min-width: 0; }
+.opt { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.opt span { white-space: nowrap; }
+.opt select, .opt input { flex: 1 1 auto; min-width: 0; width: 100%; }
+.empty { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.notSet { color: var(--st-wait-fg); }
+.small { font-size: 13px; }
 .tools .link { padding: 0 6px; font-size: 13px; }
 .tools .link:disabled { opacity: .3; cursor: default; }
 .addBtn { margin-top: 10px; }

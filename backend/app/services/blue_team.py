@@ -162,8 +162,8 @@ def get_group(session: Session, group_id: uuid.UUID, *, for_update: bool = False
 
 def export_group(session: Session, group_id: uuid.UUID, fmt: str, user: User, request: Request) -> tuple[bytes, str]:
     """The whole lote, as a file for the RV tool. Can be downloaded again at any time."""
+    layout = bt_layout.required(session)   # the columns the admin set (Integração Blue Team)
     group, members = get_group(session, group_id, for_update=True)
-    layout, _row = bt_layout.get(session)   # the columns the admin set (Integração Blue Team)
     data = bt_layout.file(layout, group, members, fmt)
     group.exported_at = datetime.now(UTC)
     group.exported_by = user.id
