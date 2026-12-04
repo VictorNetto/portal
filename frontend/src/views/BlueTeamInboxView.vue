@@ -10,7 +10,7 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   blueTeamVulns, blueTeamAcceptMany, blueTeamAcceptRisk, blueTeamSetRv, blueTeamTransition, blueTeamUndoRisk,
-  blueTeamGroups, blueTeamCancelGroup, blueTeamRemoveFromGroup, blueTeamExportGroup, ApiError,
+  blueTeamGroups, blueTeamCancelGroup, blueTeamRemoveFromGroup, blueTeamExportGroup, blueTeamImportGroup, ApiError,
 } from '../api'
 import { t } from '../i18n'
 import { fmtDate, fmtDateTime } from '../dates'
@@ -280,6 +280,33 @@ async function exportLote(g, format) {
   } catch (e) { error.value = failure(e, 'errors.load') }
   finally { loteBusy.value = null }
 }
+// Importar: the file that came back from the RV tool. Each row naming a waiting vuln of this lote
+// with a new RV ID records it (the vuln moves to Em correção); the other rows are listed, with why.
+const importInput = ref(null)
+const importFor = ref(null)        // the lote the file picker was opened for
+const importResult = ref(null)     // { applied, waiting, rows, skipped: rows not applied }
+function pickImport(g) {
+  importFor.value = g
+  importInput.value.value = ''
+  importInput.value.click()
+}
+async function importLote(e) {
+  const file = e.target.files?.[0]
+  const g = importFor.value
+  if (!file || !g) return
+  error.value = ''; notice.value = ''; importResult.value = null; loteBusy.value = g.id
+  try {
+    const res = await blueTeamImportGroup(g.id, file)
+    const skipped = res.rows.filter((r) => r.outcome !== 'applied')
+    const quiet = skipped.every((r) => r.outcome === 'no_rv' || r.outcome === 'same_rv')
+    if (quiet) notice.value = t('blue_team.importDone', { n: res.applied, waiting: res.waiting })
+    else importResult.value = { ...res, file: file.name, skipped }
+    selected.value = new Set()
+    await load()
+  } catch (err) { error.value = failure(err, 'errors.save') }
+  finally { loteBusy.value = null; importFor.value = null }
+}
+
 async function cancelLote(g) {
   if (!(await confirmDialog(t('blue_team.confirmLoteCancel', { count: g.vuln_count })))) return
   error.value = ''; notice.value = ''; loteBusy.value = g.id
@@ -369,6 +396,32 @@ onUnmounted(() => {
 
       <FlashMsg v-model="notice" />
       <FlashMsg v-model="error" kind="err" />
+      <input ref="importInput" type="file" accept=".xlsx,.csv" hidden @change="importLote" />
+
+      <!-- What an import did not apply, row by row: the file is for the user to fix and send again. -->
+      <section v-if="importResult" class="panel importResult">
+        <header class="irHead">
+          <div>
+            <strong>{{ t('blue_team.importDone', { n: importResult.applied, waiting: importResult.waiting }) }}</strong>
+            <p class="muted">{{ t('blue_team.importSkipped', { n: importResult.skipped.length, file: importResult.file }) }}</p>
+          </div>
+          <button class="btn small" @click="importResult = null">{{ t('common.close') }}</button>
+        </header>
+        <table class="dtable irTable">
+          <thead><tr>
+            <th>{{ t('blue_team.importRow') }}</th><th>{{ t('blue_team.importKey') }}</th>
+            <th>{{ t('blue_team.importRv') }}</th><th>{{ t('blue_team.importWhy') }}</th>
+          </tr></thead>
+          <tbody>
+            <tr v-for="r in importResult.skipped" :key="r.row" :data-outcome="r.outcome">
+              <td class="mono">{{ r.row }}</td>
+              <td class="val" :title="r.key">{{ r.key || '—' }}</td>
+              <td class="val mono" :title="r.rv_id">{{ r.rv_id || '—' }}</td>
+              <td>{{ t('blue_team.outcome.' + r.outcome) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
 
       <!-- The page is selected: offer every vuln the filter matches, across pages. -->
       <div v-if="selectable && manyPages && (allChecked || everyMatchSelected)" class="selectAll">
@@ -406,6 +459,8 @@ onUnmounted(() => {
                   <button @click="exportLote(l.g, 'csv')">CSV (.csv)</button>
                 </div>
               </div>
+              <button class="btn small" :disabled="loteBusy === l.g.id" :title="t('blue_team.loteImportHint')"
+                      @click="pickImport(l.g)">{{ t('blue_team.loteImport') }}</button>
               <button class="btn small danger" :disabled="loteBusy === l.g.id" @click="cancelLote(l.g)">{{ t('blue_team.loteCancel') }}</button>
             </div>
           </header>
@@ -552,6 +607,13 @@ tr.selected td { background: var(--accent-soft); }
 }
 .exportMenu button:hover, .rowMenuInline button:hover { background: var(--hover); }
 .btn.small { height: 28px; padding: 0 10px; font-size: 12px; }
+.importResult { margin-bottom: 14px; padding: 14px 18px; border-left: 3px solid var(--st-wait-fg); }
+.irHead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 8px; }
+.irHead p { margin: 2px 0 0; font-size: 13px; }
+.irTable { width: 100%; table-layout: fixed; }
+.irTable th:nth-child(1) { width: 70px; }
+.irTable th:nth-child(2), .irTable th:nth-child(3) { width: 24%; }
+.irTable td { cursor: default; }
 .loteTable { width: 100%; }
 .loteTable td:nth-child(2) { width: auto; }
 .loteTable td:nth-child(3) { width: 80px; }

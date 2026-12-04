@@ -39,7 +39,7 @@ KEY = "blue_team_layout"
 EXPORT_FIELDS = (
     "lote", "uuid", "internal_id", "identifier", "cvss", "severity", "cvss_vector", "cwe", "targets",
     "report", "report_number", "report_name", "sent_at", "accepted_at", "description",
-    "mitigation", "references", "fixed", "empty",
+    "mitigation", "references", "fixed",
 )
 # The export columns that may be the key: values that tell one vuln from another.
 KEY_FIELDS = ("uuid", "internal_id", "identifier")
@@ -139,10 +139,12 @@ def validate(layout: dict) -> dict:
 
 
 def _upgrade(layout: dict) -> dict:
-    """A layout saved before the key existed: the internal ID column became the key."""
-    if any(c.get("key") for c in layout.get("export", [])):
-        return layout
-    export = [dict(c) for c in layout.get("export", [])]
+    """A layout saved by an earlier version: an "empty" column became a fixed text with no text,
+    and, before the key existed, the internal ID column became the key."""
+    export = [{"header": c["header"], "field": "fixed", "value": ""} if c.get("field") == "empty" else dict(c)
+              for c in layout.get("export", [])]
+    if any(c.get("key") for c in export):
+        return {"export": export, "import": layout.get("import", [])}
     first = next((c for c in export if c["field"] == "internal_id"), None)
     if first is not None:
         first["key"] = True
@@ -255,8 +257,6 @@ def _raw(col: dict, v, group):
         return (getattr(v, f) or "") if shown(f) else ""
     if f == "fixed":
         return col.get("value") or ""
-    if f == "empty":
-        return ""
     return getattr(v, f, None) or ""   # internal_id, identifier, cvss_vector, cwe
 
 

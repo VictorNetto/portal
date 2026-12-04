@@ -56,9 +56,17 @@ Em **Novas**, selecione as vulnerabilidades que serão tratadas juntas, quantas 
 
 Para tirar uma vulnerabilidade do lote, selecione-a e use **Ações › Tirar do lote**: ela volta para *Novas*. **Cancelar** faz o mesmo com o lote inteiro, e um arquivo já exportado dele deixa de valer.
 
+## Importar os RVs
+
+Quando a ferramenta tiver aberto os RVs, use **Importar**, ao lado de **Exportar**, e escolha o arquivo que ela devolveu, em Excel (`.xlsx`) ou CSV. O portal acha no arquivo a coluna da chave e a do ID do RV pelos cabeçalhos que o administrador definiu, e compara a chave de cada linha com a que a exportação escreveu para as vulnerabilidades do lote. Cada vulnerabilidade encontrada que ainda espera recebe o seu RV e passa para *Em correção*, exatamente como se o ID tivesse sido digitado.
+
+As linhas que não podem ser aplicadas são deixadas de lado, e o portal mostra uma lista com cada uma e o motivo: a chave não é de uma vulnerabilidade deste lote, o ID do RV já pertence a outra vulnerabilidade, o mesmo ID aparece para duas vulnerabilidades, e assim por diante. As outras linhas do arquivo são aplicadas normalmente. Uma linha sem ID do RV não é um erro: a vulnerabilidade continua aguardando no lote. Por isso você pode importar o mesmo arquivo de novo quando a ferramenta tiver aberto os RVs que faltavam; o que já foi registrado é reconhecido e não muda.
+
+Um arquivo que não dá para ler, ou que não tem a coluna da chave ou a do ID do RV, é recusado inteiro, e nada muda.
+
 ## O ID do RV
 
-O ID do RV é registrado na vulnerabilidade: abra-a e informe o **ID do RV**, ou selecione várias e use **Ações › Registrar RV**. Ela passa para *Em correção*, em *Em andamento*, e a correção começa; o lote continua com as que ainda esperam, e desaparece quando todas tiverem o seu RV. É preciso aceitar antes de registrar o RV.
+O ID do RV também pode ser registrado à mão na vulnerabilidade: abra-a e informe o **ID do RV**, ou selecione várias e use **Ações › Registrar RV**. Ela passa para *Em correção*, em *Em andamento*, e a correção começa; o lote continua com as que ainda esperam, e desaparece quando todas tiverem o seu RV. É preciso aceitar antes de registrar o RV.
 
 Cada vulnerabilidade tem o seu próprio RV. Um ID que já foi usado em outra vulnerabilidade é recusado, e a mensagem diz qual vulnerabilidade o tem. Maiúsculas e espaços não contam na comparação: `RV-1` e ` rv-1 ` são o mesmo ID.
 

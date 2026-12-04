@@ -4,7 +4,7 @@ import uuid
 from typing import Literal
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
 from fastapi.responses import Response, StreamingResponse
 from sqlalchemy.orm import Session
 
@@ -25,6 +25,7 @@ from app.schemas.blue_team import (
     BlueTeamVulnItem,
 )
 from app.services import blue_team as svc
+from app.services import rv_import
 from app.storage import get_storage
 
 router = APIRouter(prefix="/blue-team", tags=["blue_team"])
@@ -144,6 +145,19 @@ def export_group(
         "Content-Disposition": f"attachment; filename*=UTF-8''{quote(filename)}",
         "Cache-Control": "no-store",
     })
+
+
+@router.post("/rv-groups/{group_id}/import")
+def import_group(
+    group_id: uuid.UUID,
+    request: Request,
+    file: UploadFile = File(...),
+    user: User = Depends(get_blue_team_user),
+    session: Session = Depends(get_session),
+) -> dict:
+    """The RV tool's file for this lote: records the RV ID of each vuln it names (D17)."""
+    data = file.file.read(rv_import.MAX_BYTES + 1)
+    return rv_import.import_group(session, group_id, file.filename or "", data, user, request)
 
 
 @router.delete("/rv-groups/{group_id}", status_code=204)

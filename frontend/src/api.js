@@ -106,6 +106,12 @@ export const blueTeamGroups = () => api('/blue-team/rv-groups')
 export const blueTeamCancelGroup = (id) => api(`/blue-team/rv-groups/${id}`, { method: 'DELETE' })
 export const blueTeamRemoveFromGroup = (groupId, vulnId) =>
   api(`/blue-team/rv-groups/${groupId}/vulnerabilities/${vulnId}`, { method: 'DELETE' })
+// The RV tool's file for a lote: records the RV ID of each vuln it names (D17).
+export function blueTeamImportGroup(groupId, file) {
+  const form = new FormData()
+  form.append('file', file)
+  return api(`/blue-team/rv-groups/${groupId}/import`, { method: 'POST', body: form })
+}
 export const blueTeamExportGroup = (group, format) =>
   downloadAuthed(`/blue-team/rv-groups/${group.id}/export?format=${format}`,
     `lote-${String(group.number).padStart(4, '0')}.${format}`)

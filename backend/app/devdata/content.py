@@ -190,7 +190,7 @@ BT_LAYOUT = {
         {"header": "Descrição", "field": "description"},
         {"header": "Mitigação / Solução", "field": "mitigation"},
         {"header": "Referências", "field": "references", "sep": "newline"},
-        {"header": "ID RV", "field": "empty"},
+        {"header": "ID RV", "field": "fixed", "value": ""},
     ],
     "import": [
         {"header": "ID interno", "field": "key"},

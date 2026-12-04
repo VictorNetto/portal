@@ -17,6 +17,7 @@ dependencies = [
     "reportlab>=4.2",
     "pillow>=10.3",
     "openpyxl>=3.1",
+    "defusedxml>=0.7",   # openpyxl reads uploaded .xlsx (the RV import) through it
     "python-docx>=1.1",
 ]
 

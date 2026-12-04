@@ -429,3 +429,47 @@ test('accepting every vuln the filter matches, across pages, makes one lote', as
   await expect(page.locator('.lote')).toHaveCount(1)
   await expect(page.locator('.lote tbody tr')).toHaveCount(53)
 })
+
+test('Importar: the RV tool file records the RVs of the lote, and lists what it could not apply', async ({ page }) => {
+  const u = tag()
+  const made = []
+  for (const s of ['a', 'b', 'c']) {
+    const v = await savedVuln(admin, { identifier: `e2e-imp-${u}-${s}` })
+    vulns.push(v.id); made.push(v)
+    await api(`/vulnerabilities/${v.id}/send`, { token: admin, method: 'POST' })
+  }
+  await api('/blue-team/rv-groups', { token: btToken, method: 'POST', body: { vuln_ids: made.map((v) => v.id) } })
+  const used = await fixingRv()
+  const [a, b, c] = made
+  const rvA = `RV-${u}-A`
+  const file = (rows) => ({ name: 'retorno.csv', mimeType: 'text/csv', buffer: Buffer.from(rows.map((r) => r.join(';')).join('\r\n')) })
+  const pick = async (rows) => {
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('.loteHead .btn', { hasText: 'Importar' }).click()])
+    await chooser.setFiles(file(rows))
+  }
+
+  await loginBlueTeam(page)
+  await section(page, 'Aguardando RV')
+  await page.fill('.filterbar input', `e2e-imp-${u}`)
+  await page.keyboard.press('Escape')
+  const head = page.locator('.loteHead')
+  await expect(head.locator('.loteActions .btn').nth(1)).toHaveText('Importar')       // just after Exportar
+
+  await pick([['ID interno', 'ID RV'], [a.internal_id, rvA], [b.internal_id, ''], [c.internal_id, used.rv_id]])
+  const box = page.locator('.importResult')
+  await expect(box).toContainText('1 RV(s) registrado(s); 2 vulnerabilidade(s) do lote continuam aguardando.')
+  await expect(box.locator('tbody tr')).toHaveCount(2)
+  await expect(box.locator('tr[data-outcome="no_rv"]')).toContainText('Sem ID do RV')
+  await expect(box.locator('tr[data-outcome="rv_taken"]')).toContainText('já pertence a outra vulnerabilidade')
+  await expect(head.locator('.loteName')).toHaveText('2 vulnerabilidade(s)')
+  const got = (await api(`/blue-team/vulnerabilities/${a.id}`, { token: btToken })).data
+  expect(got.status).toBe('fixing')
+  expect(got.rv_id).toBe(rvA)
+
+  // Fixed and sent again: everything applies, and a short note is enough.
+  await box.locator('.btn', { hasText: 'Fechar' }).click()
+  await pick([['ID interno', 'ID RV'], [a.internal_id, rvA], [b.internal_id, `RV-${u}-B`], [c.internal_id, `RV-${u}-C`]])
+  await expect(page.locator('.flash.ok .text')).toContainText('2 RV(s) registrado(s); 0 vulnerabilidade(s)')
+  await expect(head).toHaveCount(0)
+  await expect(box).toHaveCount(0)
+})

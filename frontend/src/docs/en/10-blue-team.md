@@ -56,9 +56,18 @@ In **New**, select the vulnerabilities that will be dealt with together, as many
 
 To take a vulnerability out of its lote, select it and use **Actions › Take out of the lote**: it goes back to *New*. **Cancel** does the same with the whole lote, and a file already exported from it no longer applies.
 
+
+## Importing the RVs
+
+Once the tool has opened the RVs, use **Import**, next to **Export**, and choose the file it gave back, in Excel (`.xlsx`) or CSV. The portal finds the key column and the RV ID column in the file by the headers the admin set, and compares each row's key with the one the export wrote for the lote's vulnerabilities. Each vulnerability found that is still waiting gets its RV and moves to *Being fixed*, exactly as if the ID had been typed in.
+
+Rows that can't be applied are left out, and the portal shows a list with each one and the reason: the key is not a vulnerability of this lote, the RV ID already belongs to another vulnerability, the same ID appears for two vulnerabilities, and so on. The file's other rows are applied as usual. A row with no RV ID is not an error: the vulnerability keeps waiting in the lote. So you can import the same file again once the tool has opened the missing RVs; what was already recorded is recognized and doesn't change.
+
+A file that can't be read, or that lacks the key or the RV ID column, is refused whole, and nothing changes.
+
 ## The RV ID
 
-The RV ID is recorded on the vulnerability: open it and enter the **RV ID**, or select several and use **Actions › Record RV**. It moves to *Being fixed*, under *In progress*, and the fix begins; the lote keeps those still waiting, and disappears once all have their RV ID. You have to accept before recording the RV ID.
+The RV ID can also be recorded by hand on the vulnerability: open it and enter the **RV ID**, or select several and use **Actions › Record RV**. It moves to *Being fixed*, under *In progress*, and the fix begins; the lote keeps those still waiting, and disappears once all have their RV ID. You have to accept before recording the RV ID.
 
 Each vulnerability has its own RV ID. An ID already used on another vulnerability is refused, and the message says which vulnerability has it. Case and spaces don't count in the comparison: `RV-1` and ` rv-1 ` are the same ID.
 

@@ -796,7 +796,7 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     /blue-team-layout/preview` and `/sample?format=`).** Export: an ordered list of columns, each a
     free header and a data from a fixed catalog (`lote`, `uuid`, `internal_id`, `identifier`, `cvss`,
     `severity`, `cvss_vector`, `cwe`, `targets`, `report`, `report_number`, `report_name`, `sent_at`,
-    `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, `empty`); no
+    `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, blank for a column the tool fills); no
     internal notes or operators. Options, by data: `sep` for `targets`/`references` (`newline`,
     `semicolon`, `comma`), `date` for the dates (`datetime` dd/mm/aaaa hh:mm, `date`, `iso`),
     `labels` for `severity` (`name`, `number` 4–0), `decimal` for `cvss` (`point` number, `comma`
@@ -816,7 +816,16 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     link to the lote stays, as a record), the second takes it out of the lote. An admin correction
     back to `sent` returns it to *Novas*. An imported vuln that is accepted with no RV ID gets a
     lote of its own.
-  - Bringing the RV IDs back from the tool's file (a reimport) is a later step.
+  - **Importar** (`POST /blue-team/rv-groups/{id}/import`, multipart `file`, `.xlsx` or `.csv`;
+    5 MB, 5000 rows; an `.xlsx` is told by content and read through defusedxml, capped at 50 MB
+    unzipped; CSV in UTF-8 or Windows-1252, `;`, `,` or tab). The key and RV columns are found by
+    the import headers; a missing or repeated one refuses the whole file (422). Each row's key is
+    matched against `key_value` of the vulns that are or were in the lote; a waiting vuln with a
+    new RV ID gets it exactly as `PUT …/rv` (`fixing`, notification, audit). Other rows are reported
+    with an outcome and left alone: `no_rv` (still waiting), `no_key`, `unknown` (not this lote's),
+    `ambiguous`, `same_rv` (already recorded), `other_rv`, `not_waiting`, `key_repeated`,
+    `rv_repeated`, `rv_taken`, `rv_too_long`. What applies is committed as one; the lote gets an
+    audit entry with the file name and the counts. Response: `{applied, waiting, rows[]}`.
 - Only the Blue Team (or a Blue Team tool through an `rv:write` key) records RV IDs.
 - A Blue Team account cannot be an operator or be shared with.
 

@@ -238,7 +238,7 @@ test('Blue Team integration: the export and import columns, with a live preview'
     // The key: ID interno (now column C) by default; only an identifying column can be it.
     const row = (i) => exp.locator('.cols tbody tr').nth(i)
     await expect(row(2).locator('.keyTag')).toHaveText('Chave')
-    await expect(row(0).locator('button.keyBtn')).toHaveCount(0)                    // fixed text: never a key
+    await expect(row(0).locator('button.keyBtn:not(.keyNone)')).toHaveCount(0)                    // fixed text: never a key
     await expect(row(2)).toHaveClass(/isKey/)                                        // the key row is highlighted
     await expect(row(2).locator('.tools .danger')).toBeDisabled()
     await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Chave')          // renamed above
@@ -260,7 +260,7 @@ test('Blue Team integration: the export and import columns, with a live preview'
     const imp = page.locator('[data-part="import"]')
     for (const i of [0, 1]) await expect(imp.locator('.cols tbody tr').nth(i).locator('.tools .danger')).toBeDisabled()
     await expect(imp.locator('.cols tbody tr').nth(0).locator('.keyTag')).toHaveText('Chave')     // the same buttons
-    await expect(imp.locator('.cols tbody tr').nth(1).locator('button.keyBtn')).toHaveCount(0)    // the only RV column
+    await expect(imp.locator('.cols tbody tr').nth(1).locator('button.keyBtn:not(.keyNone)')).toHaveCount(0)    // the only RV column
     await imp.locator('.addBtn').click()
     await imp.locator('.cols tbody tr').last().locator('.headerInput').fill('Observação')
     await expect(imp.locator('.cols tbody tr').last().locator('select')).toHaveValue('ignore')

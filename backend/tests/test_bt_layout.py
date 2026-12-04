@@ -94,7 +94,7 @@ def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
             {"header": "Área", "field": "fixed", "value": "Segurança"},
             {"header": "Criticidade", "field": "severity"},
             {"header": "UUID", "field": "uuid"},
-            {"header": "RV", "field": "empty"},
+            {"header": "RV", "field": "fixed", "value": ""},
         ],
         "import": [{"header": "Obs", "field": "ignore"}, {"header": "Chave", "field": "key"}, {"header": "RV", "field": "rv_id"}],
     }
