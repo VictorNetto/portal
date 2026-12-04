@@ -44,11 +44,13 @@ The **Export** section is the list of the file's columns, in the order they appe
 
 Use **Add column** to create one, **Move up** and **Move down** to change the order and **Remove** to take it out. Two headers can't be the same.
 
+One of the columns is the **key**, marked in the *Key* column: the value that identifies each vulnerability in the file, the internal ID by default (the identifier can be the key too). The tool must bring that same value back, because that is how the portal knows which vulnerability each RV belongs to. In the preview, the key column is highlighted.
+
 Below the list, the **preview** shows the header and five rows with sample vulnerabilities, the way the file will come out, and **Download sample** makes that file in Excel or CSV, so you can try it in the tool before saving.
 
 ## The import columns
 
-The **Import** section says how to read the file that comes back. The portal finds the columns by their header, ignoring case and spaces, and ignores the others. One column must bring the **internal ID**, which identifies the vulnerability, and another the **RV ID**. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
+The **Import** section describes the columns of the file that comes back, in the order they come. Each one is the **Key**, the **RV ID** or **Ignore**. The Key is compared with the export's key column: if the export's key is in column C and the import's in column E, each row's value in E is looked up among the values the export put in C, and the vulnerability found gets the RV from the RV ID column. The Key and RV ID columns are always there and can't be removed. The portal finds the columns by their header, ignoring case and spaces. The default is the export's own columns, the internal ID's and the empty RV column, so the file goes out and comes back without any adjustment.
 
 ## Saving
 

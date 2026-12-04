@@ -21,9 +21,13 @@ const layout = ref({ export: [], import: [] })
 const savedJson = ref('')
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
-// The API keeps `value` only on fixed-text columns.
+// The API keeps `value` only on fixed-text columns, and `key` only on the export's key column.
 const plain = (l) => ({
-  export: l.export.map((c) => (c.field === 'fixed' ? { header: c.header, field: c.field, value: c.value || '' } : { header: c.header, field: c.field })),
+  export: l.export.map((c) => ({
+    header: c.header, field: c.field,
+    ...(c.field === 'fixed' ? { value: c.value || '' } : {}),
+    ...(c.key ? { key: true } : {}),
+  })),
   import: l.import.map((c) => ({ header: c.header, field: c.field })),
 })
 const dirty = computed(() => !loading.value && JSON.stringify(plain(layout.value)) !== savedJson.value)
@@ -49,9 +53,18 @@ function move(part, i, d) {
   ;[cols[i], cols[j]] = [cols[j], cols[i]]
 }
 function add(part) {
-  layout.value[part].push(part === 'export' ? { header: '', field: 'identifier' } : { header: '', field: 'rv_id' })
+  layout.value[part].push(part === 'export' ? { header: '', field: 'identifier' } : { header: '', field: 'ignore' })
 }
 function remove(part, i) { layout.value[part].splice(i, 1) }
+
+// The key: one export column identifies each vuln; the returned file brings that value back in
+// its own key column, and the RV column next to it is applied to that vuln.
+const keyable = (c) => info.value?.key_fields.includes(c.field)
+function setKey(i) { layout.value.export.forEach((c, j) => { c.key = j === i }) }
+const keyIndex = computed(() => layout.value.export.findIndex((c) => c.key))
+// The import's key and RV columns are always there: the last of each can't be removed.
+const only = (field) => layout.value.import.filter((c) => c.field === field).length === 1
+const removable = (part, c) => part === 'export' ? !c.key : !(['key', 'rv_id'].includes(c.field) && only(c.field))
 async function restore() {
   if (!(await confirmDialog(t('btLayout.restoreConfirm')))) return
   layout.value = clone(info.value.default)
@@ -132,11 +145,12 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
             <th class="n">#</th>
             <th class="head">{{ t('btLayout.header') }}</th>
             <th class="data">{{ t('btLayout.data') }}</th>
+            <th v-if="part === 'export'" class="keyCol">{{ t('btLayout.key') }}</th>
             <th class="tools"></th>
           </tr>
         </thead>
         <tbody>
-          <tr v-for="(c, i) in layout[part]" :key="i">
+          <tr v-for="(c, i) in layout[part]" :key="i" :class="{ isKey: part === 'export' ? c.key : c.field === 'key' }">
             <td class="n mono">{{ letter(i) }}</td>
             <td class="head"><input v-model="c.header" class="headerInput" maxlength="100" :aria-label="t('btLayout.header')" /></td>
             <td class="data">
@@ -150,10 +164,16 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
                        :placeholder="t('btLayout.value')" :aria-label="t('btLayout.value')" />
               </div>
             </td>
+            <td v-if="part === 'export'" class="keyCol">
+              <input type="radio" name="exportKey" :checked="!!c.key" :disabled="!keyable(c)"
+                     :title="keyable(c) ? t('btLayout.keyHint') : t('btLayout.notKeyable')" :aria-label="t('btLayout.key')"
+                     @change="setKey(i)" />
+            </td>
             <td class="tools">
               <button class="link" :disabled="i === 0" @click="move(part, i, -1)">{{ t('btLayout.up') }}</button>
               <button class="link" :disabled="i === layout[part].length - 1" @click="move(part, i, 1)">{{ t('btLayout.down') }}</button>
-              <button class="link danger" @click="remove(part, i)">{{ t('btLayout.remove') }}</button>
+              <button class="link danger" :disabled="!removable(part, c)" :title="removable(part, c) ? '' : t('btLayout.cantRemove')"
+                      @click="remove(part, i)">{{ t('btLayout.remove') }}</button>
             </td>
           </tr>
         </tbody>
@@ -172,9 +192,9 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
         <p v-if="previewError" class="previewError">{{ previewError }}</p>
         <div v-else-if="preview" class="previewWrap">
           <table class="previewTable">
-            <thead><tr><th v-for="(h, i) in preview.headers" :key="i">{{ h }}</th></tr></thead>
+            <thead><tr><th v-for="(h, i) in preview.headers" :key="i" :class="{ keyHead: i === keyIndex }">{{ h }}</th></tr></thead>
             <tbody>
-              <tr v-for="(row, r) in preview.rows" :key="r"><td v-for="(v, i) in row" :key="i" :title="cell(v)">{{ cell(v) }}</td></tr>
+              <tr v-for="(row, r) in preview.rows" :key="r"><td v-for="(v, i) in row" :key="i" :class="{ keyCell: i === keyIndex }" :title="cell(v)">{{ cell(v) }}</td></tr>
             </tbody>
           </table>
         </div>
@@ -195,6 +215,11 @@ onBeforeUnmount(() => { window.removeEventListener('beforeunload', beforeUnload)
 .cols th.tools, .cols td.tools { text-align: left; white-space: nowrap; padding-left: 16px; }
 .cols th.head, .cols td.head { width: 26%; }
 .cols th.data, .cols td.data { width: 38%; }
+.cols th.keyCol, .cols td.keyCol { width: 60px; text-align: center; }
+.keyCol input { accent-color: var(--accent); }
+.cols tr.isKey td.n { color: var(--accent); font-weight: 500; }
+.keyHead, .keyCell { background: var(--accent-soft); }
+.keyHead { color: var(--accent) !important; }
 .cols td { padding-top: 6px; padding-bottom: 6px; }
 .cols td { vertical-align: middle; }
 .headerInput { width: 100%; }

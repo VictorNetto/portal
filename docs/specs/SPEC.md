@@ -797,8 +797,12 @@ Role `blue_team` (D17), with its own API (`/blue-team/*`) and pages:
     free header and a data from a fixed catalog (`lote`, `internal_id`, `identifier`, `cvss`,
     `severity`, `cvss_vector`, `cwe`, `targets`, `report`, `report_number`, `report_name`, `sent_at`,
     `accepted_at`, `description`, `mitigation`, `references`, `fixed` with its text, `empty`); no
-    internal notes or operators. Import: columns matched by header (case and spaces ignored,
-    others ignored), exactly one `internal_id` and one `rv_id`. Headers unique, 1–40 columns.
+    internal notes or operators. Exactly one export column is the **key** (`key: true`; only
+    `internal_id` or `identifier`). Import: the returned file's columns in order, each `key`,
+    `rv_id` or `ignore`, found by header (case and spaces ignored); exactly one `key` and one
+    `rv_id`, always. Each row's key value is compared with what the export wrote in its key column
+    (case and spaces ignored) to find the vuln, which gets that row's RV ID. Headers unique, 1–40
+    columns.
     Stored in `app_settings` (`blue_team_layout`, with a version); every save audited. The default
     is the original file, and the import mirrors its key and empty RV columns.
   - **Tirar do lote** (`DELETE /blue-team/rv-groups/{id}/vulnerabilities/{vid}`) and **Cancelar**

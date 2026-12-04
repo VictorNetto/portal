@@ -24,6 +24,7 @@ class Column(BaseModel):
     header: str = Field(max_length=500)
     field: str = Field(max_length=50)
     value: str | None = Field(default=None, max_length=1000)   # the text of a "fixed" column
+    key: bool | None = None                                     # the export's key column
 
 
 class Layout(BaseModel):
@@ -42,6 +43,7 @@ def _out(session: Session, layout: dict, row) -> dict:
     return {
         "layout": layout, "default": svc.DEFAULT,
         "export_fields": list(svc.EXPORT_FIELDS), "import_fields": list(svc.IMPORT_FIELDS),
+        "key_fields": list(svc.KEY_FIELDS),
         "version": row.version if row else 0,
         "updated_at": row.updated_at if row else None,
         "updated_by": who.shown_name if who else None,

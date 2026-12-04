@@ -44,11 +44,13 @@ A seção **Exportação** é a lista das colunas do arquivo, na ordem em que ap
 
 Use **Adicionar coluna** para criar uma, **Subir** e **Descer** para mudar a ordem e **Remover** para tirá-la. Dois cabeçalhos não podem ser iguais.
 
+Uma das colunas é a **chave**, marcada na coluna *Chave*: o valor que identifica cada vulnerabilidade no arquivo, o ID interno por padrão (o identificador também pode ser a chave). A ferramenta precisa devolver esse mesmo valor, porque é por ele que o portal sabe a qual vulnerabilidade cada RV pertence. Na prévia, a coluna-chave aparece destacada.
+
 Abaixo da lista, a **prévia** mostra o cabeçalho e cinco linhas com vulnerabilidades de exemplo, do jeito que o arquivo vai sair, e **Baixar exemplo** gera esse arquivo em Excel ou CSV, para você testar na ferramenta antes de salvar.
 
 ## As colunas da importação
 
-A seção **Importação** diz como ler o arquivo que volta. O portal procura as colunas pelo cabeçalho, sem se importar com maiúsculas e espaços, e ignora as demais. Uma coluna precisa trazer o **ID interno**, que identifica a vulnerabilidade, e outra o **ID do RV**. O padrão são as mesmas colunas da exportação, a do ID interno e a coluna vazia do RV, para que o arquivo saia e volte sem nenhum ajuste.
+A seção **Importação** descreve as colunas do arquivo que volta, na ordem em que vêm. Cada uma é a **Chave**, o **ID do RV** ou **Ignorar**. A Chave é comparada com a coluna-chave da exportação: se a chave da exportação está na coluna C e a da importação na coluna E, o valor de cada linha em E é procurado entre os valores que a exportação pôs em C, e a vulnerabilidade encontrada recebe o RV da coluna ID do RV. As colunas Chave e ID do RV estão sempre presentes e não podem ser removidas. O portal procura as colunas pelo cabeçalho, sem se importar com maiúsculas e espaços. O padrão são as mesmas colunas da exportação, a do ID interno e a coluna vazia do RV, para que o arquivo saia e volte sem nenhum ajuste.
 
 ## Salvar
 

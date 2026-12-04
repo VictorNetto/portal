@@ -30,20 +30,22 @@ def test_only_admins(writer):
 def test_default_layout_is_the_current_file(admin):
     body = admin.get(PATH).json()
     assert body["layout"]["export"][0] == {"header": "Lote", "field": "lote"}
-    assert {c["field"] for c in body["layout"]["import"]} == {"internal_id", "rv_id"}
-    assert "fixed" in body["export_fields"] and body["import_fields"] == ["internal_id", "rv_id"]
+    assert body["layout"]["export"][1] == {"header": "ID interno", "field": "internal_id", "key": True}
+    assert body["layout"]["import"] == [{"header": "ID interno", "field": "key"}, {"header": "ID RV", "field": "rv_id"}]
+    assert "fixed" in body["export_fields"] and body["import_fields"] == ["key", "rv_id", "ignore"]
+    assert body["key_fields"] == ["internal_id", "identifier"]
 
 
 def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
     layout = {
         "export": [
-            {"header": "Chave", "field": "internal_id"},
+            {"header": "Chave", "field": "internal_id", "key": True},
             {"header": "Título", "field": "identifier"},
             {"header": "Área", "field": "fixed", "value": "Segurança"},
             {"header": "Criticidade", "field": "severity"},
             {"header": "RV", "field": "empty"},
         ],
-        "import": [{"header": "Chave", "field": "internal_id"}, {"header": "RV", "field": "rv_id"}],
+        "import": [{"header": "Obs", "field": "ignore"}, {"header": "Chave", "field": "key"}, {"header": "RV", "field": "rv_id"}],
     }
     r = admin.put(PATH, layout)
     assert r.status_code == 200, r.text
@@ -64,16 +66,22 @@ def test_the_lote_export_follows_the_saved_layout(admin, writer, restore):
 
 
 @pytest.mark.parametrize("layout, problem", [
-    ({"export": [], "import": [{"header": "A", "field": "internal_id"}, {"header": "B", "field": "rv_id"}]},
+    ({"export": [], "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]},
      "at least one column"),
-    ({"export": [{"header": "A", "field": "identifier"}, {"header": " a ", "field": "cwe"}],
-      "import": [{"header": "A", "field": "internal_id"}, {"header": "B", "field": "rv_id"}]}, "repeated"),
+    ({"export": [{"header": "A", "field": "identifier", "key": True}, {"header": " a ", "field": "cwe"}],
+      "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]}, "repeated"),
     ({"export": [{"header": "A", "field": "internal_notes"}],
-      "import": [{"header": "A", "field": "internal_id"}, {"header": "B", "field": "rv_id"}]}, "unknown data"),
-    ({"export": [{"header": "A", "field": "identifier"}], "import": [{"header": "A", "field": "internal_id"}]},
+      "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]}, "unknown data"),
+    ({"export": [{"header": "A", "field": "identifier", "key": True}], "import": [{"header": "A", "field": "key"}]},
      "exactly one column must hold 'rv_id'"),
+    ({"export": [{"header": "A", "field": "identifier"}],
+      "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]}, "exactly one column must be the key"),
+    ({"export": [{"header": "A", "field": "cvss", "key": True}],
+      "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]}, "'cvss' cannot be the key"),
+    ({"export": [{"header": "A", "field": "identifier", "key": True}],
+      "import": [{"header": "B", "field": "rv_id"}]}, "exactly one column must hold 'key'"),
     ({"export": [{"header": "", "field": "identifier"}],
-      "import": [{"header": "A", "field": "internal_id"}, {"header": "B", "field": "rv_id"}]}, "header is required"),
+      "import": [{"header": "A", "field": "key"}, {"header": "B", "field": "rv_id"}]}, "header is required"),
 ])
 def test_a_bad_layout_is_refused(admin, layout, problem):
     r = admin.put(PATH, layout)
@@ -81,9 +89,9 @@ def test_a_bad_layout_is_refused(admin, layout, problem):
 
 
 def test_preview_and_sample_use_the_layout_being_edited(admin):
-    layout = {"export": [{"header": "Chave", "field": "internal_id"}, {"header": "Nota", "field": "cvss"},
+    layout = {"export": [{"header": "Chave", "field": "internal_id", "key": True}, {"header": "Nota", "field": "cvss"},
                          {"header": "Fixo", "field": "fixed", "value": "x"}],
-              "import": [{"header": "Chave", "field": "internal_id"}, {"header": "RV", "field": "rv_id"}]}
+              "import": [{"header": "Chave", "field": "key"}, {"header": "RV", "field": "rv_id"}]}
     r = admin.post(f"{PATH}/preview", layout)
     assert r.status_code == 200 and r.json()["headers"] == ["Chave", "Nota", "Fixo"]
     assert len(r.json()["rows"]) == 5 and r.json()["rows"][0] == ["VULN-0042", 9.8, "x"]

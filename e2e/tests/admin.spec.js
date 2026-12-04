@@ -236,11 +236,26 @@ test('Blue Team integration: the export and import columns, with a live preview'
     const { data } = await api('/blue-team-layout', { token: admin })
     expect(data.layout.export[0]).toEqual({ header: 'Área', field: 'fixed', value: 'Segurança' })
 
-    // The import must keep one key column and one RV column.
+    // The key: ID interno (now column C) by default; only an identifying column can be it.
+    const keyRadio = (i) => exp.locator('.cols tbody tr').nth(i).locator('.keyCol input')
+    await expect(keyRadio(2)).toBeChecked()
+    await expect(keyRadio(0)).toBeDisabled()                                        // fixed text: never a key
+    await expect(exp.locator('.cols tbody tr').nth(2).locator('.tools .danger')).toBeDisabled()
+    await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Chave')          // renamed above
+    await keyRadio(3).check()                                                       // Identificador
+    await expect(exp.locator('.previewTable thead th.keyHead')).toHaveText('Identificador')
+
+    // The import always keeps its key and RV columns; others may be added and ignored.
     const imp = page.locator('[data-part="import"]')
-    await imp.locator('.cols tbody tr').last().locator('.tools .danger').click()
+    for (const i of [0, 1]) await expect(imp.locator('.cols tbody tr').nth(i).locator('.tools .danger')).toBeDisabled()
+    await imp.locator('.addBtn').click()
+    await imp.locator('.cols tbody tr').last().locator('.headerInput').fill('Observação')
+    await expect(imp.locator('.cols tbody tr').last().locator('select')).toHaveValue('ignore')
     await page.click('.btn.primary:has-text("Salvar")')
-    await expect(page.locator('.flash.err .text')).toContainText("exactly one column must hold 'rv_id'")
+    await expect(page.locator('.flash.ok .text')).toContainText('Layout salvo')
+    const saved = (await api('/blue-team-layout', { token: admin })).data.layout
+    expect(saved.export.find((c) => c.key).field).toBe('identifier')
+    expect(saved.import.map((c) => c.field)).toEqual(['key', 'rv_id', 'ignore'])
   } finally {
     await restore()
   }

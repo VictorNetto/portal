@@ -5,10 +5,14 @@ Export: an ordered list of columns, each a header (free text, what the RV tool e
 data that fills it, picked from a fixed catalog, so nothing the Blue Team must not see (internal
 notes, operators) can be put in a file.
 
-Import: the columns the returned file is read by, matched by header (case and surrounding spaces
-ignored; other columns ignored): exactly one holds the vuln's key (its internal ID) and one its
-RV ID. By default these are the export's own key column and its empty "ID RV" column, so a file
-goes out and comes back unchanged.
+One export column is the **key** (`key: true`): the value that identifies each vuln in the file
+(its internal ID by default). The returned file must bring that same value back.
+
+Import: the columns of the returned file, in order (A, B, C…), each a header and what it holds:
+the key (`key`, compared with the export's key column to find the vuln), the RV ID (`rv_id`) or
+nothing the portal reads (`ignore`). Exactly one key and one RV column, always. By default they
+are the export's own key column and its empty "ID RV" column, so a file goes out and comes back
+unchanged.
 """
 
 from datetime import datetime
@@ -33,8 +37,10 @@ EXPORT_FIELDS = (
     "report", "report_number", "report_name", "sent_at", "accepted_at", "description",
     "mitigation", "references", "fixed", "empty",
 )
+# The export columns that may be the key: values that tell one vuln from another.
+KEY_FIELDS = ("internal_id", "identifier")
 # Import data: what a column of the returned file holds.
-IMPORT_FIELDS = ("internal_id", "rv_id")
+IMPORT_FIELDS = ("key", "rv_id", "ignore")
 
 MAX_COLUMNS = 40
 MAX_HEADER = 100
@@ -43,7 +49,7 @@ MAX_FIXED = 200
 DEFAULT = {
     "export": [
         {"header": "Lote", "field": "lote"},
-        {"header": "ID interno", "field": "internal_id"},
+        {"header": "ID interno", "field": "internal_id", "key": True},
         {"header": "Identificador", "field": "identifier"},
         {"header": "CVSS", "field": "cvss"},
         {"header": "Severidade", "field": "severity"},
@@ -59,7 +65,7 @@ DEFAULT = {
         {"header": "ID RV", "field": "empty"},
     ],
     "import": [
-        {"header": "ID interno", "field": "internal_id"},
+        {"header": "ID interno", "field": "key"},
         {"header": "ID RV", "field": "rv_id"},
     ],
 }
@@ -95,13 +101,20 @@ def validate(layout: dict) -> dict:
             if field not in fields:
                 problems.append(f"{part} column {i}: unknown data '{field}'")
             clean = {"header": header, "field": field}
+            if part == "export" and col.get("key"):
+                if field not in KEY_FIELDS:
+                    problems.append(f"export column {i}: '{field}' cannot be the key")
+                clean["key"] = True
             if part == "export" and field == "fixed":
                 value = str(col.get("value") or "")
                 if len(value) > MAX_FIXED:
                     problems.append(f"export column {i}: fixed text longer than {MAX_FIXED} characters")
                 clean["value"] = value
             out[part].append(clean)
-    for field in IMPORT_FIELDS:
+    keys = sum(1 for c in out["export"] if c.get("key"))
+    if keys != 1:
+        problems.append(f"export: exactly one column must be the key (found {keys})")
+    for field in ("key", "rv_id"):
         n = sum(1 for c in out["import"] if c["field"] == field)
         if n != 1:
             problems.append(f"import: exactly one column must hold '{field}' (found {n})")
@@ -110,9 +123,28 @@ def validate(layout: dict) -> dict:
     return out
 
 
+def _upgrade(layout: dict) -> dict:
+    """A layout saved before the key existed: the internal ID column became the key."""
+    if any(c.get("key") for c in layout.get("export", [])):
+        return layout
+    export = [dict(c) for c in layout.get("export", [])]
+    first = next((c for c in export if c["field"] == "internal_id"), None)
+    if first is not None:
+        first["key"] = True
+    imp = [{**c, "field": "key"} if c["field"] == "internal_id" else c for c in layout.get("import", [])]
+    return {"export": export, "import": imp}
+
+
 def get(session: Session) -> tuple[dict, AppSetting | None]:
     row = session.get(AppSetting, KEY)
-    return (row.value if row else DEFAULT), row
+    return (_upgrade(row.value) if row else DEFAULT), row
+
+
+def key_value(layout: dict, group, vuln) -> str:
+    """What the export wrote in its key column for this vuln: the returned file's key is
+    compared with it (case and surrounding spaces ignored)."""
+    col = next(c for c in layout["export"] if c.get("key"))
+    return " ".join(str(_value(col, vuln, group) or "").split()).casefold()
 
 
 def save(session: Session, layout: dict, user: User, request: Request) -> tuple[dict, AppSetting]:
