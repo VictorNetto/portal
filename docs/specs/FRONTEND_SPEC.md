@@ -10,7 +10,7 @@ Frontend specification for the Red Team Operations Platform MVP, aligned with th
 
 **Frontend stack:** Vue SPA · Tailwind CSS · REST API integration · JWT-authenticated requests.
 
-**Current scope:** authenticated shell, Operations Hub, vulnerability/report list switching, row actions, batch actions, bottom details panel, create vulnerability page, and reusable Markdown Editor component.
+**Current scope:** authenticated shell, Operations Hub, vulnerability/report list switching, row actions, batch actions, bottom details panel, register vulnerability page, and reusable Markdown Editor component.
 
 ---
 
@@ -43,7 +43,7 @@ This frontend draft covers:
 - row-level three-dots actions;
 - pagination;
 - bottom details panel behavior;
-- create vulnerability page;
+- register vulnerability page;
 - Markdown Editor component;
 - minimal API contract required by these screens.
 
@@ -123,7 +123,7 @@ The left navigation starts immediately below the header and extends to the botto
 #### Navigation items
 One rail for every role, filtered by what the role may use (`AppShell.vue`):
 - Operações / Operations Hub
-- Criar Vulnerabilidade / Create Vulnerability
+- Registrar Vulnerabilidade / Register Vulnerability
 - Relatórios / Reports (group): Criar Relatório, Templates
 - Dashboards (admin)
 - Logs de Auditoria / Audit Logs (auditor)
@@ -274,7 +274,7 @@ not a message and stays until fixed.
 ```text
 /                         -> redirect to /hub after login
 /hub                      -> Operations Hub
-/vulnerabilities/new      -> Create Vulnerability page
+/vulnerabilities/new      -> Register Vulnerability page
 /reports/new              -> Create Report page
 /vulnerabilities/:id      -> Vulnerability details page
 /reports/:id              -> Report details page
@@ -286,7 +286,7 @@ not a message and stays until fixed.
 ### 4.2 Route Rules
 
 - successful login redirects to `/hub`;
-- `Criar Vulnerabilidade` navigates to `/vulnerabilities/new`;
+- `Registrar Vulnerabilidade` navigates to `/vulnerabilities/new`;
 - `Criar Relatório` navigates to `/reports/new`;
 - `Detalhar` in the bottom panel navigates to the selected item detail route;
 - row-level `Editar` navigates to the selected item edit route;
@@ -342,7 +342,7 @@ Controls shown to the right of the entity switcher:
 - contextual create button.
 
 Create button labels:
-- `Criar Vulnerabilidade`
+- `Registrar Vulnerabilidade`
 - `Criar Relatório`
 
 Visual rule:
@@ -560,7 +560,7 @@ The panel closes when:
 
 ---
 
-## 8. Create Vulnerability Page
+## 8. Register Vulnerability Page
 
 ### 8.1 Route
 
@@ -570,7 +570,7 @@ The panel closes when:
 
 ### 8.2 Entry Point
 
-Opened when the user clicks `Criar Vulnerabilidade` from the Operations Hub toolbar or left navigation.
+Opened when the user clicks `Registrar Vulnerabilidade` from the Operations Hub toolbar or left navigation.
 
 ### 8.3 Shell Behavior
 
@@ -583,8 +583,8 @@ The app shell remains unchanged:
 ### 8.4 Page Header
 
 Recommended structure:
-- breadcrumb: `Central Operacional > Vulnerabilidades > Criar Vulnerabilidade`;
-- page title: `Criar Vulnerabilidade`;
+- breadcrumb: `Central Operacional > Vulnerabilidades > Registrar Vulnerabilidade`;
+- page title: `Registrar Vulnerabilidade`;
 - helper text;
 - top-right page actions.
 
@@ -674,7 +674,7 @@ This route is defined as the target for `Criar Relatório`, but the detailed pag
 
 ### 9.3 Requirement
 
-The page must follow the same shell, visual language, route conventions, and component patterns used in the create vulnerability page.
+The page must follow the same shell, visual language, route conventions, and component patterns used in the register vulnerability page.
 
 ---
 
@@ -900,7 +900,7 @@ Optional future endpoint:
 GET /api/v1/reports/{id}/preview
 ```
 
-### 11.6 Create Vulnerability
+### 11.6 Register Vulnerability
 
 ```http
 POST /api/v1/vulnerabilities
@@ -1065,7 +1065,7 @@ Deferred from this draft:
 - Opaque top header requirement.
 - Console-style scrollbar requirements.
 - Explicit sidebar/page separation requirement.
-- Left navigation entries for `Criar Vulnerabilidade` and `Criar Relatório`.
+- Left navigation entries for `Registrar Vulnerabilidade` and `Criar Relatório`.
 - Fixed-width create button rule to avoid toolbar shift.
 - Fixed-width table column rules.
 - Pagination requirements.
@@ -1082,7 +1082,7 @@ Deferred from this draft:
 - Removed standalone `Exportar` toolbar button.
 - Removed `Editar` and `Visualizar` from batch actions.
 - Changed `Operador` column to `Operadores`.
-- Changed sidebar `Vulnerabilidades` / `Relatórios` entries to `Criar Vulnerabilidade` / `Criar Relatório`.
+- Changed sidebar `Vulnerabilidades` / `Relatórios` entries to `Criar Vulnerabilidade` (now `Registrar Vulnerabilidade`) / `Criar Relatório`.
 - Changed row action menu from static below-button positioning to dynamic side-by-side pointer positioning.
 - Changed header from translucent to opaque.
 
@@ -1100,7 +1100,7 @@ The current frontend MVP draft consists of:
 - separate batch and row action models;
 - row action menu with dynamic pointer-based placement;
 - bottom details panel from row clicks or `Visualizar`;
-- create vulnerability page;
+- register vulnerability page;
 - reusable Markdown Editor with edition and visualization modes;
 - route and API expectations for the current UI scope.
 

@@ -22,7 +22,7 @@ test.describe('documentation', () => {
     await expect(page.locator('.page h1')).toHaveText('Introdução')
     await expect(chapterTitles(page)).toHaveText(ADMIN_CHAPTERS)
     await expect(sectionsOf(page, 'Vulnerabilidades')).toHaveText([
-      '2.1.Criar uma vulnerabilidade', '2.2.Textos, imagens e anexos', '2.3.O ciclo de vida',
+      '2.1.Registrar uma vulnerabilidade', '2.2.Textos, imagens e anexos', '2.3.O ciclo de vida',
       '2.4.Depois do envio: o RV e os ajustes', '2.5.Edições simultâneas',
     ])
 

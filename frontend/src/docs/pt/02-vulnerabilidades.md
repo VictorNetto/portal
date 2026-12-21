@@ -3,7 +3,7 @@
 
 Uma vulnerabilidade é o registro de um achado: uma falha encontrada num sistema, com a descrição do problema, os detalhes de como ela foi encontrada, a forma de corrigi-la e as evidências. É a unidade básica do portal. Ela pode existir sozinha, como um achado avulso, ou dentro de um relatório, junto com as outras vulnerabilidades de uma operação.
 
-Uma vulnerabilidade passa por várias etapas, do rascunho que você começa a escrever até a correção confirmada pelo reteste, e o portal guarda a data de cada uma. Este capítulo segue esse caminho: como criar e escrever uma vulnerabilidade, por quais status ela passa, o que acontece depois que ela é enviada e como o portal lida com duas pessoas editando a mesma vulnerabilidade.
+Uma vulnerabilidade passa por várias etapas, do rascunho que você começa a escrever até a correção confirmada pelo reteste, e o portal guarda a data de cada uma. Este capítulo segue esse caminho: como registrar e escrever uma vulnerabilidade, por quais status ela passa, o que acontece depois que ela é enviada e como o portal lida com duas pessoas editando a mesma vulnerabilidade.
 
 ## As três identificações de um registro
 
@@ -16,9 +16,9 @@ O **ID interno** é o número que o portal atribui, como `VULN-0012`, ou `OP-000
 O **RV** (Registro de Vulnerabilidade) é o número dado pelo Blue Team quando ele aceita corrigir a vulnerabilidade. Só existe em vulnerabilidades, só depois do envio, e também não muda depois de registrado.
 
 <!-- page: vuln-criar -->
-# Criar uma vulnerabilidade
+# Registrar uma vulnerabilidade
 
-Para registrar um achado, abra o menu e escolha **Criar Vulnerabilidade**. O formulário que aparece é o mesmo que você usará depois para editá-la, e nada precisa estar completo agora: você pode salvar um rascunho só com o identificador e voltar a ele quantas vezes quiser. Apenas para **concluir** a vulnerabilidade é que três campos passam a ser obrigatórios: o **Identificador**, a **Descrição** e os **Detalhes do Achado**. A **Mitigação / Solução** pode ficar em branco, para os casos em que a correção cabe a quem conhece o sistema.
+Para registrar um achado, abra o menu e escolha **Registrar Vulnerabilidade**. O formulário que aparece é o mesmo que você usará depois para editá-la, e nada precisa estar completo agora: você pode salvar um rascunho só com o identificador e voltar a ele quantas vezes quiser. Apenas para **concluir** a vulnerabilidade é que três campos passam a ser obrigatórios: o **Identificador**, a **Descrição** e os **Detalhes do Achado**. A **Mitigação / Solução** pode ficar em branco, para os casos em que a correção cabe a quem conhece o sistema.
 
 ## Os alvos
 

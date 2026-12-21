@@ -3,7 +3,7 @@
 
 A vulnerability is the record of a finding: a flaw found in a system, with a description of the problem, the details of how it was found, how to fix it and the evidence. It is the portal's basic unit. It can stand alone, as a standalone finding, or sit inside a report, together with the other vulnerabilities of an operation.
 
-A vulnerability goes through several stages, from the draft you start writing to the fix confirmed by a retest, and the portal keeps the date of each one. This chapter follows that path: how to create and write a vulnerability, which statuses it goes through, what happens after it is sent, and how the portal deals with two people editing the same vulnerability.
+A vulnerability goes through several stages, from the draft you start writing to the fix confirmed by a retest, and the portal keeps the date of each one. This chapter follows that path: how to register and write a vulnerability, which statuses it goes through, what happens after it is sent, and how the portal deals with two people editing the same vulnerability.
 
 ## The three identifications of a record
 
@@ -16,9 +16,9 @@ The **internal ID** is the number the portal assigns, such as `VULN-0012`, or `O
 The **RV ID** (RV: *Registro de Vulnerabilidade*, vulnerability record) is the number the Blue Team gives when it accepts to fix the vulnerability. It only exists on vulnerabilities, only after sending, and it doesn't change once recorded either.
 
 <!-- page: vuln-criar -->
-# Creating a vulnerability
+# Registering a vulnerability
 
-To record a finding, open the menu and choose **Create Vulnerability**. The form that appears is the same one you will later use to edit it, and nothing has to be complete now: you can save a draft with just the identifier and come back to it as often as you like. Only to **complete** the vulnerability do three fields become required: the **Identifier**, the **Description** and the **Finding Details**. **Mitigation / Solution** may stay blank, for cases where the fix is up to the people who know the system.
+To record a finding, open the menu and choose **Register Vulnerability**. The form that appears is the same one you will later use to edit it, and nothing has to be complete now: you can save a draft with just the identifier and come back to it as often as you like. Only to **complete** the vulnerability do three fields become required: the **Identifier**, the **Description** and the **Finding Details**. **Mitigation / Solution** may stay blank, for cases where the fix is up to the people who know the system.
 
 ## The targets
 
