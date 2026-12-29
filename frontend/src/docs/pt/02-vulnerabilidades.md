@@ -18,7 +18,7 @@ O **RV** (Registro de Vulnerabilidade) é o número dado pelo Blue Team quando e
 <!-- page: vuln-criar -->
 # Registrar uma vulnerabilidade
 
-Para registrar um achado, abra o menu e escolha **Registrar Vulnerabilidade**. O formulário que aparece é o mesmo que você usará depois para editá-la, e nada precisa estar completo agora: você pode salvar um rascunho só com o identificador e voltar a ele quantas vezes quiser. Apenas para **concluir** a vulnerabilidade é que três campos passam a ser obrigatórios: o **Identificador**, a **Descrição** e os **Detalhes do Achado**. A **Mitigação / Solução** pode ficar em branco, para os casos em que a correção cabe a quem conhece o sistema.
+Para registrar um achado, abra o menu e escolha **Registrar Vulnerabilidade**. O formulário que aparece é o mesmo que você usará depois para editá-la, e nada precisa estar completo agora: você pode salvar um rascunho só com o identificador e voltar a ele quantas vezes quiser. Apenas para **concluir** a vulnerabilidade é que dois campos passam a ser obrigatórios: o **Identificador** e a **Descrição**. Os **Detalhes do Achado** podem ficar em branco quando a descrição já diz tudo, e a **Mitigação / Solução** também, para os casos em que a correção cabe a quem conhece o sistema.
 
 ## Os alvos
 

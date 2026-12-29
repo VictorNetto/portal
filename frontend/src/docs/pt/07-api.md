@@ -261,7 +261,7 @@ O corpo é um objeto JSON de até 1 MB, com os mesmos campos do formulário do p
 | `batch_id` | O lote desta execução (veja [Lotes](#api-lotes)) |
 | `metadata` | Um objeto livre, guardado como veio, até 64 KB |
 
-O `status` merece atenção. Uma vulnerabilidade criada como `draft` espera que um analista a revise no portal, e é o mais indicado quando o achado veio de uma ferramenta automática. Criada como `ready`, ela já precisa de `identifier`, `description` e `finding_detail`, os mesmos campos que o botão *Concluir* exige, e recebe o seu ID interno na hora. Uma criação comum nunca gera uma vulnerabilidade já enviada; para trazer uma antiga com o seu histórico, use a [importação](#api-importar).
+O `status` merece atenção. Uma vulnerabilidade criada como `draft` espera que um analista a revise no portal, e é o mais indicado quando o achado veio de uma ferramenta automática. Criada como `ready`, ela já precisa de `identifier` e `description`, os mesmos campos que o botão *Concluir* exige, e recebe o seu ID interno na hora. Uma criação comum nunca gera uma vulnerabilidade já enviada; para trazer uma antiga com o seu histórico, use a [importação](#api-importar).
 
 Campos que o portal não conhece não são recusados: eles vão para os metadados, junto com o objeto `metadata`. Assim, uma ferramenta pode enviar os seus próprios dados, como o host ou o template que gerou o achado, sem que o portal precise conhecê-los.
 
@@ -290,7 +290,7 @@ curl -sS -X PATCH https://<portal>/api/v1/vulnerabilities/VULN-0042 \
   -d '{"cvss_score": 7.5, "mitigation": "Atualizar a biblioteca para a versão 2.4."}'
 ```
 
-A edição tem limites, que protegem o que já foi entregue e o trabalho de quem está no portal. Só vulnerabilidades em rascunho ou prontas, fora de relatório, podem ser editadas. Uma já enviada recebe `409`, e uma dentro de um relatório em rascunho também; esta se edita no portal, com a reserva do relatório. Uma vulnerabilidade pronta precisa continuar com `identifier`, `description` e `finding_detail`, e um rascunho, com pelo menos um deles. O ciclo de vida continua no portal, então `status`, os campos de importação e campos desconhecidos recebem `422`.
+A edição tem limites, que protegem o que já foi entregue e o trabalho de quem está no portal. Só vulnerabilidades em rascunho ou prontas, fora de relatório, podem ser editadas. Uma já enviada recebe `409`, e uma dentro de um relatório em rascunho também; esta se edita no portal, com a reserva do relatório. Uma vulnerabilidade pronta precisa continuar com `identifier` e `description`, e um rascunho, com pelo menos um entre `identifier`, `description` e `finding_detail`. O ciclo de vida continua no portal, então `status`, os campos de importação e campos desconhecidos recebem `422`.
 
 Se outra pessoa pode estar mexendo na mesma vulnerabilidade, envie `if_updated_at` com o `updated_at` que você leu por último. Se o registro mudou desde então, nada é gravado e a resposta é `409`: leia de novo e decida. Do outro lado, quem estiver editando a vulnerabilidade no portal recebe o aviso de conflito ao salvar.
 
@@ -358,7 +358,7 @@ As datas usam ISO 8601, com `Z` ou com fuso, e são convertidas para UTC. Nenhum
 
 O portal confere se as datas fazem sentido para o status. Cada status exige as datas das etapas que levam até ele, e nenhuma das etapas que viriam depois. Uma vulnerabilidade `sent` precisa de `created_at`, `ready_at` e `sent_at`, e pode ter `accepted_at`; se tiver, ela espera em *Aguardando RV* do Blue Team, num lote só dela. Uma em `fixing` precisa também de `fixing_at` e do `rv_id`; o `accepted_at`, se não vier, fica igual ao `fixing_at`. Em `retesting`, ela precisa também de `retesting_at`. Uma `fixed` precisa de `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` e `rv_id`, e o reteste é opcional. Uma `risk_accepted` precisa de `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` e da `risk_reason`.
 
-As datas também precisam seguir a ordem do ciclo: criada, pronta, enviada, aceita, em correção, em reteste, corrigida, com a aceitação sem correção depois do envio. Quando algo não bate, a resposta `422` lista todos os problemas de uma vez, para que você corrija a planilha numa passada só. Fora do rascunho, valem também os campos obrigatórios de sempre: `identifier`, `description` e `finding_detail`.
+As datas também precisam seguir a ordem do ciclo: criada, pronta, enviada, aceita, em correção, em reteste, corrigida, com a aceitação sem correção depois do envio. Quando algo não bate, a resposta `422` lista todos os problemas de uma vez, para que você corrija a planilha numa passada só. Fora do rascunho, valem também os campos obrigatórios de sempre: `identifier` e `description`.
 
 ## O número original
 
@@ -526,7 +526,7 @@ Quando algo dá errado, a resposta tem um código HTTP, que diz o tipo do proble
 O `409` aparece em situações como registrar o RV de uma vulnerabilidade que não está enviada, editar uma que já foi enviada, enviar um `if_updated_at` desatualizado ou importar um número ou um RV que já existe. Estes são alguns exemplos de `detail` num `422`:
 
 ```
-{"detail": "Required for status 'ready': description, finding_detail"}
+{"detail": "Required for status 'ready': description"}
 {"detail": "unknown operator(s): nobody; operator(s) not active writers: isabella"}
 {"detail": "status 'fixed' needs: fixing_at; sent_at is after fixing_at"}
 {"detail": [{"loc": ["body", "cvss_score"], "msg": "Input should be less than or equal to 10", ...}]}

@@ -18,7 +18,7 @@ The **RV ID** (RV: *Registro de Vulnerabilidade*, vulnerability record) is the n
 <!-- page: vuln-criar -->
 # Registering a vulnerability
 
-To record a finding, open the menu and choose **Register Vulnerability**. The form that appears is the same one you will later use to edit it, and nothing has to be complete now: you can save a draft with just the identifier and come back to it as often as you like. Only to **complete** the vulnerability do three fields become required: the **Identifier**, the **Description** and the **Finding Details**. **Mitigation / Solution** may stay blank, for cases where the fix is up to the people who know the system.
+To record a finding, open the menu and choose **Register Vulnerability**. The form that appears is the same one you will later use to edit it, and nothing has to be complete now: you can save a draft with just the identifier and come back to it as often as you like. Only to **complete** the vulnerability do two fields become required: the **Identifier** and the **Description**. The **Finding Details** may stay blank when the description already says it all, and so may **Mitigation / Solution**, for cases where the fix is up to the people who know the system.
 
 ## The targets
 

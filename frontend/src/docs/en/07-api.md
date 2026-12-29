@@ -261,7 +261,7 @@ The body is a JSON object of up to 1 MB, with the same fields as the portal's fo
 | `batch_id` | This run's batch (see [Batches](#api-lotes)) |
 | `metadata` | A free-form object, kept as it came, up to 64 KB |
 
-The `status` deserves attention. A vulnerability created as `draft` waits for an analyst to review it in the portal, which is the best choice when the finding came from an automated tool. Created as `ready`, it already needs `identifier`, `description` and `finding_detail`, the same fields the *Complete* button requires, and gets its internal ID straight away. An ordinary creation never produces an already sent vulnerability; to bring in a past one with its history, use the [import](#api-importar).
+The `status` deserves attention. A vulnerability created as `draft` waits for an analyst to review it in the portal, which is the best choice when the finding came from an automated tool. Created as `ready`, it already needs `identifier` and `description`, the same fields the *Complete* button requires, and gets its internal ID straight away. An ordinary creation never produces an already sent vulnerability; to bring in a past one with its history, use the [import](#api-importar).
 
 Fields the portal doesn't know aren't refused: they go into the metadata, together with the `metadata` object. That way a tool can send its own data, such as the host or the template that produced the finding, without the portal having to know about it.
 
@@ -290,7 +290,7 @@ curl -sS -X PATCH https://<portal>/api/v1/vulnerabilities/VULN-0042 \
   -d '{"cvss_score": 7.5, "mitigation": "Upgrade the library to version 2.4."}'
 ```
 
-Editing has limits, which protect what was already delivered and the work of the people in the portal. Only draft or ready vulnerabilities outside a report can be edited. One already sent gets `409`, and so does one inside a draft report; that one is edited in the portal, under the report's reservation. A ready vulnerability must keep its `identifier`, `description` and `finding_detail`, and a draft at least one of them. The lifecycle stays in the portal, so `status`, the import fields and unknown fields get `422`.
+Editing has limits, which protect what was already delivered and the work of the people in the portal. Only draft or ready vulnerabilities outside a report can be edited. One already sent gets `409`, and so does one inside a draft report; that one is edited in the portal, under the report's reservation. A ready vulnerability must keep its `identifier` and `description`, and a draft at least one of `identifier`, `description` and `finding_detail`. The lifecycle stays in the portal, so `status`, the import fields and unknown fields get `422`.
 
 If someone else might be working on the same vulnerability, send `if_updated_at` with the `updated_at` you last read. If the record changed since then, nothing is written and the answer is `409`: read it again and decide. On the other side, whoever is editing the vulnerability in the portal gets the conflict notice when saving.
 
@@ -358,7 +358,7 @@ Dates use ISO 8601, with a `Z` or an offset, and are converted to UTC. None may 
 
 The portal checks that the dates make sense for the status. Each status needs the dates of the stages leading to it, and none of the stages that would come after. A `sent` vulnerability needs `created_at`, `ready_at` and `sent_at`, and may have `accepted_at`; if it does, it waits in the Blue Team's *Awaiting RV* in a lote of its own. One in `fixing` also needs `fixing_at` and the `rv_id`; `accepted_at`, if not sent, is set to `fixing_at`. In `retesting`, it needs `retesting_at` too. A `fixed` one needs `created_at`, `ready_at`, `sent_at`, `fixing_at`, `fixed_at` and `rv_id`, and the retest is optional. A `risk_accepted` one needs `created_at`, `ready_at`, `sent_at`, `risk_accepted_at` and the `risk_reason`.
 
-The dates must also follow the lifecycle's order: created, ready, sent, accepted, fixing, retesting, fixed, with an acceptance without fix after sending. When something doesn't fit, the `422` answer lists every problem at once, so you can fix the spreadsheet in a single pass. Beyond draft, the usual required fields apply too: `identifier`, `description` and `finding_detail`.
+The dates must also follow the lifecycle's order: created, ready, sent, accepted, fixing, retesting, fixed, with an acceptance without fix after sending. When something doesn't fit, the `422` answer lists every problem at once, so you can fix the spreadsheet in a single pass. Beyond draft, the usual required fields apply too: `identifier` and `description`.
 
 ## The original number
 
@@ -526,7 +526,7 @@ When something goes wrong, the response has an HTTP code, which says the kind of
 A `409` comes up in cases like recording the RV ID of a vulnerability that isn't sent, editing one that was already sent, sending an outdated `if_updated_at` or importing a number or an RV ID that already exists. These are a few examples of `detail` in a `422`:
 
 ```
-{"detail": "Required for status 'ready': description, finding_detail"}
+{"detail": "Required for status 'ready': description"}
 {"detail": "unknown operator(s): nobody; operator(s) not active writers: isabella"}
 {"detail": "status 'fixed' needs: fixing_at; sent_at is after fixing_at"}
 {"detail": [{"loc": ["body", "cvss_score"], "msg": "Input should be less than or equal to 10", ...}]}

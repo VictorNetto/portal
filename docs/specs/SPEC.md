@@ -89,7 +89,7 @@ Statuses and their names on screen (D14, D17):
 
 | Vulnerability | Code | Moves on by |
 |---|---|---|
-| Rascunho | `draft` | *Concluir* (`POST /vulnerabilities/{id}/complete`): needs identifier, description and finding detail; assigns `VULN-xxxx` |
+| Rascunho | `draft` | *Concluir* (`POST /vulnerabilities/{id}/complete`): needs identifier and description; assigns `VULN-xxxx` |
 | Pronta | `ready` | *Enviar* (`POST /vulnerabilities/{id}/send`) |
 | Enviada | `sent` | the Blue Team accepts it and records the RV ID → `fixing`; or assumes the risk → `risk_accepted` |
 | Em correção | `fixing` | *Solicitar reteste* → `retesting`; or the Blue Team's *Marcar como corrigida* → `fixed` |
@@ -139,8 +139,8 @@ draft ──[Concluir]──► ready   (inside the report; under the report loc
                                  └────► risk_accepted
 ```
 
-Inside a draft report a vuln is completed with *Concluir* like a standalone one (identifier,
-description and finding detail required), by the holder of the report's lock; it stays editable
+Inside a draft report a vuln is completed with *Concluir* like a standalone one (identifier
+and description required), by the holder of the report's lock; it stays editable
 while ready. It gets its `VULN-xxxx` when the report is sent, so numbers follow severity across
 the report. When the report is sent, all its vulns move to `sent` together and are delivered in
 one package (§9). From then on each one follows §2.1 on its own; the report keeps listing them and shows their
@@ -332,7 +332,7 @@ unsaved changes are saved first. In two phases
 so a failure never reads as sent (D2, D14, D16):
 
 **Before freezing:** the report has at least one vuln and **every vuln is `ready`** (completed,
-with identifier, description and finding detail, D3); otherwise `422` names what is missing ("A
+with identifier and description, D3); otherwise `422` names what is missing ("A
 report without vulnerabilities cannot be sent", "N vulnerability(ies) still in draft"). The
 report page and the Hub show *Enviar* disabled with the same reason (`draft_count` on each report
 row). The package is built first, so content that cannot be rendered is refused and the report stays an

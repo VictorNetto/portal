@@ -41,6 +41,8 @@ While a report is `dispatching` it is **locked from editing**. Nothing ever read
 
 **Why:** Forcing an identifier at creation breaks API imports and rapid drafting. The meaningful gate is dispatch, not creation.
 
+**Later:** *Concluir* (draft → ready) requires `identifier` and `description`. `finding_detail` was required too, and became optional at the user's request: a short finding may be fully told by its description. `mitigation` stays optional.
+
 ---
 
 ## D4 — Stuck / abandoned locks ✅

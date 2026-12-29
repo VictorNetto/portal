@@ -86,8 +86,8 @@ system in sync. Times are UTC. `updated_at` is maintained by the DB on every row
 | *(any other field)* | any | stored in metadata |
 
 - At least one of `identifier`, `description`, `finding_detail` must be non-blank.
-- `ready` also requires `identifier`, `description` and `finding_detail` (as the UI's
-  *Concluir*; `mitigation` may stay blank) and assigns the `VULN-xxxx` number.
+- `ready` also requires `identifier` and `description` (as the UI's
+  *Concluir*; `finding_detail` and `mitigation` may stay blank) and assigns the `VULN-xxxx` number.
 - Never creates a `sent` (or later) vulnerability.
 
 Response `201 {"id": "…", "internal_id": null, "status": "draft", "batch_id": null, "imported": false}`.
@@ -123,7 +123,7 @@ Each status needs the dates of the steps that lead to it, and nothing later:
 
 Dates must follow each other (created ≤ ready ≤ sent ≤ accepted ≤ fixing ≤ retesting ≤ fixed, and
 sent ≤ risk accepted); the `422` lists every problem at once. The content rules are the usual ones
-(beyond `draft`: `identifier`, `description` and `finding_detail`), and `internal_notes`,
+(beyond `draft`: `identifier` and `description`), and `internal_notes`,
 `operators`, `batch_id` and `metadata` work as for any creation. A `sent` vulnerability imported
 with `accepted_at` (accepted, no RV ID yet) gets a lote of its own in the Blue Team's *Aguardando
 RV* (SPEC §17).
@@ -171,8 +171,8 @@ vulnerability out of its batch). The response is the full record, as `GET` retur
 
 - Only a **draft** or **ready** standalone vulnerability: once sent it is a `409`, and so is one
   inside a draft report (edit it in the portal, under the report's lock).
-- A ready vulnerability keeps `identifier`, `description` and `finding_detail`; a draft keeps at
-  least one of them (`422` otherwise).
+- A ready vulnerability keeps `identifier` and `description`; a draft keeps at least one of
+  `identifier`, `description` and `finding_detail` (`422` otherwise).
 - Unknown fields are a `422` (no metadata here), and so are `status` and the import fields: the
   lifecycle stays in the portal.
 - `if_updated_at` (optional): the `updated_at` the tool last read. If the record changed since,

@@ -64,10 +64,16 @@ def test_a_report_is_sent_only_with_vulns_and_all_of_them_ready(writer):
 
 def test_completing_a_report_vuln_needs_the_lock_and_the_fields(writer, writer2):
     rid = new_report(writer)["id"]
-    v = report_vuln(writer, rid, ready=False, finding_detail="")
+    v = report_vuln(writer, rid, ready=False, description="")
     assert writer2.post(f"/vulnerabilities/{v['id']}/complete").status_code == 409   # not their lock
     r = writer.post(f"/vulnerabilities/{v['id']}/complete")
-    assert r.status_code == 422 and "finding_detail" in r.json()["detail"]
+    assert r.status_code == 422 and "description" in r.json()["detail"]
+
+
+def test_finding_detail_is_optional(writer):
+    v = writer.post("/vulnerabilities", {"identifier": f"pytest-{tag()}", "description": "d"}).json()
+    r = writer.post(f"/vulnerabilities/{v['id']}/complete")
+    assert r.status_code == 200 and r.json()["status"] == "ready"
 
 
 def test_dispatch_releases_the_vulns_in_severity_order(writer, reader):

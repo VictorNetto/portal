@@ -17,7 +17,7 @@ from app.services import vulnerability as vuln_svc
 from app.services.vulnerability import _next_vuln_internal_id, _require_unused_rv
 
 # Same fields the UI requires before a vuln can be sent (FRONTEND_SPEC §8.8).
-_REQUIRED_FOR_READY = ("identifier", "description", "finding_detail")  # mitigation may stay blank
+_REQUIRED_FOR_READY = ("identifier", "description")  # finding detail and mitigation may stay blank
 
 
 def _blank(value: str | None) -> bool:
@@ -334,7 +334,7 @@ def update(
         changes["batch_id"] = _resolve_batch(session, changes["batch_id"])
     new_ops = _resolve_operators(session, changes.pop("operators") or []) if "operators" in changes else None
 
-    after = {f: changes.get(f, getattr(vuln, f)) for f in _REQUIRED_FOR_READY}
+    after = {f: changes.get(f, getattr(vuln, f)) for f in (*_REQUIRED_FOR_READY, *_REQUIRES_ONE_OF)}
     if vuln.status == VulnStatus.ready:
         missing = [f for f in _REQUIRED_FOR_READY if _blank(after[f])]
         if missing:

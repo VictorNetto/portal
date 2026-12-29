@@ -136,7 +136,7 @@ const attachEditable = computed(() =>
   inReport.value ? lockMine.value : (isNew.value || ['draft', 'ready'].includes(vuln.value?.status)))
 
 // --- Validation -----------------------------------------------------------
-const REQUIRED = ['identifier', 'description', 'finding_detail']   // mitigation may stay blank
+const REQUIRED = ['identifier', 'description']   // finding detail and mitigation may stay blank
 const URL_RE = /^https?:\/\/\S+$/i
 const blank = (v) => !String(v ?? '').trim()
 const missing = computed(() => REQUIRED.filter((f) => blank(form.value[f])))
