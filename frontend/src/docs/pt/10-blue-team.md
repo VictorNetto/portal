@@ -126,7 +126,7 @@ O caminho normal é **Solicitar reteste**, para que o Red Team verifique se a co
 
 Quando o reteste não é necessário, **Marcar como corrigida** leva a vulnerabilidade direto para *Corrigidas*, sem a verificação do Red Team. Essa escolha fica registrada.
 
-A linha do tempo de cada vulnerabilidade mostra quando cada etapa aconteceu.
+A linha do tempo de cada vulnerabilidade mostra quando ela foi recebida, posta em correção e corrigida. O reteste não tem um passo próprio: enquanto ele acontece, o passo destacado continua sendo *Em correção*.
 
 <!-- page: def-notificacoes -->
 # Notificações

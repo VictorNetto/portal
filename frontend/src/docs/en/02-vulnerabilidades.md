@@ -76,7 +76,7 @@ While **Fixing**, the team responsible works on the problem. When it is done, th
 
 While **Retesting**, the Red Team checks whether the fix works. If it does, **Pass retest** takes the vulnerability to **Fixed**, the end of the path. If not, **Fail retest** sends it back to *Fixing*, and the cycle repeats until the fix passes.
 
-The timeline, at the top of each vulnerability's page, shows when each of these stages happened.
+The timeline, at the top of each vulnerability's page, shows when it was created, sent, put in fixing and fixed, or accepted without fix. *Ready* and *Retesting* have no step of their own, because they are short waits between one step and the next: while the vulnerability is in one of them, the highlighted step is the last one it reached.
 
 <!-- page: vuln-apos -->
 # After sending: the RV ID and corrections

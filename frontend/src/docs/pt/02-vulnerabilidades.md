@@ -76,7 +76,7 @@ Ao ser enviada, a vulnerabilidade fica **Enviada** e o seu conteúdo se fecha pa
 
 **Em reteste**, o Red Team verifica se a correção funciona. Se funciona, **Aprovar reteste** leva a vulnerabilidade a **Corrigida**, o fim do caminho. Se não, **Reprovar reteste** a devolve para *Em correção*, e o ciclo se repete até a correção passar.
 
-A linha do tempo, no topo da página de cada vulnerabilidade, mostra quando cada uma dessas etapas aconteceu.
+A linha do tempo, no topo da página de cada vulnerabilidade, mostra quando ela foi criada, enviada, posta em correção e corrigida, ou aceita sem correção. *Pronta* e *Em reteste* não têm um passo próprio, porque são esperas curtas entre um passo e outro: enquanto a vulnerabilidade está numa delas, o passo destacado é o último que ela alcançou.
 
 <!-- page: vuln-apos -->
 # Depois do envio: o RV e os ajustes

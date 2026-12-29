@@ -335,7 +335,7 @@ test('a fix is handed back: retest requested, or closed without one', async ({ p
   await page.click('.pageActions .btn:has-text("Marcar como corrigida")')
   await okDialog()
   await expect(page.locator('.titleBlock p')).toContainText('Corrigida')
-  await expect(page.locator('.timeline .step', { hasText: 'Em reteste' })).not.toHaveClass(/reached/)
+  await expect(page.locator('.timeline .label')).toHaveText(['Recebida', 'Em correção', 'Corrigida'])   // no retest step
 
   // In batch, from "Em andamento".
   await section(page, 'Em andamento')

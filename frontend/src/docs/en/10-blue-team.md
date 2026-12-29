@@ -127,7 +127,7 @@ The normal path is **Request retest**, so the Red Team checks whether the fix wo
 
 When a retest isn't needed, **Mark as fixed** takes the vulnerability straight to *Fixed*, without the Red Team's check. That choice is recorded.
 
-Each vulnerability's timeline shows when each stage happened.
+Each vulnerability's timeline shows when it was received, put in fixing and fixed. The retest has no step of its own: while it happens, the highlighted step is still *Fixing*.
 
 <!-- page: def-notificacoes -->
 # Notifications

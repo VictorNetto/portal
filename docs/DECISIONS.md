@@ -322,9 +322,13 @@ The UUID `id` is the database key; it stays out of the screens and appears in UR
   (`GET /rv-queue`, `POST /vulnerabilities/{id}/rv`) are gone; the red team sees the RV on each
   vuln's timeline, finds those waiting with the Hub filter `status:sent`, and an admin correction
   still removes a wrong RV.
+- **Timeline steps (later change):** the vuln timeline shows *Criada*, *Enviada*, *Em correção*,
+  *Corrigida* (or *Aceita sem correção*); *Pronta* and *Em reteste* have no step, and a record in
+  one of them highlights the last step reached. The steps spread over the full width (vulns and
+  reports alike). The dates `ready_at` and `retesting_at` are still kept and exported.
 - **The Blue Team ends the fix:** on a vuln in *Em correção* it uses *Solicitar reteste*
   (→ *Em reteste*) or *Marcar como corrigida* (→ *Corrigida* with no retest; audited with
-  `retest: skipped`, and the timeline leaves *Em reteste* empty). The retest's outcome (approve /
+  `retest: skipped`). The retest's outcome (approve /
   fail) stays with the red team, which can also still request a retest.
 
 ## D18 — Dashboards with a chart query language

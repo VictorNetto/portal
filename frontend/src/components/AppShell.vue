@@ -215,10 +215,11 @@ async function signOut() {
 .navIcon { flex: 0 0 var(--sidebar); display: grid; place-items: center; }
 .navLabel { display: none; white-space: nowrap; font-size: 13px; color: #d5e0ec; }
 .sidebar.expanded .navLabel { display: inline; }
+/* A single item's name, collapsed: the same look as a group's flyout entries. */
 .tip {
   display: none; position: absolute; left: calc(var(--sidebar) + 6px); top: 50%;
-  transform: translateY(-50%); background: var(--text); color: var(--bg);
-  padding: 4px 9px; border-radius: 3px; font-size: 12px; white-space: nowrap; z-index: 50;
+  transform: translateY(-50%); background: var(--nav-bg); color: #d5e0ec;
+  padding: 0 14px; height: 34px; line-height: 34px; border-radius: 3px; font-size: 13px; white-space: nowrap; z-index: 50; pointer-events: none;
 }
 .sidebar:not(.expanded) .navItem:hover .tip { display: block; }
 

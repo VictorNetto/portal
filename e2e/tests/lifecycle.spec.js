@@ -75,7 +75,7 @@ test.describe('vulnerability lifecycle', () => {
 
     await expect(status(page)).toContainText('Enviada')
     await expect(page.locator('.timeline .rv')).toHaveCount(0)
-    await expect(page.locator('.timeline .step.reached')).toHaveCount(3)
+    await expect(page.locator('.timeline .step.reached')).toHaveCount(2)          // created, sent
 
     // it is back with the Blue Team, waiting for its RV id
     expect((await recordRv(v.id)).status).toBe(200)
